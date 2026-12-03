@@ -1,6 +1,7 @@
 ﻿(function () {
   function mountSparlioAboutButton() {
-    if (document.getElementById("sparlio-about-btn")) return;
+    const existing = document.getElementById("sparlio-about-btn");
+    if (existing) existing.remove();
 
     const btn = document.createElement("a");
     btn.id = "sparlio-about-btn";
@@ -11,16 +12,15 @@
       "flex-direction:column",
       "align-items:center",
       "justify-content:center",
-      "min-width:46px",
-      "min-height:46px",
-      "padding:4px 9px",
-      "margin-left:8px",
+      "min-width:48px",
+      "min-height:48px",
+      "padding:4px 10px",
       "border-radius:10px",
       "border:1px solid #dfe3ea",
       "background:#ffffff",
       "text-decoration:none",
-      "vertical-align:middle",
-      "box-shadow:0 1px 2px rgba(0,0,0,0.05)"
+      "box-shadow:0 1px 2px rgba(0,0,0,0.05)",
+      "flex-shrink:0"
     ].join(";");
 
     const q = document.createElement("span");
@@ -34,21 +34,35 @@
     btn.appendChild(q);
     btn.appendChild(label);
 
-    const candidates = document.querySelectorAll("header *, nav *, h1, h2, .brand, .logo, div, span");
-    for (const el of candidates) {
-      if (
+    const candidates = Array.from(
+      document.querySelectorAll("header *, nav *, h1, h2, .brand, .logo, div, span")
+    );
+    const brandEl = candidates.find(
+      (el) =>
         el.children.length === 0 &&
         el.textContent &&
         el.textContent.trim().toLowerCase().startsWith("sparlio")
-      ) {
-        el.insertAdjacentElement("afterend", btn);
-        return;
+    );
+
+    if (brandEl) {
+      let row = brandEl.parentElement;
+      while (row && row !== document.body) {
+        const rect = row.getBoundingClientRect();
+        if (rect.height >= 40 && rect.height <= 140 && rect.width > 120) {
+          row.style.display = "flex";
+          row.style.alignItems = "center";
+          row.style.justifyContent = "space-between";
+          row.style.gap = "12px";
+          row.appendChild(btn);
+          return;
+        }
+        row = row.parentElement;
       }
     }
 
     btn.style.position = "fixed";
-    btn.style.top = "10px";
-    btn.style.left = "12px";
+    btn.style.top = "12px";
+    btn.style.right = "16px";
     btn.style.zIndex = "9999";
     document.body.appendChild(btn);
   }
