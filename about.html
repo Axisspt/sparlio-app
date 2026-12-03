@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sparlio. – About & Kurz erklärt</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #181a1f;
+      --muted: #555b66;
+      --border: #dfe3ea;
+      --accent: #1f6feb;
+      --banner-bg: #fff6d6;
+      --banner-border: #e6c35c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding-bottom: 84px;
+    }
+    .demo-banner {
+      background: var(--banner-bg);
+      border-bottom: 1px solid var(--banner-border);
+      padding: 10px 16px;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .about-badge {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 48px;
+      min-height: 48px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      text-decoration: none;
+    }
+    .about-badge .q-mark {
+      color: #1f6feb;
+      font-size: 1.15rem;
+      font-weight: 900;
+      line-height: 1.05;
+    }
+    .about-badge .q-label {
+      color: #111111;
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 48px;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.55rem; }
+    .subtitle { margin: 0 0 16px; color: var(--muted); font-weight: 600; }
+    h2 { margin: 0 0 10px; font-size: 1.18rem; }
+    h3 { margin: 14px 0 6px; font-size: 1rem; }
+    ol, ul { padding-left: 20px; margin: 8px 0 0; }
+    li { margin-bottom: 10px; }
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      min-height: 48px;
+      margin-top: 14px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .legal-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .legal-links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 48px;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f9fafb;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px;
+      z-index: 20;
+    }
+    .bottom-nav a {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      text-decoration: none;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-banner">DEMO BESTÄNDE, PREISE & RÜCKLAGEN SIMULIERT</div>
+
+  <div class="container">
+    <div class="topbar">
+      <div class="brand-group">
+        <div class="brand">sparlio.</div>
+        <span class="about-badge" aria-current="page">
+          <span class="q-mark">?</span>
+          <span class="q-label">About</span>
+        </span>
+      </div>
+      <a class="back-link" href="/">< Zur Startseite</a>
+    </div>
+
+    <!-- 1. KURZ ERKLÄRT -->
+    <section class="card">
+      <h1>KURZ ERKLÄRT</h1>
+      <p class="subtitle">Einfach loslegen.</p>
+      <h2>Dein erster Einkauf</h2>
+      <ol>
+        <li>Öffne die Liste und füge ein Produkt hinzu.</li>
+        <li>Ändere Menge und Variante über den Stift.</li>
+        <li>Prüfe Filialbestand und Datenalter. Übernimm Ersatz nur bewusst.</li>
+        <li>Frage eine Rücklage an. Warte auf die Bestätigung und beachte die Abholfrist.</li>
+      </ol>
+      <a class="cta-btn" href="/">Jetzt ausprobieren</a>
+    </section>
+
+    <!-- 2. SIEBEN PRINZIPIEN (DIN EN ISO 9241-110) -->
+    <section class="card">
+      <h2>Sieben Prinzipien zum Erleben (DIN EN ISO 9241-110)</h2>
+      <p>Zuordnung zu den sieben Gestaltungsprinzipien der DIN EN ISO 9241-110. Gestaltungsbeispiele, keine zertifizierte Normprüfung.</p>
+      <ul>
+        <li><strong>Aufgabenangemessenheit:</strong> Liste planen, Bestandslücken vor der Abfahrt erkennen, Ersatz auswählen und Rücklage anfragen: Der Ablauf unterstützt einen vollständigen Einkauf.</li>
+        <li><strong>Steuerbarkeit:</strong> Navigation unten, Abbrechen in Dialogen, frei wählbare Märkte und bewusstes Übernehmen von Varianten. Eine Preisvorschau verändert die Liste erst nach Bestätigung.</li>
+        <li><strong>Erwartungskonformität:</strong> Lupe für Suche, Plus zum Hinzufügen, Häkchen für Erledigt und Stift zum Bearbeiten. Preise stehen einheitlich in Euro, Mengen beziehen sich auf sichtbare Packungsgrößen.</li>
+        <li><strong>Selbstbeschreibungsfähigkeit:</strong> Beschriftete Navigation, klare Mengen und Varianten sowie Rückmeldungen nach jeder Änderung. Bestand und Datenalter sind sichtbar. Anfrage, bestätigte Rücklage und abgelaufene Frist werden klar unterschieden.</li>
+        <li><strong>Lernförderlichkeit:</strong> Die Startseite führt von der Liste zum Bestandscheck und zur Abholung. Hinweise in der Liste erklären Abhaken und Bearbeiten; diese Hilfe bietet einen kurzen Testablauf.</li>
+        <li><strong>Fehlertoleranz:</strong> Löschen, Abhaken, Variantenwechsel und Einstellungen sind rückgängig zu machen. Nur ganze Mengen von 1 bis 99 sind erlaubt; der letzte Markt kann nicht abgewählt werden. Zurücksetzen und Stornierung verlangen Bestätigung. Veraltete Meldungen werden unklar; abgelaufene Rücklagen können nicht als abgeholt bestätigt werden.</li>
+        <li><strong>Individualisierbarkeit:</strong> Bevorzugte Märkte, größere Schrift, Angebotseinbezug und Standardvariante sind einstellbar und werden lokal gespeichert.</li>
+      </ul>
+    </section>
+
+    <!-- 3. ERGONOMIE & ANTHROPOMETRIE -->
+    <section class="card">
+      <h2>Für unterschiedliche Hände (Ergonomie & Anthropometrie)</h2>
+      <p>Mindestens 48 Pixel große Touch-Flächen, Navigation unten, flexible Breite und vergrößerbare Schrift unterstützen die Bedienung. Reichweite hängt von Handgröße, Gerät und Haltung ab; eine anthropometrische Validierung mit Testpersonen steht noch aus.</p>
+    </section>
+
+    <!-- 4. WAS DIESER PROTOTYP ANNIMMT -->
+    <section class="card">
+      <h2>Was dieser Prototyp annimmt</h2>
+      <p>10 Beispielprodukte, drei reale Marktnamen als Vergleichskontext, ausschließlich erfundene Preise und Markennamen. Bestände sind filialspezifische Beispiele: verfügbar, nicht verfügbar, unklar oder für die gewünschte Menge zu gering. Nach 30 Minuten veralten Bestandsmeldungen. Mengen sind Packungszahlen. Eigenmarken haben gleiche Packungsgrößen, aber können sich in Qualität und Zutaten unterscheiden. Die Ersparnis wird nur zwischen vollständig verfügbaren Warenkörben der ausgewählten Märkte berechnet. Angebote sind fiktiv und ohne Gültigkeitsdatum. Rücklagen und Marktrückmeldungen sind lokale Simulationen. Keine echten Bestellungen, Live-Daten, Standortabfrage oder Konten. Gespeichert wird nur in diesem Browser.</p>
+    </section>
+
+    <!-- 5. REGELN, KI-HINWEIS & RECHTLICHES -->
+    <section class="card">
+      <h2>Regeln, KI-Hinweis & Rechtliches</h2>
+      <h3>Demo- & Simulationsregel</h3>
+      <p>Soweit Demo-, Test- oder Simulationsdaten angezeigt werden, handelt es sich um unverbindliche Beispiele ohne echte Bestellungen oder Kaufverträge.</p>
+      <h3>KI-Hinweis</h3>
+      <p>KI-gestützte Vorschläge oder Suchergebnisse können unvollständig, ungenau oder veraltet sein und ersetzen keine eigene Prüfung (insbesondere bei Allergien, Zutaten, Preisen oder Verfügbarkeiten).</p>
+      <h3>Rechtliche Dokumente (Entwürfe)</h3>
+      <div class="legal-links">
+        <a href="/impressum.html">Impressum (§ 5 DDG)</a>
+        <a href="/datenschutz.html">Datenschutzerklärung (DSGVO)</a>
+        <a href="/nutzungsbedingungen.html">Nutzungsbedingungen</a>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Hauptnavigation">
+    <a href="/">Start</a>
+    <a href="/">Liste</a>
+    <a href="/">Märkte</a>
+    <a href="/">Abholung</a>
+    <a href="/">Für dich</a>
+  </nav>
+</body>
+</html>
