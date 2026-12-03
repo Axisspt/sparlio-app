@@ -665,7 +665,7 @@ async function searchRecipes() {
     <div class="border border-slate-200 rounded-2xl p-3 bg-slate-50 space-y-1.5">
       <div class="flex justify-between items-center gap-2">
         <strong class="text-xs font-extrabold">${r.title}</strong>
-        <span class="text-[11px] bg-lime-200 text-emerald-950 px-2 py-0.5 rounded-full font-bold">${r.prep_time} · ${r.estimated_cost}</span>
+        <span class="text-[11px] bg-lime-200 text-emerald-950 px-2 py-0.5 rounded-full font-bold">${r.prep_time}</span>
       </div>
       <p class="text-xs text-slate-600">${r.summary}</p>
       <p class="text-[11px] text-slate-500">${r.ingredients.join(", ")}</p>
@@ -739,8 +739,8 @@ function renderOrderHistory() {
   box.innerHTML = `<div class="text-xs font-extrabold text-slate-500 pt-2">Letzte Bestellungen</div>` + orders.slice(0, 4).map(o => `
     <div class="p-3 rounded-xl border border-slate-200 text-xs flex justify-between items-center">
       <div>
-        <div class="font-bold">${o.id} · ${o.store}</div>
-        <div class="text-slate-500">${o.date} · ${o.mode} (${o.payment})</div>
+        <div class="font-bold">${o.id}</div>
+        <div class="text-slate-500">${o.date} (${o.payment})</div>
       </div>
       <div class="font-extrabold text-[#163020]">${o.total}</div>
     </div>
@@ -912,13 +912,13 @@ setLang(lang);
           }
           if (st.status === "ok") {
             badge.className = "sp-stock-badge text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap bg-emerald-50 text-emerald-700 border border-emerald-200";
-            badge.textContent = `🟢 ${lang === "en" ? st.labelEn : st.labelDe} · ${st.mins}m`;
+            badge.textContent = `🟢 ${lang === "en" ? st.labelEn : st.labelDe}m`;
           } else if (st.status === "low") {
             badge.className = "sp-stock-badge text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap bg-amber-50 text-amber-800 border border-amber-200";
-            badge.textContent = `🟡 ${lang === "en" ? st.labelEn : st.labelDe} · ${st.mins}m`;
+            badge.textContent = `🟡 ${lang === "en" ? st.labelEn : st.labelDe}m`;
           } else {
             badge.className = "sp-stock-badge text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap bg-rose-50 text-rose-700 border border-rose-200";
-            badge.textContent = `🔴 ${lang === "en" ? st.labelEn : st.labelDe} · ${st.mins}m`;
+            badge.textContent = `🔴 ${lang === "en" ? st.labelEn : st.labelDe}m`;
           }
         });
       }
@@ -1102,18 +1102,16 @@ setLang(lang);
 
   const aiCache = {};
 
-  function cleanAllMinuteBadges() {
-    document.querySelectorAll(".sp-stock-badge").forEach(badge => {
-      const txt = badge.textContent || "";
-      if (txt.includes("🟢")) {
-        badge.textContent = `🟢 ${lang === "en" ? "In stock" : "Verfügbar"}`;
-      } else if (txt.includes("🟡")) {
-        badge.textContent = `🟡 ${lang === "en" ? "Low stock" : "Wenig vorhanden"}`;
-      } else if (txt.includes("🔴")) {
-        badge.textContent = `🔴 ${lang === "en" ? "Out of stock" : "Nicht vorhanden"}`;
+    function cleanAllMinuteBadges() {
+    const ul = document.getElementById("items-ul");
+    if (!ul) return;
+    ul.querySelectorAll("span, div, small").forEach(el => {
+      if (el.children.length === 0) {
+        const t = el.textContent || "";
+        if (/(🟢|🟡|🔴|Verfügbar|Wenig vorhanden|Nicht vorhanden|In stock|Low stock|Out of stock)/i.test(t)) {
+          el.textContent = t.replace(/\s*[·\-–]?\s*(vor\s*)?\d+\s*(m|min|min\.|minuten|mins|m\s*ago)\b/gi, "").trim();
+        }
       }
-      // Remove any trailing "· 6m" or "· vor 6 Min." if present
-      badge.textContent = badge.textContent.replace(/\s*·\s*.*$/, "").trim();
     });
   }
 
@@ -1301,6 +1299,7 @@ setLang(lang);
 </script>
 </body>
 </html>
+
 
 
 
