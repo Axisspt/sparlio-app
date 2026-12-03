@@ -1071,8 +1071,237 @@ setLang(lang);
   }
 })();
 </script>
+<script>
+(function () {
+  const KNOWN_SPECIALTY = [
+    {
+      match: ["ziege", "ziegenfleisch", "goat", "mutton", "lamm", "halal", "sucuk", "pastirma", "yufka"],
+      typeDe: "Halal-Fleischerei / Türkischer Markt",
+      typeEn: "Halal butcher / Turkish market",
+      exampleDe: "z. B. Bereket Market oder NG Markt in Berlin"
+    },
+    {
+      match: ["paneer", "okra", "bhindi", "atta", "dal", "ghee", "masala", "papad", "samosa", "karela", "methi", "kurkuma"],
+      typeDe: "Indisches / Asiatisches Fachgeschäft",
+      typeEn: "Indian / Asian grocery store",
+      exampleDe: "z. B. Maedah Foods oder Zora Supermarkt in Berlin"
+    },
+    {
+      match: ["tofu", "kimchi", "miso", "dashi", "sake", "mirin", "nori", "udon", "ramen", "gochujang", "matcha"],
+      typeDe: "Asiamarkt",
+      typeEn: "Asian supermarket",
+      exampleDe: "z. B. Go Asia oder Vinh-Loi / Dong Xuan Center in Berlin"
+    },
+    {
+      match: ["plantain", "kochbanane", "cassava", "maniok", "yams", "fufu", "hibiskus"],
+      typeDe: "Afro- / Karibik-Shop",
+      typeEn: "Afro / Caribbean shop",
+      exampleDe: "z. B. Afro-Shop in Berlin"
+    }
+  ];
+
+  const aiCache = {};
+
+  function cleanAllMinuteBadges() {
+    document.querySelectorAll(".sp-stock-badge").forEach(badge => {
+      const txt = badge.textContent || "";
+      if (txt.includes("🟢")) {
+        badge.textContent = `🟢 ${lang === "en" ? "In stock" : "Verfügbar"}`;
+      } else if (txt.includes("🟡")) {
+        badge.textContent = `🟡 ${lang === "en" ? "Low stock" : "Wenig vorhanden"}`;
+      } else if (txt.includes("🔴")) {
+        badge.textContent = `🔴 ${lang === "en" ? "Out of stock" : "Nicht vorhanden"}`;
+      }
+      // Remove any trailing "· 6m" or "· vor 6 Min." if present
+      badge.textContent = badge.textContent.replace(/\s*·\s*.*$/, "").trim();
+    });
+  }
+
+  function findLocalSpecialty(itemName) {
+    const low = (itemName || "").toLowerCase();
+    return KNOWN_SPECIALTY.find(entry => entry.match.some(k => low.includes(k))) || null;
+  }
+
+  function mapsSearchUrl(itemName) {
+    const q = encodeURIComponent(`${itemName} kaufen Berlin`);
+    return `https://www.google.com/maps/search/?api=1&query=${q}`;
+  }
+
+  async function askAiForShop(itemName, rowEl) {
+    const key = (itemName || "").trim().toLowerCase();
+    if (!key) return;
+    const statusBox = rowEl.querySelector(".sp-ai-shop-result");
+    if (!statusBox) return;
+
+    if (aiCache[key]) {
+      statusBox.textContent = aiCache[key];
+      statusBox.classList.remove("hidden");
+      return;
+    }
+
+    statusBox.textContent = lang === "en" ? "Checking with AI…" : "KI prüft Fachgeschäft-Tipp…";
+    statusBox.classList.remove("hidden");
+
+    // 1) Try optional backend endpoint if present
+    try {
+      const res = await fetch("/api/specialty-shop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ item: itemName, city: "Berlin", lang })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.suggestion) {
+          aiCache[key] = `🤖 ${data.suggestion}`;
+          statusBox.textContent = aiCache[key];
+          return;
+        }
+      }
+    } catch (_) {}
+
+    // 2) Try Gemini API if user stored a free key in localStorage ("sparlio_gemini_key")
+    const apiKey = localStorage.getItem("sparlio_gemini_key");
+    if (apiKey) {
+      try {
+        const prompt = lang === "en"
+          ? `For the grocery item "${itemName}" in Berlin, give a short 1-sentence tip on what specialty store sells it (e.g. Indian, Turkish/Halal, Asian, specialty shop) and a real Berlin store example if known.`
+          : `Für den Artikel „${itemName}“ in Berlin: Gib in 1 kurzen Satz an, welches Fachgeschäft das führt (z. B. indischer, türkischer/Halal-, Asiamarkt oder Spezialgeschäft) und nenne ein passendes Beispiel in Berlin.`;
+        const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        if (gRes.ok) {
+          const gData = await gRes.json();
+          const text = gData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (text) {
+            aiCache[key] = `🤖 ${text}`;
+            statusBox.textContent = aiCache[key];
+            return;
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 3) Fallback when no API key is set: smart category + Google Maps link
+    const localMatch = findLocalSpecialty(itemName);
+    const fallback = localMatch
+      ? (lang === "en"
+          ? `💡 ${localMatch.typeEn} (${localMatch.exampleDe}) — use Google Maps for nearby results.`
+          : `💡 ${localMatch.typeDe} (${localMatch.exampleDe}) — nutze Google Maps für Treffer in deiner Nähe.`)
+      : (lang === "en"
+          ? `💡 Specialty / international store — tap "Google Maps" to search "${itemName}" in Berlin.`
+          : `💡 Fachgeschäft / Spezialmarkt — tippe auf „Google Maps“, um „${itemName}“ in Berlin zu suchen.`);
+
+    aiCache[key] = fallback;
+    statusBox.textContent = fallback;
+  }
+
+  function ensureListSearchFilter() {
+    const ul = document.getElementById("items-ul");
+    if (!ul || document.getElementById("liste-filter-input")) return;
+    const wrap = document.createElement("div");
+    wrap.className = "mb-2.5";
+    wrap.innerHTML = `
+      <input id="liste-filter-input" type="search" placeholder="🔍 Liste filtern (z. B. Ziegenfleisch, Reis)…"
+        class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#163020]" />
+    `;
+    ul.parentElement.insertBefore(wrap, ul);
+    document.getElementById("liste-filter-input").addEventListener("input", function () {
+      const q = this.value.toLowerCase().trim();
+      Array.from(ul.children).forEach(li => {
+        const txt = li.textContent.toLowerCase();
+        li.style.display = (!q || txt.includes(q)) ? "" : "none";
+      });
+    });
+  }
+
+  const prevRender = window.renderAll;
+  if (typeof prevRender === "function") {
+    window.renderAll = function () {
+      ensureListSearchFilter();
+      prevRender();
+
+      // Strip all minute numbers/units from badges so only traffic-light status shows
+      cleanAllMinuteBadges();
+
+      const cur = state.lists[state.activeId];
+      if (!cur) return;
+      const ul = document.getElementById("items-ul");
+      const filterInput = document.getElementById("liste-filter-input");
+      const filterQ = filterInput ? filterInput.value.toLowerCase().trim() : "";
+
+      if (filterInput) {
+        filterInput.placeholder = lang === "en"
+          ? "🔍 Filter list (e.g. goat meat, rice)…"
+          : "🔍 Liste filtern (z. B. Ziegenfleisch, Reis)…";
+      }
+
+      if (ul) {
+        Array.from(ul.children).forEach((li, idx) => {
+          const item = cur.items[idx];
+          if (!item) return;
+
+          const badge = li.querySelector(".sp-stock-badge");
+          const isOut = badge && badge.textContent.includes("🔴");
+          const localSpec = findLocalSpecialty(item.name);
+
+          // Remove old action bar if re-rendering
+          const oldBar = li.querySelector(".sp-shop-finder-bar");
+          if (oldBar) oldBar.remove();
+
+          if (isOut || localSpec) {
+            if (badge && localSpec) {
+              badge.className = "sp-stock-badge text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap bg-rose-50 text-rose-700 border border-rose-200";
+              badge.textContent = `🔴 ${lang === "en" ? "Out of stock" : "Nicht vorhanden"}`;
+            }
+
+            li.classList.add("flex-wrap");
+            const bar = document.createElement("div");
+            bar.className = "sp-shop-finder-bar w-full mt-1.5 flex flex-wrap items-center gap-2";
+
+            const mapsLink = document.createElement("a");
+            mapsLink.href = mapsSearchUrl(item.name);
+            mapsLink.target = "_blank";
+            mapsLink.rel = "noopener noreferrer";
+            mapsLink.className = "text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100";
+            mapsLink.textContent = lang === "en" ? "📍 Google Maps (Berlin)" : "📍 In Google Maps suchen";
+
+            const aiBtn = document.createElement("button");
+            aiBtn.type = "button";
+            aiBtn.className = "text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-950 border border-amber-200 hover:bg-amber-100";
+            aiBtn.textContent = lang === "en" ? "🤖 Store tip" : "🤖 Fachgeschäft-Tipp";
+            aiBtn.addEventListener("click", () => askAiForShop(item.name, bar));
+
+            const resultDiv = document.createElement("div");
+            resultDiv.className = "sp-ai-shop-result hidden w-full text-[11px] text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium";
+
+            bar.appendChild(mapsLink);
+            bar.appendChild(aiBtn);
+            bar.appendChild(resultDiv);
+            li.appendChild(bar);
+
+            // Auto-show local specialty hint immediately without extra click
+            if (localSpec) {
+              askAiForShop(item.name, bar);
+            }
+          }
+
+          if (filterQ) {
+            li.style.display = li.textContent.toLowerCase().includes(filterQ) ? "" : "none";
+          }
+        });
+      }
+
+      cleanAllMinuteBadges();
+    };
+    window.renderAll();
+  }
+})();
+</script>
 </body>
 </html>
+
 
 
 
