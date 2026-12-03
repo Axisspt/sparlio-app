@@ -950,7 +950,57 @@ setLang(lang);
         { name: "REWE · Berlin (1.4 km)", factor: 1.00, score: "91 / 100" },
         { name: "EDEKA · Berlin (1.8 km)", factor: 1.07, score: "88 / 100" }
       ];
-      const altCards = document.getElementById("alt-markets-cards");
+      // Home (Start) page suggestion card matching the shop list's wood & amber suggestion styling
+    const startView = document.getElementById("view-start");
+    if (startView) {
+      let homeSug = document.getElementById("home-specialty-suggestions-box");
+      if (suggestions.length > 0) {
+        if (!homeSug) {
+          homeSug = document.createElement("div");
+          homeSug.id = "home-specialty-suggestions-box";
+          const previewAnchor = document.getElementById("start-market-items-preview");
+          if (previewAnchor && previewAnchor.parentElement) {
+            previewAnchor.parentElement.insertBefore(homeSug, previewAnchor.nextSibling);
+          } else {
+            startView.appendChild(homeSug);
+          }
+        }
+        homeSug.className = "mt-3 p-3.5 rounded-2xl border-2 border-[#8B5A2B] bg-[#FAF6F1] space-y-2 shadow-sm";
+        homeSug.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-extrabold text-[#5C3A18]">
+              🪵 ${en
+                ? `Specialty & surrounding shops (${selectedRadiusKm} km)`
+                : `Empfohlene Fachmärkte in deiner Umgebung (${selectedRadiusKm} km)`}
+            </div>
+            <button type="button" onclick="if(typeof switchTab==='function') switchTab('maerkte');" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#8B5A2B] text-white hover:bg-[#6F461F]">
+              ${en ? "All shops →" : "Alle zeigen →"}
+            </button>
+          </div>
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 space-y-1.5">
+            ${suggestions.map(s => `
+              <div class="text-[11px] bg-white px-2.5 py-1.5 rounded-lg border border-amber-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <strong>${s.item}</strong> →
+                  ${s.shops.map(x => `
+                    <button type="button" onclick="if(typeof switchTab==='function') switchTab('maerkte'); setTimeout(()=>openAndIncludeCustomShop('${x.name.replace(/'/g, "\\'")}'), 120);" class="underline font-extrabold text-emerald-900 hover:text-emerald-700 mr-1.5">
+                      ${x.name} (${x.dist}) ↗
+                    </button>
+                  `).join("")}
+                </div>
+                <button type="button" onclick="if(typeof switchTab==='function') switchTab('maerkte'); setTimeout(()=>openAndIncludeCustomShop('${s.shops[0].name.replace(/'/g, "\\'")}'), 120);" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#b8f34d] text-[#163020]">
+                  + ${s.shops[0].name}
+                </button>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (homeSug) {
+        homeSug.remove();
+      }
+    }
+
+    const altCards = document.getElementById("alt-markets-cards");
       if (altCards) {
         altCards.innerHTML = markets.map((m, mIdx) => {
           const itemChecks = checked.map((it, iIdx) => {
@@ -1601,6 +1651,56 @@ setLang(lang);
       }
     });
 
+    // Home (Start) page suggestion card matching the shop list's wood & amber suggestion styling
+    const startView = document.getElementById("view-start");
+    if (startView) {
+      let homeSug = document.getElementById("home-specialty-suggestions-box");
+      if (suggestions.length > 0) {
+        if (!homeSug) {
+          homeSug = document.createElement("div");
+          homeSug.id = "home-specialty-suggestions-box";
+          const previewAnchor = document.getElementById("start-market-items-preview");
+          if (previewAnchor && previewAnchor.parentElement) {
+            previewAnchor.parentElement.insertBefore(homeSug, previewAnchor.nextSibling);
+          } else {
+            startView.appendChild(homeSug);
+          }
+        }
+        homeSug.className = "mt-3 p-3.5 rounded-2xl border-2 border-[#8B5A2B] bg-[#FAF6F1] space-y-2 shadow-sm";
+        homeSug.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-extrabold text-[#5C3A18]">
+              🪵 ${en
+                ? `Specialty & surrounding shops (${selectedRadiusKm} km)`
+                : `Empfohlene Fachmärkte in deiner Umgebung (${selectedRadiusKm} km)`}
+            </div>
+            <button type="button" onclick="if(typeof switchTab==='function') switchTab('maerkte');" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#8B5A2B] text-white hover:bg-[#6F461F]">
+              ${en ? "All shops →" : "Alle zeigen →"}
+            </button>
+          </div>
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 space-y-1.5">
+            ${suggestions.map(s => `
+              <div class="text-[11px] bg-white px-2.5 py-1.5 rounded-lg border border-amber-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <strong>${s.item}</strong> →
+                  ${s.shops.map(x => `
+                    <button type="button" onclick="if(typeof switchTab==='function') switchTab('maerkte'); setTimeout(()=>openAndIncludeCustomShop('${x.name.replace(/'/g, "\\'")}'), 120);" class="underline font-extrabold text-emerald-900 hover:text-emerald-700 mr-1.5">
+                      ${x.name} (${x.dist}) ↗
+                    </button>
+                  `).join("")}
+                </div>
+                <button type="button" onclick="if(typeof switchTab==='function') switchTab('maerkte'); setTimeout(()=>openAndIncludeCustomShop('${s.shops[0].name.replace(/'/g, "\\'")}'), 120);" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#b8f34d] text-[#163020]">
+                  + ${s.shops[0].name}
+                </button>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (homeSug) {
+        homeSug.remove();
+      }
+    }
+
     const altCards = document.getElementById("alt-markets-cards");
     if (!altCards || !altCards.parentElement) return;
 
@@ -1621,7 +1721,7 @@ setLang(lang);
     if (!box) {
       box = document.createElement("div");
       box.id = "all-surrounding-shops-box";
-      box.className = "mt-4 p-4 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-sm";
+      box.className = "mt-5 p-4 rounded-2xl border-2 border-[#8B5A2B] bg-[#FAF6F1] space-y-3 shadow-sm";
       customCardsHost.parentElement.appendChild(box);
     }
 
@@ -1707,6 +1807,7 @@ setLang(lang);
 </script>
 </body>
 </html>
+
 
 
 
