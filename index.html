@@ -1456,19 +1456,26 @@ setLang(lang);
     `;
   }
 
-  function injectLocationRadiusSelector() {
-    const locEls = Array.from(document.querySelectorAll("button, div, span")).filter(el =>
-      el.children.length === 0 && /Standort|Location|Berlin/i.test(el.textContent || "") && (el.id || "").includes("loc")
-    );
-    if (locEls.length > 0 && !document.getElementById("location-radius-bar")) {
-      const host = locEls[0].closest("div");
-      if (host && host.parentElement) {
-        const bar = document.createElement("div");
-        bar.id = "location-radius-bar";
-        host.parentElement.insertBefore(bar, host.nextSibling);
+    function injectLocationRadiusSelector() {
+    let bar = document.getElementById("location-radius-bar");
+    if (!bar) {
+      const startView = document.getElementById("view-start") || document.body;
+      const candidates = Array.from(startView.querySelectorAll("button, div, span")).filter(el => {
+        if (el.closest("#all-surrounding-shops-box") || el.closest("#location-radius-bar")) return false;
+        const txt = (el.textContent || "").trim();
+        return txt.length > 0 && txt.length < 70 && /(Berlin|Standort|Location|Lieferadresse|📍)/i.test(txt);
+      });
+      const target = candidates[0];
+      if (target) {
+        const card = target.closest(".rounded-2xl, .rounded-3xl, .bg-white, header, section") || target.parentElement;
+        if (card) {
+          bar = document.createElement("div");
+          bar.id = "location-radius-bar";
+          bar.className = "mt-2 pt-2 border-t border-slate-100";
+          card.appendChild(bar);
+        }
       }
     }
-    const bar = document.getElementById("location-radius-bar");
     if (bar) bar.innerHTML = renderRadiusPillsHtml();
   }
 
@@ -1608,6 +1615,7 @@ setLang(lang);
 </script>
 </body>
 </html>
+
 
 
 
