@@ -1222,6 +1222,13 @@ setLang(lang);
 
       // Strip all minute numbers/units from badges so only traffic-light status shows
       cleanAllMinuteBadges();
+      document.querySelectorAll("#alt-markets-cards, #view-maerkte, #view-start").forEach(root => {
+        root.querySelectorAll("div, span").forEach(el => {
+          if (el.children.length === 0 && /\bab\s+\d{1,2}:\d{2}\b/.test(el.textContent || "")) {
+            el.textContent = el.textContent.replace(/\bab\s+(\d{1,2}:\d{2})\b/g, lang === "en" ? "Dep. $1" : "Abfahrt $1 Uhr");
+          }
+        });
+      });
 
       const cur = state.lists[state.activeId];
       if (!cur) return;
@@ -1292,6 +1299,13 @@ setLang(lang);
       }
 
       cleanAllMinuteBadges();
+      document.querySelectorAll("#alt-markets-cards, #view-maerkte, #view-start").forEach(root => {
+        root.querySelectorAll("div, span").forEach(el => {
+          if (el.children.length === 0 && /\bab\s+\d{1,2}:\d{2}\b/.test(el.textContent || "")) {
+            el.textContent = el.textContent.replace(/\bab\s+(\d{1,2}:\d{2})\b/g, lang === "en" ? "Dep. $1" : "Abfahrt $1 Uhr");
+          }
+        });
+      });
     };
     window.renderAll();
   }
@@ -1615,6 +1629,7 @@ setLang(lang);
 </script>
 </body>
 </html>
+
 
 
 
