@@ -14,19 +14,13 @@
       --lime: #b8f34d;
       --lime-hover: #a8e838;
       --forest: #16331c;
-      --forest-soft: #22472a;
       --banner-bg: #fff6d6;
       --banner-border: #e6c35c;
       --font-scale: 1;
     }
-    html.large-text {
-      --font-scale: 1.14;
-    }
+    html.large-text { --font-scale: 1.14; }
     * { box-sizing: border-box; }
-    html, body {
-      max-width: 100%;
-      overflow-x: hidden;
-    }
+    html, body { max-width: 100%; overflow-x: hidden; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -51,11 +45,7 @@
       letter-spacing: 0.02em;
       color: #4a3b08;
     }
-    .container {
-      max-width: 780px;
-      margin: 0 auto;
-      padding: 18px 16px;
-    }
+    .container { max-width: 780px; margin: 0 auto; padding: 18px 16px; }
     .topbar {
       display: flex;
       align-items: center;
@@ -83,18 +73,9 @@
       flex-shrink: 0;
       box-shadow: 0 2px 6px rgba(22, 51, 28, 0.12);
     }
-    .brand-text {
-      font-size: 1.45rem;
-      font-weight: 900;
-      letter-spacing: -0.03em;
-      color: var(--forest);
-    }
+    .brand-text { font-size: 1.45rem; font-weight: 900; letter-spacing: -0.03em; color: var(--forest); }
     .brand-dot { color: #16a34a; }
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
     .pill-btn {
       display: inline-flex;
       align-items: center;
@@ -112,14 +93,10 @@
       box-shadow: 0 1px 3px rgba(22, 51, 28, 0.05);
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.15s ease, transform 0.12s ease;
+      transition: background 0.15s ease;
     }
     .pill-btn:hover { background: #efede6; }
-    .pill-btn[aria-pressed="true"] {
-      background: var(--forest);
-      color: #ffffff;
-      border-color: var(--forest);
-    }
+    .pill-btn[aria-pressed="true"] { background: var(--forest); color: #ffffff; border-color: var(--forest); }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -148,27 +125,9 @@
       text-transform: uppercase;
       margin-bottom: 10px;
     }
-    .hero-card h1 {
-      margin: 0 0 4px;
-      font-size: 1.5rem;
-      font-weight: 900;
-      letter-spacing: -0.02em;
-      color: #ffffff;
-    }
-    .hero-card .subtitle {
-      color: rgba(255, 255, 255, 0.8);
-      margin: 0 0 16px;
-      font-weight: 500;
-      font-size: 0.95rem;
-    }
-    .step-list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+    .hero-card h1 { margin: 0 0 4px; font-size: 1.5rem; font-weight: 900; letter-spacing: -0.02em; color: #ffffff; }
+    .hero-card .subtitle { color: rgba(255, 255, 255, 0.8); margin: 0 0 16px; font-weight: 500; font-size: 0.95rem; }
+    .step-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
     .step-item {
       display: flex;
       align-items: flex-start;
@@ -192,13 +151,8 @@
       flex-shrink: 0;
       margin-top: 2px;
     }
-    .step-text {
-      font-size: 0.93rem;
-      color: rgba(255, 255, 255, 0.94);
-    }
-    .step-text strong {
-      color: #ffffff;
-    }
+    .step-text { font-size: 0.93rem; color: rgba(255, 255, 255, 0.94); }
+    .step-text strong { color: #ffffff; }
     .cta-btn {
       display: inline-flex;
       align-items: center;
@@ -214,7 +168,6 @@
       font-weight: 800;
       font-size: 0.98rem;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
-      transition: background 0.15s ease, transform 0.12s ease;
     }
     .cta-btn:hover { background: var(--lime-hover); }
     .section-head {
@@ -225,18 +178,8 @@
       flex-wrap: wrap;
       margin-bottom: 6px;
     }
-    h2 {
-      margin: 0;
-      font-size: 1.15rem;
-      font-weight: 800;
-      color: var(--forest);
-    }
-    .subtitle {
-      margin: 4px 0 14px;
-      color: var(--muted);
-      font-weight: 500;
-      font-size: 0.92rem;
-    }
+    h2 { margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--forest); }
+    .subtitle { margin: 4px 0 14px; color: var(--muted); font-weight: 500; font-size: 0.92rem; }
     .toggle-all-btn {
       min-height: 48px;
       padding: 6px 14px;
@@ -250,17 +193,12 @@
       white-space: nowrap;
     }
     .toggle-all-btn:hover { background: #eae8df; }
-    .acc-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+    .acc-list { display: flex; flex-direction: column; gap: 10px; }
     details.acc-item {
       border: 1px solid var(--border);
       border-radius: 14px;
       background: var(--bg);
       overflow: hidden;
-      transition: border-color 0.15s ease, background 0.15s ease;
     }
     details.acc-item[open] {
       background: #ffffff;
@@ -297,23 +235,9 @@
       font-weight: 800;
       flex-shrink: 0;
     }
-    details.acc-item[open] summary::after {
-      content: "−";
-      background: var(--lime);
-      border-color: var(--lime);
-    }
-    .acc-body {
-      padding: 12px 16px 14px;
-      color: var(--text);
-      font-size: 0.93rem;
-      border-top: 1px solid var(--border);
-    }
-    .legal-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 14px;
-    }
+    details.acc-item[open] summary::after { content: "−"; background: var(--lime); border-color: var(--lime); }
+    .acc-body { padding: 12px 16px 14px; color: var(--text); font-size: 0.93rem; border-top: 1px solid var(--border); }
+    .legal-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
     .legal-links a {
       display: inline-flex;
       align-items: center;
@@ -354,9 +278,7 @@
       border-radius: 12px;
     }
     .bottom-nav a:hover { background: var(--bg); }
-    @media (min-width: 640px) {
-      .cta-btn { width: auto; }
-    }
+    @media (min-width: 640px) { .cta-btn { width: auto; } }
     @media print {
       body { background: #ffffff; padding-bottom: 0; }
       .bottom-nav, .toggle-all-btn, #font-toggle-btn { display: none !important; }
@@ -396,7 +318,7 @@
         </li>
         <li class="step-item">
           <span class="step-num">3</span>
-          <div class="step-text"><strong>Märkte, Preise & ÖPNV vergleichen:</strong> Sieh sofort, welcher Markt alles da hat, wo Angebote laufen, wie hoch der Gesamtpreis ist und wie lange du mit Bahn/Bus (inkl. Route) brauchst.</div>
+          <div class="step-text"><strong>Märkte, Preise & ÖPNV vergleichen:</strong> Sieh sofort per Ampelsystem (Verfügbar, Wenig vorhanden, Nicht vorhanden), welcher Markt alles da hat, wie hoch der Gesamtpreis ist und wie lange du mit Bahn/Bus (inkl. Route) brauchst.</div>
         </li>
         <li class="step-item">
           <span class="step-num">4</span>
@@ -415,7 +337,7 @@
       <div class="acc-list" id="iso-list">
         <details class="acc-item">
           <summary>1. Aufgabenangemessenheit</summary>
-          <div class="acc-body">Liste planen, Bestandslücken vor der Abfahrt erkennen, Ersatz auswählen und Rücklage anfragen: Der Ablauf unterstützt einen vollständigen Einkauf.</div>
+          <div class="acc-body">Liste planen, Bestandslücken vor der Abfahrt per Ampelsystem erkennen, Ersatz auswählen und Rücklage anfragen: Der Ablauf unterstützt einen vollständigen Einkauf.</div>
         </details>
         <details class="acc-item">
           <summary>2. Steuerbarkeit</summary>
@@ -423,11 +345,11 @@
         </details>
         <details class="acc-item">
           <summary>3. Erwartungskonformität</summary>
-          <div class="acc-body">Lupe für Suche, Plus zum Hinzufügen, Häkchen für Erledigt und Stift zum Bearbeiten. Preise stehen einheitlich in Euro, Mengen beziehen sich auf sichtbare Packungsgrößen.</div>
+          <div class="acc-body">Lupe für Suche, Plus zum Hinzufügen, Häkchen für Erledigt und Ampelsystem (Grün/Gelb/Rot plus Text) für den Bestand. Preise stehen einheitlich in Euro, Mengen beziehen sich auf sichtbare Packungsgrößen.</div>
         </details>
         <details class="acc-item">
           <summary>4. Selbstbeschreibungsfähigkeit</summary>
-          <div class="acc-body">Beschriftete Navigation, klare Mengen und Varianten sowie Rückmeldungen nach jeder Änderung. Bestand und Datenalter sind sichtbar. Anfrage, bestätigte Rücklage und abgelaufene Frist werden klar unterschieden.</div>
+          <div class="acc-body">Beschriftete Navigation, klare Mengen und Varianten sowie Rückmeldungen nach jeder Änderung. Bestand (Verfügbar, Wenig vorhanden, Nicht vorhanden) ist eindeutig sichtbar; Anfrage, bestätigte Rücklage und abgelaufene Frist werden klar unterschieden.</div>
         </details>
         <details class="acc-item">
           <summary>5. Lernförderlichkeit</summary>

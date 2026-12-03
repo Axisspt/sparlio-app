@@ -853,9 +853,9 @@ setLang(lang);
     if (bucket <= 5) {
       return { status: "ok", labelDe: "Verfügbar", labelEn: "In stock", mins: minsAgo };
     } else if (bucket <= 7) {
-      return { status: "low", labelDe: "Wenige da", labelEn: "Low stock", mins: minsAgo };
+      return { status: "low", labelDe: "Wenig vorhanden", labelEn: "Low stock", mins: minsAgo };
     }
-    return { status: "out", labelDe: "Nicht in Filiale", labelEn: "Out of stock", mins: minsAgo };
+    return { status: "out", labelDe: "Nicht vorhanden", labelEn: "Out of stock", mins: minsAgo };
   }
 
   function ensureStockUiElements() {
@@ -989,6 +989,7 @@ setLang(lang);
 </script>
 </body>
 </html>
+
 
 
 
