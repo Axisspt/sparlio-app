@@ -12,9 +12,15 @@
       --muted: #5a655d;
       --border: #e6e4dc;
       --lime: #b8f34d;
+      --lime-hover: #a8e838;
       --forest: #16331c;
+      --forest-soft: #22472a;
       --banner-bg: #fff6d6;
       --banner-border: #e6c35c;
+      --font-scale: 1;
+    }
+    html.large-text {
+      --font-scale: 1.14;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -24,10 +30,16 @@
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-size: calc(16px * var(--font-scale));
       background: var(--bg);
       color: var(--text);
       line-height: 1.55;
-      padding-bottom: 92px;
+      padding-bottom: 96px;
+      -webkit-font-smoothing: antialiased;
+    }
+    a:focus-visible, button:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--forest);
+      outline-offset: 2px;
     }
     .demo-banner {
       background: var(--banner-bg);
@@ -36,6 +48,7 @@
       text-align: center;
       font-size: 0.78rem;
       font-weight: 700;
+      letter-spacing: 0.02em;
       color: #4a3b08;
     }
     .container {
@@ -56,6 +69,7 @@
       gap: 10px;
       text-decoration: none;
       color: var(--forest);
+      min-height: 48px;
     }
     .brand-icon {
       width: 38px;
@@ -67,6 +81,7 @@
       justify-content: center;
       font-size: 1.2rem;
       flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(22, 51, 28, 0.12);
     }
     .brand-text {
       font-size: 1.45rem;
@@ -74,69 +89,123 @@
       letter-spacing: -0.03em;
       color: var(--forest);
     }
-    .brand-dot {
-      color: #16a34a;
+    .brand-dot { color: #16a34a; }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
-    .back-link {
+    .pill-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 6px;
       min-height: 48px;
-      padding: 8px 16px;
+      padding: 8px 14px;
       border: 1px solid var(--border);
       border-radius: 999px;
       background: var(--card);
       color: var(--forest);
       text-decoration: none;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       box-shadow: 0 1px 3px rgba(22, 51, 28, 0.05);
+      cursor: pointer;
       white-space: nowrap;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .pill-btn:hover { background: #efede6; }
+    .pill-btn[aria-pressed="true"] {
+      background: var(--forest);
+      color: #ffffff;
+      border-color: var(--forest);
     }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 20px;
+      border-radius: 22px;
       padding: 22px 20px;
       margin-bottom: 16px;
-      box-shadow: 0 2px 8px rgba(22, 51, 28, 0.04);
+      box-shadow: 0 3px 12px rgba(22, 51, 28, 0.045);
     }
-    h1 {
+    .hero-card {
+      background: linear-gradient(155deg, var(--forest) 0%, #1d4225 100%);
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 8px 22px rgba(22, 51, 28, 0.16);
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(184, 243, 77, 0.18);
+      color: var(--lime);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .hero-card h1 {
       margin: 0 0 4px;
-      font-size: 1.45rem;
+      font-size: 1.5rem;
       font-weight: 900;
       letter-spacing: -0.02em;
-      color: var(--forest);
+      color: #ffffff;
     }
-    .subtitle {
+    .hero-card .subtitle {
+      color: rgba(255, 255, 255, 0.8);
       margin: 0 0 16px;
-      color: var(--muted);
-      font-weight: 600;
+      font-weight: 500;
       font-size: 0.95rem;
     }
-    h2 {
-      margin: 0 0 10px;
-      font-size: 1.15rem;
-      font-weight: 800;
+    .step-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--lime);
       color: var(--forest);
+      font-weight: 900;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
     }
-    p {
-      margin: 0 0 12px;
-      color: var(--text);
+    .step-text {
+      font-size: 0.93rem;
+      color: rgba(255, 255, 255, 0.94);
     }
-    ol {
-      padding-left: 20px;
-      margin: 8px 0 0;
-    }
-    ol li {
-      margin-bottom: 10px;
+    .step-text strong {
+      color: #ffffff;
     }
     .cta-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       min-height: 48px;
-      margin-top: 14px;
+      width: 100%;
+      margin-top: 16px;
       padding: 12px 22px;
       border-radius: 14px;
       background: var(--lime);
@@ -144,23 +213,59 @@
       text-decoration: none;
       font-weight: 800;
       font-size: 0.98rem;
-      box-shadow: 0 2px 6px rgba(22, 51, 28, 0.12);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+      transition: background 0.15s ease, transform 0.12s ease;
     }
+    .cta-btn:hover { background: var(--lime-hover); }
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--forest);
+    }
+    .subtitle {
+      margin: 4px 0 14px;
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.92rem;
+    }
+    .toggle-all-btn {
+      min-height: 48px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--forest);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .toggle-all-btn:hover { background: #eae8df; }
     .acc-list {
       display: flex;
       flex-direction: column;
       gap: 10px;
-      margin-top: 12px;
     }
     details.acc-item {
       border: 1px solid var(--border);
       border-radius: 14px;
       background: var(--bg);
       overflow: hidden;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
     details.acc-item[open] {
       background: #ffffff;
-      border-color: #cfd5c8;
+      border-color: #c5cebe;
+      box-shadow: 0 2px 8px rgba(22, 51, 28, 0.04);
     }
     details.acc-item summary {
       list-style: none;
@@ -172,20 +277,18 @@
       gap: 12px;
       cursor: pointer;
       font-weight: 700;
-      font-size: 0.96rem;
+      font-size: 0.95rem;
       color: var(--forest);
       user-select: none;
     }
-    details.acc-item summary::-webkit-details-marker {
-      display: none;
-    }
+    details.acc-item summary::-webkit-details-marker { display: none; }
     details.acc-item summary::after {
       content: "+";
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-radius: 999px;
       background: #ffffff;
       border: 1px solid var(--border);
@@ -202,7 +305,7 @@
     .acc-body {
       padding: 12px 16px 14px;
       color: var(--text);
-      font-size: 0.94rem;
+      font-size: 0.93rem;
       border-top: 1px solid var(--border);
     }
     .legal-links {
@@ -222,8 +325,9 @@
       color: var(--forest);
       text-decoration: none;
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
+    .legal-links a:hover { background: #eae8df; }
     .bottom-nav {
       position: fixed;
       left: 0;
@@ -249,8 +353,16 @@
       font-weight: 700;
       border-radius: 12px;
     }
-    .bottom-nav a:hover {
-      background: var(--bg);
+    .bottom-nav a:hover { background: var(--bg); }
+    @media (min-width: 640px) {
+      .cta-btn { width: auto; }
+    }
+    @media print {
+      body { background: #ffffff; padding-bottom: 0; }
+      .bottom-nav, .toggle-all-btn, #font-toggle-btn { display: none !important; }
+      .hero-card { background: #ffffff; color: #162219; border: 1px solid #ccc; box-shadow: none; }
+      .hero-card h1, .step-text, .step-text strong { color: #162219; }
+      .step-item { border-color: #ddd; }
     }
   </style>
 </head>
@@ -263,26 +375,44 @@
         <span class="brand-icon" aria-hidden="true">🛍️</span>
         <span class="brand-text">sparlio<span class="brand-dot">.</span></span>
       </a>
-      <a class="back-link" href="/">← Zur Startseite</a>
+      <div class="top-actions">
+        <button type="button" id="font-toggle-btn" class="pill-btn" aria-pressed="false" title="Schriftgröße umschalten">Aa+</button>
+        <a class="pill-btn" href="/">← Startseite</a>
+      </div>
     </div>
 
-    <section class="card">
-      <h1>KURZ ERKLÄRT</h1>
-      <p class="subtitle">Einfach loslegen – so nutzt du sparlio.</p>
-      <h2>Dein erster Einkauf</h2>
-      <ol>
-        <li><strong>Standort & Lieferadresse wählen:</strong> Lege deinen Standort fest, damit Märkte, Entfernungen und Lieferoptionen in deiner Nähe berechnet werden.</li>
-        <li><strong>Liste & Scan füllen:</strong> Tippe Produkte ein, füge eine ganze Liste ein, scanne Artikel oder Kassenbons per Kamera oder nutze Routinen und Rezeptideen.</li>
-        <li><strong>Märkte, Preise & ÖPNV vergleichen:</strong> Sieh sofort, welcher Markt alles da hat, wo Angebote laufen, wie hoch der Gesamtpreis ist und wie lange du mit Bahn/Bus (inkl. Route) brauchst.</li>
-        <li><strong>Abholen, bestellen & speichern:</strong> Prüfe Alternativmärkte, plane Abholung oder Lieferung und speichere deine Listen optional im Konto.</li>
+    <section class="card hero-card">
+      <span class="hero-badge">Kurz erklärt · Schnelleinstieg</span>
+      <h1>Dein erster Einkauf mit sparlio.</h1>
+      <p class="subtitle">In vier einfachen Schritten von der Liste zum passenden Markt.</p>
+      <ol class="step-list">
+        <li class="step-item">
+          <span class="step-num">1</span>
+          <div class="step-text"><strong>Standort & Lieferadresse wählen:</strong> Lege deinen Standort fest, damit Märkte, Entfernungen und Lieferoptionen in deiner Nähe berechnet werden.</div>
+        </li>
+        <li class="step-item">
+          <span class="step-num">2</span>
+          <div class="step-text"><strong>Liste & Scan füllen:</strong> Tippe Produkte ein, füge eine ganze Liste ein, scanne Artikel oder Kassenbons per Kamera oder nutze Routinen und Rezeptideen.</div>
+        </li>
+        <li class="step-item">
+          <span class="step-num">3</span>
+          <div class="step-text"><strong>Märkte, Preise & ÖPNV vergleichen:</strong> Sieh sofort, welcher Markt alles da hat, wo Angebote laufen, wie hoch der Gesamtpreis ist und wie lange du mit Bahn/Bus (inkl. Route) brauchst.</div>
+        </li>
+        <li class="step-item">
+          <span class="step-num">4</span>
+          <div class="step-text"><strong>Abholen, bestellen & speichern:</strong> Prüfe Alternativmärkte, plane Abholung oder Lieferung und speichere deine Listen optional im Konto.</div>
+        </li>
       </ol>
       <a class="cta-btn" href="/">Jetzt ausprobieren →</a>
     </section>
 
     <section class="card">
-      <h2>Sieben Prinzipien (DIN EN ISO 9241-110)</h2>
-      <p class="subtitle">Zuordnung zu den sieben Gestaltungsprinzipien der DIN EN ISO 9241-110 (Gestaltungsbeispiele, keine zertifizierte Normprüfung). Tippe auf ein Prinzip zum Aufklappen.</p>
-      <div class="acc-list">
+      <div class="section-head">
+        <h2>Sieben Prinzipien (DIN EN ISO 9241-110)</h2>
+        <button type="button" class="toggle-all-btn" data-target="iso-list" aria-expanded="false">Alle öffnen</button>
+      </div>
+      <p class="subtitle">Zuordnung zu den sieben Gestaltungsprinzipien der DIN EN ISO 9241-110 (Gestaltungsbeispiele, keine zertifizierte Normprüfung).</p>
+      <div class="acc-list" id="iso-list">
         <details class="acc-item">
           <summary>1. Aufgabenangemessenheit</summary>
           <div class="acc-body">Liste planen, Bestandslücken vor der Abfahrt erkennen, Ersatz auswählen und Rücklage anfragen: Der Ablauf unterstützt einen vollständigen Einkauf.</div>
@@ -309,18 +439,21 @@
         </details>
         <details class="acc-item">
           <summary>7. Individualisierbarkeit</summary>
-          <div class="acc-body">Bevorzugte Märkte, größere Schrift, Angebotseinbezug und Standardvariante sind einstellbar und werden lokal gespeichert.</div>
+          <div class="acc-body">Bevorzugte Märkte, größere Schrift (oben über „Aa+“ direkt testbar), Angebotseinbezug und Standardvariante sind einstellbar und werden lokal gespeichert.</div>
         </details>
       </div>
     </section>
 
     <section class="card">
-      <h2>Hinweise, Regeln & Rechtliches</h2>
-      <p class="subtitle">Weitere Details bei Bedarf aufklappen.</p>
-      <div class="acc-list">
+      <div class="section-head">
+        <h2>Hinweise, Regeln & Rechtliches</h2>
+        <button type="button" class="toggle-all-btn" data-target="rules-list" aria-expanded="false">Alle öffnen</button>
+      </div>
+      <p class="subtitle">Ergonomie, Prototyp-Annahmen, KI-Hinweis und rechtliche Dokumente.</p>
+      <div class="acc-list" id="rules-list">
         <details class="acc-item">
           <summary>Für unterschiedliche Hände (Ergonomie & Anthropometrie)</summary>
-          <div class="acc-body">Mindestens 48 Pixel große Touch-Flächen, Navigation unten, flexible Breite und vergrößerbare Schrift unterstützen die Bedienung. Reichweite hängt von Handgröße, Gerät und Haltung ab; eine anthropometrische Validierung mit Testpersonen steht noch aus.</div>
+          <div class="acc-body">Mindestens 48 Pixel große Touch-Flächen, Navigation unten, flexible Breite und vergrößerbare Schrift („Aa+“) unterstützen die Bedienung. Reichweite hängt von Handgröße, Gerät und Haltung ab; eine anthropometrische Validierung mit Testpersonen steht noch aus.</div>
         </details>
         <details class="acc-item">
           <summary>Was dieser Prototyp annimmt</summary>
@@ -351,5 +484,37 @@
     <a href="/">Bestellen</a>
     <a href="/">Konto</a>
   </nav>
+
+  <script>
+    (function () {
+      const fontBtn = document.getElementById("font-toggle-btn");
+      const savedLarge = localStorage.getItem("sparlio_about_large_text") === "1";
+      if (savedLarge) {
+        document.documentElement.classList.add("large-text");
+        fontBtn.setAttribute("aria-pressed", "true");
+      }
+      fontBtn.addEventListener("click", function () {
+        const isLarge = document.documentElement.classList.toggle("large-text");
+        fontBtn.setAttribute("aria-pressed", String(isLarge));
+        localStorage.setItem("sparlio_about_large_text", isLarge ? "1" : "0");
+      });
+
+      document.querySelectorAll(".toggle-all-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const list = document.getElementById(btn.dataset.target);
+          if (!list) return;
+          const items = Array.from(list.querySelectorAll("details"));
+          const shouldOpen = items.some(function (d) { return !d.open; });
+          items.forEach(function (d) { d.open = shouldOpen; });
+          btn.textContent = shouldOpen ? "Alle schließen" : "Alle öffnen";
+          btn.setAttribute("aria-expanded", String(shouldOpen));
+        });
+      });
+
+      window.addEventListener("beforeprint", function () {
+        document.querySelectorAll("details.acc-item").forEach(function (d) { d.open = true; });
+      });
+    })();
+  </script>
 </body>
 </html>
