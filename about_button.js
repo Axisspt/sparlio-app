@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
   function mountSparlioAboutButton() {
     if (document.getElementById("sparlio-about-btn")) return;
 
@@ -34,7 +34,6 @@
     btn.appendChild(q);
     btn.appendChild(label);
 
-    // Find the first element containing "sparlio" in the header/top area
     const candidates = document.querySelectorAll("header *, nav *, h1, h2, .brand, .logo, div, span");
     for (const el of candidates) {
       if (
@@ -47,7 +46,6 @@
       }
     }
 
-    // Fallback: top-left fixed pill if no matching brand node is found
     btn.style.position = "fixed";
     btn.style.top = "10px";
     btn.style.left = "12px";
