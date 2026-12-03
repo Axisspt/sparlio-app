@@ -9,7 +9,6 @@
         overflow-x: hidden;
       }
 
-      /* Shared ? About pill styling */
       #sparlio-about-btn {
         display: inline-flex;
         align-items: center;
@@ -52,7 +51,6 @@
         white-space: nowrap;
       }
 
-      /* Desktop (> 768px): All controls cleanly on 1 single line */
       @media (min-width: 769px) {
         .sp-header-controls {
           display: inline-flex !important;
@@ -62,7 +60,6 @@
         }
       }
 
-      /* Mobile (<= 768px): Organized 2-row layout, zero staircase mess, zero overflow */
       @media (max-width: 768px) {
         .sp-header-bar {
           display: flex !important;
@@ -77,7 +74,6 @@
         .sp-header-controls {
           display: contents !important;
         }
-        /* Keep Login + ? About on Row 1 (top-right next to sparlio.) */
         .sp-ctrl-login {
           order: 1 !important;
           margin-left: auto !important;
@@ -92,7 +88,6 @@
           padding: 0 12px !important;
           margin-left: 0 !important;
         }
-        /* Place Standort + DE/EN neatly together on Row 2 */
         .sp-ctrl-location {
           order: 3 !important;
           flex: 1 1 auto !important;
