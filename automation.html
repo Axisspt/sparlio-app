@@ -1,0 +1,194 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sparlio. Automation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #f5f7f2; color: #152e1e; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .card { background: #ffffff; border-radius: 22px; border: 1px solid #e2ebe0; box-shadow: 0 4px 16px rgba(21, 46, 30, 0.04); }
+    .btn-primary { background: #152e1e; color: #ffffff; }
+    .btn-lime { background: #d4f57a; color: #152e1e; }
+  </style>
+</head>
+<body class="max-w-4xl mx-auto p-4 md:p-6 space-y-5">
+
+  <div class="flex items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl md:text-3xl font-black">⚡ Einkaufs- & Bestell-Automation</h1>
+      <p class="text-sm text-gray-600">Datum, Uhrzeit, Intervall, Liste & Zahlungsart frei einstellen.</p>
+    </div>
+    <a href="/" class="card px-4 py-2 text-sm font-bold hover:bg-emerald-50">← Zur App</a>
+  </div>
+
+  <div class="card p-5 md:p-6 space-y-4">
+    <div class="grid sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-extrabold uppercase text-gray-500 mb-1">Name</label>
+        <input id="autoTitle" type="text" placeholder="z. B. Freitag Einkauf" class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-extrabold uppercase text-gray-500 mb-1">Markt</label>
+        <input id="autoShop" type="text" value="REWE" class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm" />
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-xs font-extrabold uppercase text-gray-500 mb-1">Artikel (mit Komma trennen)</label>
+      <input id="autoItems" type="text" placeholder="z. B. Vollmilch, Eier, Toast, Gurke" class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm" />
+    </div>
+
+    <div class="grid sm:grid-cols-3 gap-3">
+      <div>
+        <label class="block text-xs font-extrabold uppercase text-gray-500 mb-1">Datum</label>
+        <input id="autoDate" type="date" class="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-sm bg-white" />
+      </div>
+      <div>
+        <label class="block text-xs font-extrabold uppercase text-gray-500 mb-1">Uhrzeit</label>
+        <input id="autoTime" type="time" value="17:30" class="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-sm bg-white" />
+      </div>
+      <div>
+        <label class="block text-xs font-extrabold uppercase text-gray-500 mb-1">Wiederholung</label>
+        <select id="autoRepeat" onchange="toggleCustomDays()" class="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-sm bg-white">
+          <option value="0">Einmalig</option>
+          <option value="3">Alle 3 Tage</option>
+          <option value="7" selected>Alle 7 Tage</option>
+          <option value="14">Alle 14 Tage</option>
+          <option value="30">Alle 30 Tage</option>
+          <option value="custom">Eigene Tage...</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="customDaysBox" class="hidden">
+      <label class="block text-xs font-extrabold uppercase text-gray-500 mb-1">Alle wie viele Tage?</label>
+      <input id="autoCustomDays" type="number" min="1" max="365" value="5" class="w-40 rounded-xl border border-gray-200 px-3.5 py-2 text-sm" />
+    </div>
+
+    <div class="grid sm:grid-cols-3 gap-3">
+      <div>
+        <label class="block text-xs font-extrabold uppercase text-gray-500 mb-1">Aktion</label>
+        <select id="autoMode" onchange="toggleDeliveryFields()" class="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-sm bg-white">
+          <option value="list_and_order">Liste + Bestellung/Abholung</option>
+          <option value="list_only">Nur Einkaufsliste füllen</option>
+        </select>
+      </div>
+      <div id="fulfillBox">
+        <label class="block text-xs font-extrabold uppercase text-gray-500 mb-1">Übergabe</label>
+        <select id="autoFulfill" onchange="toggleDeliveryAddr()" class="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-sm bg-white">
+          <option value="Abholung">🛍️ Abholung</option>
+          <option value="Lieferung">🚚 Lieferung</option>
+        </select>
+      </div>
+      <div id="paymentBox">
+        <label class="block text-xs font-extrabold uppercase text-gray-500 mb-1">Zahlung</label>
+        <select id="autoPayment" class="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-sm bg-white">
+          <option value="PayPal">💳 PayPal</option>
+          <option value="Klarna">🩷 Klarna</option>
+          <option value="Apple / Google Pay">📱 Wallet</option>
+          <option value="Kreditkarte / SEPA">🏦 Karte / SEPA</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="addrBox" class="hidden">
+      <label class="block text-xs font-extrabold uppercase text-gray-500 mb-1">Lieferadresse</label>
+      <input id="autoAddr" type="text" placeholder="Straße, Hausnummer, PLZ Ort" class="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-sm" />
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+      <label class="text-sm text-gray-700 flex items-center gap-2 cursor-pointer">
+        <input type="checkbox" id="autoReplaceList" class="w-4 h-4" /> Beim Ausführen Liste neu starten
+      </label>
+      <button onclick="saveAutomation()" class="btn-primary px-6 py-3 rounded-xl text-sm font-bold">+ Automation speichern</button>
+    </div>
+
+    <p id="autoStatusMsg" class="text-sm font-bold text-emerald-800"></p>
+  </div>
+
+  <div id="autoList" class="space-y-3"></div>
+
+<script>
+  document.getElementById('autoDate').value = new Date().toISOString().split('T')[0];
+
+  function toggleCustomDays() {
+    document.getElementById('customDaysBox').classList.toggle('hidden', document.getElementById('autoRepeat').value !== 'custom');
+  }
+  function toggleDeliveryFields() {
+    const isOrder = document.getElementById('autoMode').value === 'list_and_order';
+    document.getElementById('fulfillBox').classList.toggle('hidden', !isOrder);
+    document.getElementById('paymentBox').classList.toggle('hidden', !isOrder);
+    document.getElementById('addrBox').classList.toggle('hidden', !isOrder || document.getElementById('autoFulfill').value !== 'Lieferung');
+  }
+  function toggleDeliveryAddr() {
+    document.getElementById('addrBox').classList.toggle('hidden', document.getElementById('autoFulfill').value !== 'Lieferung');
+  }
+  function getRepeatDays() {
+    const v = document.getElementById('autoRepeat').value;
+    return v === 'custom' ? Math.max(1, Number(document.getElementById('autoCustomDays').value || 1)) : Number(v);
+  }
+
+  async function loadAutomations() {
+    const data = await (await fetch('/api/automations')).json();
+    const list = data.automations || [];
+    document.getElementById('autoList').innerHTML = list.map(a => `
+      <div class="card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-black text-base">${a.title}</span>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full btn-lime">📅 ${a.run_date} · ⏰ ${a.run_time}</span>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-gray-100">${a.repeat_days > 0 ? `Alle ${a.repeat_days} Tage` : 'Einmalig'}</span>
+            <span class="text-xs font-bold ${a.active ? 'text-emerald-800' : 'text-gray-400'}">${a.active ? '● Aktiv' : '○ Pause'}</span>
+          </div>
+          <p class="text-sm text-gray-600 mt-1">${a.items_text} · <b>${a.preferred_shop}</b> · ${a.mode === 'list_and_order' ? `${a.fulfillment_type} (${a.payment_method})` : 'Nur Liste'}</p>
+          ${a.last_run ? `<p class="text-xs text-gray-500 mt-0.5">Zuletzt ausgeführt: ${a.last_run}</p>` : ''}
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="runNow(${a.id})" class="btn-lime px-3.5 py-2 rounded-xl text-xs font-black">▶ Jetzt ausführen</button>
+          <button onclick="toggleAuto(${a.id})" class="px-3 py-2 rounded-xl text-xs font-bold border border-gray-200">${a.active ? 'Pause' : 'Aktiv'}</button>
+          <button onclick="deleteAuto(${a.id})" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function saveAutomation() {
+    const payload = {
+      title: document.getElementById('autoTitle').value.trim() || "Geplanter Einkauf",
+      items_text: document.getElementById('autoItems').value.trim(),
+      preferred_shop: document.getElementById('autoShop').value.trim() || "REWE",
+      mode: document.getElementById('autoMode').value,
+      fulfillment_type: document.getElementById('autoFulfill').value,
+      payment_method: document.getElementById('autoPayment').value,
+      delivery_address: document.getElementById('autoAddr').value.trim(),
+      run_date: document.getElementById('autoDate').value,
+      run_time: document.getElementById('autoTime').value,
+      repeat_days: getRepeatDays()
+    };
+    if (!payload.items_text) return;
+    await fetch('/api/automations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    document.getElementById('autoTitle').value = "";
+    document.getElementById('autoItems').value = "";
+    document.getElementById('autoStatusMsg').textContent = "Automation gespeichert.";
+    loadAutomations();
+  }
+
+  async function toggleAuto(id) { await fetch(`/api/automations/${id}/toggle`, { method: 'POST' }); loadAutomations(); }
+  async function deleteAuto(id) { await fetch(`/api/automations/${id}`, { method: 'DELETE' }); loadAutomations(); }
+
+  async function runNow(id) {
+    const rep = document.getElementById('autoReplaceList').checked;
+    const res = await (await fetch(`/api/automations/${id}/run?replace_list=${rep}`, { method: 'POST' })).json();
+    if (res.ok) {
+      document.getElementById('autoStatusMsg').textContent = res.order_code
+        ? `Ausgeführt! Liste aktualisiert & Code ${res.order_code} erstellt.`
+        : "Ausgeführt! Einkaufsliste aktualisiert.";
+      loadAutomations();
+    }
+  }
+
+  loadAutomations();
+</script>
+</body>
+</html>

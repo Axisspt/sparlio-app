@@ -1,0 +1,320 @@
+﻿<div id="sparlioRoutinesHub" class="space-y-3">
+  <div class="space-y-2.5 bg-[#fafcf8] p-3.5 rounded-2xl border border-[#e8efe4]">
+    <div class="grid sm:grid-cols-2 gap-2">
+      <input id="rtnItems" type="text" placeholder="Artikel (z. B. Milch, Eier, Brot)" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm bg-white" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="rtnShop" type="text" value="REWE" placeholder="Markt" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm bg-white" />
+        <select id="rtnPreset" onchange="rtnApplyPreset()" class="w-full rounded-xl border border-gray-200 px-2.5 py-2 text-xs font-bold bg-white">
+          <option value="7">Alle 7 Tage</option>
+          <option value="14" selected>Alle 2 Wochen</option>
+          <option value="30">Alle 30 Tage</option>
+          <option value="0">Einmalig</option>
+          <option value="custom">Eigene...</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+      <button type="button" onclick="rtnTogglePanel('rtnAdvBox', this)" class="text-xs font-bold text-[#152e1e] underline">
+        + Mehr (Datum, Uhrzeit, eigene Tage/Monate)
+      </button>
+      <button type="button" onclick="rtnTogglePanel('rtnInsightsBox', this)" class="text-xs font-bold text-gray-600 underline">
+        Verbrauch & Monatsbericht ▾
+      </button>
+    </div>
+
+    <div id="rtnAdvBox" class="hidden space-y-2.5 pt-2 border-t border-gray-200/70">
+      <input id="rtnTitle" type="text" placeholder="Eigener Name (optional)" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs bg-white" />
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div>
+          <label class="block text-[11px] font-bold text-gray-500 mb-1">Startdatum</label>
+          <input id="rtnDate" type="date" class="w-full rounded-xl border border-gray-200 px-2.5 py-1.5 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-gray-500 mb-1">Uhrzeit</label>
+          <input id="rtnTime" type="time" value="18:00" class="w-full rounded-xl border border-gray-200 px-2.5 py-1.5 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-gray-500 mb-1">Alle X Tage</label>
+          <input id="rtnDays" type="number" min="0" max="365" value="14" class="w-full rounded-xl border border-gray-200 px-2.5 py-1.5 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-gray-500 mb-1">Alle X Monate</label>
+          <input id="rtnMonths" type="number" min="0" max="24" value="0" class="w-full rounded-xl border border-gray-200 px-2.5 py-1.5 text-xs bg-white" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div>
+          <label class="block text-[11px] font-bold text-gray-500 mb-1">Verbrauch (Tage/Stk.)</label>
+          <input id="rtnPace" type="number" min="1" max="180" value="7" class="w-full rounded-xl border border-gray-200 px-2.5 py-1.5 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-gray-500 mb-1">Preis/Stk. (€)</label>
+          <input id="rtnPrice" type="number" step="0.01" min="0" value="2.49" class="w-full rounded-xl border border-gray-200 px-2.5 py-1.5 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-gray-500 mb-1">Zahlung (optional)</label>
+          <select id="rtnPay" class="w-full rounded-xl border border-gray-200 px-2.5 py-1.5 text-xs bg-white">
+            <option value="PayPal">PayPal</option>
+            <option value="Klarna">Klarna</option>
+            <option value="Apple / Google Pay">Wallet</option>
+            <option value="Kreditkarte / SEPA">Karte / SEPA</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="inline-flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
+        <input id="rtnAlsoOrder" type="checkbox" class="w-3.5 h-3.5" />
+        <span>Beim Ausführen auch Bestellung/Abholung anlegen</span>
+      </label>
+    </div>
+
+    <button type="button" onclick="rtnCreate()" class="w-full bg-[#152e1e] text-white py-2.5 rounded-xl text-sm font-bold">Speichern</button>
+    <p id="rtnStatus" class="text-xs font-bold text-emerald-800"></p>
+  </div>
+
+  <div id="rtnInsightsBox" class="hidden space-y-3 bg-[#f5f7f2] p-3.5 rounded-2xl border border-[#dce6d7]">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-extrabold uppercase text-[#152e1e]">Verbrauch & Monatsbericht</span>
+      <label class="inline-flex items-center gap-1.5 text-xs font-bold bg-white px-2.5 py-1 rounded-full border border-[#e2ebe0] cursor-pointer">
+        <input id="rtnTrackToggle" type="checkbox" onchange="rtnToggleTracking()" class="w-3.5 h-3.5 accent-[#152e1e]" />
+        <span>Monats-Tracking</span>
+      </label>
+    </div>
+    <div class="space-y-1.5">
+      <div class="text-[11px] font-bold text-gray-500">Könnte bald fehlen:</div>
+      <div id="rtnSuggestList" class="grid sm:grid-cols-2 gap-2"></div>
+    </div>
+    <div id="rtnReportBox" class="hidden bg-white p-3 rounded-xl border border-[#e2ebe0] space-y-1.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-extrabold uppercase text-[#152e1e]">Monat <span id="rtnReportMonth"></span></span>
+        <span id="rtnReportSummary" class="text-xs font-black text-[#152e1e]"></span>
+      </div>
+      <div id="rtnReportItems" class="text-xs text-gray-700 space-y-1"></div>
+      <div id="rtnReportShops" class="text-xs text-gray-600 pt-1 border-t border-gray-100"></div>
+    </div>
+  </div>
+
+  <div id="rtnList" class="space-y-2"></div>
+</div>
+
+<script>
+(function() {
+  const dateEl = document.getElementById('rtnDate');
+  if (dateEl && !dateEl.value) {
+    dateEl.value = new Date().toISOString().split('T')[0];
+  }
+
+  window.rtnTogglePanel = function(id, btn) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('hidden');
+    if (btn && id === 'rtnAdvBox') {
+      btn.textContent = el.classList.contains('hidden')
+        ? '+ Mehr (Datum, Uhrzeit, eigene Tage/Monate)'
+        : '− Weniger anzeigen';
+    }
+  };
+
+  window.rtnApplyPreset = function() {
+    const v = document.getElementById('rtnPreset').value;
+    if (v === 'custom') {
+      document.getElementById('rtnAdvBox').classList.remove('hidden');
+      return;
+    }
+    document.getElementById('rtnDays').value = Number(v);
+    document.getElementById('rtnMonths').value = 0;
+  };
+
+  async function refreshMainListIfPresent(items) {
+    if (!items) return;
+    if (typeof renderItems === 'function') {
+      renderItems(items);
+    } else if (typeof loadItems === 'function') {
+      await loadItems();
+    }
+  }
+
+  function renderReport(report) {
+    const box = document.getElementById('rtnReportBox');
+    const toggle = document.getElementById('rtnTrackToggle');
+    const enabled = Boolean(report && report.tracking_enabled);
+    if (toggle) toggle.checked = enabled;
+    if (!enabled) {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    document.getElementById('rtnReportMonth').textContent = report.month || '';
+    document.getElementById('rtnReportSummary').textContent = `${report.total_units || 0} Stk. · ca. ${(report.total_spend_eur || 0).toFixed(2)} €`;
+
+    const itemsArr = report.top_items || [];
+    document.getElementById('rtnReportItems').innerHTML = itemsArr.length
+      ? itemsArr.map(i => `<div class="flex justify-between"><span>• <b>${i.item_name}</b> (${i.units}x)</span><span>${Number(i.spend_eur || 0).toFixed(2)} €</span></div>`).join('')
+      : '<div class="text-gray-500">Noch keine Verbrauchseinträge in diesem Monat.</div>';
+
+    const shopsArr = report.top_shops || [];
+    document.getElementById('rtnReportShops').innerHTML = shopsArr.length
+      ? '<b>Wo gekauft:</b> ' + shopsArr.map(s => `${s.shop_name} (${Number(s.spend_eur || 0).toFixed(2)} €)`).join(' · ')
+      : '';
+  }
+
+  function renderSuggestions(suggestions) {
+    const el = document.getElementById('rtnSuggestList');
+    if (!suggestions || !suggestions.length) {
+      el.innerHTML = '<div class="text-xs text-gray-500 col-span-2">Keine Vorschläge vorhanden.</div>';
+      return;
+    }
+    el.innerHTML = suggestions.map(s => `
+      <div class="p-2 rounded-xl bg-white border ${s.likely_missing ? 'border-amber-300' : 'border-gray-200'} flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold truncate">${s.item_name}</div>
+          <div class="text-[11px] text-gray-500">${s.likely_missing ? '⚠️ Evtl. leer' : 'Alle ' + s.pace_days + 'd'} · ${s.shop_name}</div>
+        </div>
+        <div class="flex gap-1 shrink-0">
+          <button type="button" onclick="rtnAddSuggestion('${encodeURIComponent(s.item_name)}','${encodeURIComponent(s.shop_name)}',${s.est_price_eur},false)" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-[#d4f57a] text-[#152e1e]">+ Liste</button>
+          <button type="button" onclick="rtnAddSuggestion('${encodeURIComponent(s.item_name)}','${encodeURIComponent(s.shop_name)}',${s.est_price_eur},true)" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-[#152e1e] text-white">Kaufen</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderRoutines(routines) {
+    const el = document.getElementById('rtnList');
+    if (!routines || !routines.length) {
+      el.innerHTML = '<div class="text-xs text-gray-500">Noch keine Routinen gespeichert.</div>';
+      return;
+    }
+    el.innerHTML = routines.map(r => {
+      const freqParts = [];
+      if (Number(r.repeat_months) > 0) freqParts.push(`alle ${r.repeat_months} Mon.`);
+      if (Number(r.repeat_days) > 0) freqParts.push(`alle ${r.repeat_days} Tage`);
+      const freqLabel = freqParts.length ? freqParts.join(' + ') : 'Einmalig';
+      return `
+        <div class="p-3 rounded-2xl bg-[#f8fbf7] border border-gray-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-sm font-black">${r.preferred_shop}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#d4f57a] text-[#152e1e]">${freqLabel}</span>
+              <span class="text-[11px] text-gray-500">📅 ${r.run_date} · ${r.run_time}</span>
+            </div>
+            <p class="text-xs text-gray-700 mt-1">${r.items_text}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="rtnRun(${r.id})" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#d4f57a] text-[#152e1e]">▶ Laden</button>
+            <button type="button" onclick="rtnDelete(${r.id})" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-700 bg-rose-50">✕</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  window.rtnLoadAll = async function() {
+    const res = await fetch('/api/routines-v2');
+    if (!res.ok) return;
+    const data = await res.json();
+    renderRoutines(data.routines || []);
+    renderSuggestions(data.suggestions || []);
+    renderReport(data.report || { tracking_enabled: false });
+  };
+
+  window.rtnToggleTracking = async function() {
+    const enabled = document.getElementById('rtnTrackToggle').checked;
+    const res = await fetch('/api/routines-v2/tracking', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled })
+    });
+    const data = await res.json();
+    renderReport(data.report || { tracking_enabled: false });
+  };
+
+  window.rtnCreate = async function() {
+    const statusEl = document.getElementById('rtnStatus');
+    const itemsText = document.getElementById('rtnItems').value.trim();
+    if (!itemsText) {
+      statusEl.textContent = 'Bitte zuerst Artikel eingeben.';
+      return;
+    }
+    const shop = document.getElementById('rtnShop').value.trim() || 'REWE';
+    const customTitle = document.getElementById('rtnTitle').value.trim();
+    const payload = {
+      title: customTitle || `${shop} Routine`,
+      items_text: itemsText,
+      preferred_shop: shop,
+      run_date: document.getElementById('rtnDate').value || new Date().toISOString().split('T')[0],
+      run_time: document.getElementById('rtnTime').value || '18:00',
+      repeat_days: Number(document.getElementById('rtnDays').value || 0),
+      repeat_months: Number(document.getElementById('rtnMonths').value || 0),
+      consume_days_per_unit: Number(document.getElementById('rtnPace').value || 7),
+      est_unit_price: Number(document.getElementById('rtnPrice').value || 2.49),
+      payment_method: document.getElementById('rtnPay').value
+    };
+    const res = await fetch('/api/routines-v2', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.ok) {
+      document.getElementById('rtnTitle').value = '';
+      document.getElementById('rtnItems').value = '';
+      statusEl.textContent = 'Routine gespeichert.';
+      renderRoutines(data.routines || []);
+      renderSuggestions(data.suggestions || []);
+      renderReport(data.report || { tracking_enabled: false });
+    } else {
+      statusEl.textContent = data.message || 'Fehler beim Speichern.';
+    }
+  };
+
+  window.rtnRun = async function(id) {
+    const createOrder = document.getElementById('rtnAlsoOrder').checked;
+    const res = await fetch(`/api/routines-v2/${id}/run?create_order=${createOrder}`, { method: 'POST' });
+    const data = await res.json();
+    if (data.ok) {
+      document.getElementById('rtnStatus').textContent = data.order_code
+        ? `Geladen! Liste & Bestellung (${data.order_code}) angelegt.`
+        : 'Artikel zur Liste hinzugefügt.';
+      renderRoutines(data.routines || []);
+      renderSuggestions(data.suggestions || []);
+      renderReport(data.report || { tracking_enabled: false });
+      refreshMainListIfPresent(data.items);
+    }
+  };
+
+  window.rtnDelete = async function(id) {
+    const res = await fetch(`/api/routines-v2/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    renderRoutines(data.routines || []);
+  };
+
+  window.rtnAddSuggestion = async function(encItem, encShop, price, createOrder) {
+    const item_name = decodeURIComponent(encItem);
+    const shop_name = decodeURIComponent(encShop);
+    const payment_method = document.getElementById('rtnPay').value;
+    const res = await fetch('/api/routines-v2/restock-add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        item_name,
+        shop_name,
+        est_price_eur: Number(price || 2.49),
+        create_order: Boolean(createOrder),
+        payment_method
+      })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      document.getElementById('rtnStatus').textContent = data.order_code
+        ? `${item_name} auf Liste & Kauf (${data.order_code}) erstellt.`
+        : `${item_name} zur Liste hinzugefügt.`;
+      renderReport(data.report || { tracking_enabled: false });
+      refreshMainListIfPresent(data.items);
+    }
+  };
+
+  rtnLoadAll();
+})();
+</script>

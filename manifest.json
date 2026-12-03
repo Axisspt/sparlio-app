@@ -1,0 +1,17 @@
+﻿{
+  "name": "sparlio. Smart Grocery & Deals",
+  "short_name": "sparlio.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f7f2",
+  "theme_color": "#163020",
+  "description": "Einkaufslisten, Kassenbon-Scanner, Markt-Angebote und Rezepte in Berlin.",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3081/3081559.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

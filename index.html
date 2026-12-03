@@ -1,0 +1,848 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sparlio.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#163020" />
+</head>
+<body class="bg-[#f7f7f2] text-slate-900 min-h-screen pb-24 font-sans">
+
+  <!-- TOP HEADER -->
+  <header class="max-w-5xl mx-auto px-4 pt-5 pb-3 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('start')">
+      <div class="w-9 h-9 rounded-xl bg-lime-300 flex items-center justify-center font-black text-emerald-950 shadow-sm">🛍️</div>
+      <span class="text-2xl font-extrabold tracking-tight text-[#163020]">sparlio<span class="text-emerald-600">.</span></span>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="hidden sm:inline-flex px-3 py-1.5 bg-white border border-slate-200 rounded-full text-xs font-semibold text-slate-700 shadow-sm">📍 Berlin</span>
+      <div class="flex items-center bg-white border border-slate-200 rounded-full p-0.5 shadow-sm">
+        <button id="btn-de" onclick="setLang('de')" class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#163020] text-white">🇩🇪 DE</button>
+        <button id="btn-en" onclick="setLang('en')" class="px-2.5 py-1 rounded-full text-xs font-bold text-slate-600">🇬🇧 EN</button>
+      </div>
+      <button onclick="switchTab('konto')" id="hdr-konto" class="px-3.5 py-1.5 bg-[#163020] text-white rounded-full text-xs font-bold shadow-sm">👤 Login</button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: START (HOME) -->
+  <main id="view-start" class="app-view max-w-5xl mx-auto px-4 pt-2 grid grid-cols-1 md:grid-cols-2 gap-5">
+
+    <!-- LEFT CARD: Was hat welcher Markt? -->
+    <section class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 flex flex-col justify-between space-y-4">
+      <div>
+        <h2 id="t-market-title" class="text-2xl font-extrabold text-slate-900">Was hat welcher Markt?</h2>
+        <p id="t-market-sub" class="text-xs text-slate-500 mt-1">Sofort sehen, was für deine ausgewählten Artikel im Angebot ist.</p>
+        <div class="flex flex-wrap gap-2 mt-4 text-xs font-bold">
+          <span id="badge-all" class="px-3 py-1 rounded-full bg-slate-100 text-slate-800">Alle (0)</span>
+          <span id="badge-ok" class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700">🟢 Da (0)</span>
+          <span id="badge-deal" class="px-3 py-1 rounded-full bg-amber-50 text-amber-700">🟡 Angebot (0)</span>
+        </div>
+      </div>
+
+      <div class="bg-[#163020] text-white rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <span id="selected-store-label" class="text-xs font-bold text-slate-200">REWE · Berlin (1.4 km)</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-lime-300 text-emerald-950 text-xs font-extrabold">91 / 100</span>
+        </div>
+        <div id="home-count" class="text-3xl font-black">0 / 0</div>
+        <div class="flex items-center justify-between text-xs text-slate-300">
+          <span id="home-sum">0,00 €</span>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="home-delivery" onchange="syncDelivery(this.checked)" class="accent-lime-300">
+            <span id="t-deliv-opt">+ Lieferung (3,90 €)</span>
+          </label>
+        </div>
+        <button onclick="switchTab('maerkte')" id="t-alt-markets" class="w-full py-3 rounded-xl bg-lime-300 hover:bg-lime-200 text-emerald-950 font-extrabold text-sm transition">Alternative Märkte →</button>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN -->
+    <div class="space-y-5">
+      <!-- TOP RIGHT: Liste & Real Photo/Camera Scan -->
+      <section class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 id="t-listscan-title" class="text-xl font-extrabold text-slate-900">Liste & Scan</h2>
+          <div class="flex items-center gap-2">
+            <button onclick="pasteFromClipboard()" id="t-paste-btn" class="text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-full font-bold text-slate-700">📋 Einfügen</button>
+            <button onclick="clearActiveList()" id="t-reset-list" class="text-xs text-slate-500 hover:text-red-600 font-semibold">↺ Leeren</button>
+          </div>
+        </div>
+        <textarea id="quick-items-input" rows="2" placeholder="z. B. Milch, Eier, Käse oder Liste hier einfügen..." class="w-full border border-slate-200 rounded-2xl p-3 text-sm focus:outline-none focus:border-emerald-600"></textarea>
+        <div class="grid grid-cols-2 gap-2.5">
+          <input type="file" id="scan-file" accept="image/*" class="hidden" onchange="handleRealScan(this)">
+          <button onclick="triggerScan(false)" id="t-btn-foto" class="py-2.5 border border-dashed border-slate-300 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50">🖼️ Foto scannen</button>
+          <button onclick="triggerScan(true)" id="t-btn-kamera" class="py-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50">📷 Kamera</button>
+        </div>
+
+        <!-- LIVE SCAN PREVIEW BOX -->
+        <div id="scan-preview-box" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span id="scan-status-text" class="text-xs font-extrabold text-emerald-900">Scanne Bild...</span>
+            <button onclick="closeScanBox()" class="text-xs text-slate-500">✕</button>
+          </div>
+          <div id="scan-detected-list" class="space-y-1 max-h-40 overflow-y-auto"></div>
+          <button id="scan-confirm-btn" onclick="confirmScannedItems()" class="hidden w-full py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">+ Ausgewählte in Liste übernehmen</button>
+        </div>
+
+        <button onclick="addFromQuickInput()" id="t-btn-search" class="w-full py-3 rounded-xl bg-[#163020] hover:bg-emerald-900 text-white font-extrabold text-sm transition">Search</button>
+      </section>
+
+      <!-- BOTTOM RIGHT: Rezept & Zutaten-Tausch -->
+      <section class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 id="t-recipe-title" class="text-xl font-extrabold text-slate-900">Rezept & Zutaten-Tausch</h2>
+          <button onclick="resetRecipes()" id="t-recipe-reset" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">↺ Reset</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="recipe-query" type="text" placeholder="Gericht (z. B. Pasta, Curry, Salat)..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-600">
+          <select id="recipe-servings" class="border border-slate-200 rounded-xl px-2.5 py-2.5 text-xs font-bold bg-slate-50">
+            <option value="1">1 Port.</option>
+            <option value="2" selected>2 Port.</option>
+            <option value="4">4 Port.</option>
+          </select>
+        </div>
+        <button onclick="searchRecipes()" id="t-recipe-btn" class="w-full py-3 rounded-xl bg-lime-300 hover:bg-lime-200 text-emerald-950 font-extrabold text-sm transition">Rezepte suchen</button>
+        <div id="recipe-status" class="text-xs text-slate-500"></div>
+        <div id="recipe-results" class="space-y-2.5"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- VIEW 2: LISTE (TEMU-STYLE COPY/PASTE MULTI-LIST) -->
+  <section id="view-liste" class="app-view hidden max-w-3xl mx-auto px-4 pt-2">
+    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <select id="list-selector" onchange="selectList(this.value)" class="border border-slate-200 rounded-xl px-3 py-2 text-sm font-extrabold bg-slate-50"></select>
+        <div class="flex items-center gap-1.5">
+          <button onclick="copyListTemuStyle()" id="t-copy-list" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl">📋 Liste kopieren</button>
+          <button onclick="openBulkPasteModal()" id="t-bulk-paste" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl">📥 Einfügen</button>
+          <button onclick="createNewList()" id="t-new-list" class="px-3 py-2 bg-[#163020] text-white text-xs font-bold rounded-xl">+ Neu</button>
+        </div>
+      </div>
+
+      <!-- TEMU-STYLE BULK PASTE BOX (HIDDEN UNTIL CLICKED) -->
+      <div id="bulk-paste-box" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+        <div class="text-xs font-bold text-slate-700">Liste aus WhatsApp / Notizen einfügen (1 Artikel pro Zeile oder mit Komma):</div>
+        <textarea id="bulk-paste-ta" rows="3" placeholder="Milch
+Brot
+Eier
+Tomaten" class="w-full border border-slate-200 rounded-xl p-2 text-xs"></textarea>
+        <div class="flex justify-end gap-2">
+          <button onclick="document.getElementById('bulk-paste-box').classList.add('hidden')" class="px-3 py-1.5 text-xs font-bold text-slate-500">Abbrechen</button>
+          <button onclick="importBulkPaste()" class="px-3.5 py-1.5 bg-emerald-700 text-white text-xs font-bold rounded-xl">+ Alle einfügen</button>
+        </div>
+      </div>
+
+      <!-- QUICK ADD BAR -->
+      <div class="flex gap-2">
+        <input id="list-add-name" type="text" placeholder="Artikel hinzufügen..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm">
+        <input id="list-add-price" type="number" step="0.01" placeholder="€" class="w-20 border border-slate-200 rounded-xl px-2 py-2 text-sm">
+        <button onclick="addManualItem()" class="px-4 py-2 bg-emerald-600 text-white font-bold rounded-xl text-sm">+</button>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-slate-500 border-b pb-2">
+        <label class="flex items-center gap-2 cursor-pointer font-bold">
+          <input type="checkbox" id="chk-all" onchange="toggleAll(this.checked)" class="w-4 h-4 accent-emerald-700">
+          <span id="t-select-all">Alle auswählen</span>
+        </label>
+        <span id="list-selected-info">0 ausgewählt</span>
+      </div>
+
+      <ul id="items-ul" class="divide-y divide-slate-100"></ul>
+
+      <div id="list-footer" class="hidden bg-slate-50 rounded-2xl p-4 space-y-2.5 border border-slate-200">
+        <div class="flex items-center justify-between text-xs">
+          <label class="flex items-center gap-2 cursor-pointer font-semibold">
+            <input type="checkbox" id="list-delivery" onchange="syncDelivery(this.checked)" class="w-4 h-4 accent-emerald-700">
+            <span id="t-list-deliv">Lieferung hinzufügen (+3,90 €)</span>
+          </label>
+          <span id="list-deliv-val">0,00 €</span>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+          <span id="list-total-val" class="text-xl font-black text-[#163020]">0,00 €</span>
+          <div class="flex gap-2">
+            <button onclick="switchTab('maerkte')" id="t-list-alt" class="px-3.5 py-2 bg-white border border-slate-300 text-slate-800 font-extrabold text-xs rounded-xl">Alternative Märkte</button>
+            <button onclick="switchTab('bestellen')" id="t-list-order" class="px-4 py-2 bg-lime-300 text-emerald-950 font-extrabold text-xs rounded-xl">Bestellen →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: ALTERNATIVE MÄRKTE -->
+  <section id="view-maerkte" class="app-view hidden max-w-3xl mx-auto px-4 pt-2">
+    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-4">
+      <h2 id="t-alt-page-title" class="text-2xl font-extrabold text-slate-900">Alternative Märkte</h2>
+      <p id="alt-subtitle" class="text-xs text-slate-500"></p>
+      <div id="alt-markets-cards" class="space-y-3"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: BESTELLEN (ABHOLUNG / LIEFERUNG + SEPA / PAYPAL) -->
+  <section id="view-bestellen" class="app-view hidden max-w-3xl mx-auto px-4 pt-2">
+    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-5">
+      <div class="flex items-center justify-between">
+        <h2 id="t-order-title" class="text-2xl font-extrabold text-slate-900">Bestellen & Bezahlen</h2>
+        <span id="order-store-pill" class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-extrabold">REWE · Berlin</span>
+      </div>
+
+      <!-- STEP 1: ABHOLUNG VS LIEFERUNG -->
+      <div class="space-y-2">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">1. Übergabe wählen</div>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" id="opt-abholung" onclick="setFulfillment('abholung')" class="p-3.5 rounded-2xl border-2 border-[#163020] bg-emerald-50/50 text-left">
+            <div class="font-extrabold text-sm">🏪 Abholung im Markt</div>
+            <div class="text-xs text-slate-500">Bereit in ~45 Min. · 0,00 €</div>
+          </button>
+          <button type="button" id="opt-lieferung" onclick="setFulfillment('lieferung')" class="p-3.5 rounded-2xl border border-slate-200 text-left">
+            <div class="font-extrabold text-sm">🚚 Lieferung nach Hause</div>
+            <div class="text-xs text-slate-500">Heute 17:00–19:00 · +3,90 €</div>
+          </button>
+        </div>
+        <div id="delivery-address-box" class="hidden pt-2">
+          <input id="order-address" type="text" placeholder="Straße, Hausnummer, PLZ Berlin" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+        </div>
+      </div>
+
+      <!-- STEP 2: ZAHLUNGSMETHODE (PAYPAL / SEPA / APPLE-GOOGLE PAY) -->
+      <div class="space-y-2">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">2. Zahlungsmethode</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" id="pay-paypal" onclick="setPayment('paypal')" class="py-2.5 px-3 rounded-xl border-2 border-[#163020] bg-slate-50 font-extrabold text-xs">🅿️ PayPal</button>
+          <button type="button" id="pay-sepa" onclick="setPayment('sepa')" class="py-2.5 px-3 rounded-xl border border-slate-200 font-extrabold text-xs">🏦 SEPA Lastschrift</button>
+          <button type="button" id="pay-wallet" onclick="setPayment('wallet')" class="py-2.5 px-3 rounded-xl border border-slate-200 font-extrabold text-xs">📱 Apple / Google Pay</button>
+        </div>
+
+        <div id="pay-details-paypal" class="p-3 bg-slate-50 rounded-xl text-xs text-slate-600">
+          Weiterleitung zur sicheren PayPal-Freigabe nach Bestellabschluss.
+        </div>
+        <div id="pay-details-sepa" class="hidden p-3 bg-slate-50 rounded-xl space-y-2">
+          <input id="sepa-holder" type="text" placeholder="Kontoinhaber (Vor- und Nachname)" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs bg-white">
+          <input id="sepa-iban" type="text" placeholder="DE89 3704 0044 0532 0130 00" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs bg-white uppercase">
+        </div>
+        <div id="pay-details-wallet" class="hidden p-3 bg-slate-50 rounded-xl text-xs text-slate-600">
+          Express-Freigabe per Face ID / Fingerabdruck auf deinem Gerät.
+        </div>
+      </div>
+
+      <!-- ORDER SUMMARY & SUBMIT -->
+      <div class="bg-[#163020] text-white rounded-2xl p-4 space-y-2">
+        <div class="flex justify-between text-xs text-slate-300">
+          <span id="order-items-count">0 ausgewählte Artikel</span>
+          <span id="order-items-sub">0,00 €</span>
+        </div>
+        <div class="flex justify-between text-xs text-slate-300">
+          <span id="order-fee-label">Abholung</span>
+          <span id="order-fee-val">0,00 €</span>
+        </div>
+        <div class="flex justify-between text-lg font-black pt-2 border-t border-emerald-800">
+          <span>Gesamt</span>
+          <span id="order-grand-total">0,00 €</span>
+        </div>
+        <button onclick="placeCompleteOrder()" class="w-full mt-2 py-3 rounded-xl bg-lime-300 hover:bg-lime-200 text-emerald-950 font-extrabold text-sm">Jetzt verbindlich bestellen ✓</button>
+      </div>
+
+      <!-- ORDER RECEIPT & HISTORY -->
+      <div id="order-confirmation-banner" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-xs space-y-1.5"></div>
+      <div id="order-history-box" class="space-y-2"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 5: KONTO (REAL LOGIN / SIGNUP / FORGOT PASSWORD / PROFILE) -->
+  <section id="view-konto" class="app-view hidden max-w-3xl mx-auto px-4 pt-2">
+    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-4">
+
+      <!-- AUTH CARD (WHEN LOGGED OUT) -->
+      <div id="auth-logged-out" class="space-y-4">
+        <div class="flex gap-2 bg-slate-100 p-1 rounded-2xl text-xs font-extrabold">
+          <button id="auth-tab-login" onclick="setAuthMode('login')" class="flex-1 py-2 rounded-xl bg-white shadow-sm">Anmelden</button>
+          <button id="auth-tab-signup" onclick="setAuthMode('signup')" class="flex-1 py-2 rounded-xl text-slate-600">Neues Konto</button>
+          <button id="auth-tab-forgot" onclick="setAuthMode('forgot')" class="flex-1 py-2 rounded-xl text-slate-600">Passwort vergessen</button>
+        </div>
+
+        <div id="auth-msg" class="hidden text-xs p-3 rounded-xl font-semibold"></div>
+
+        <div id="auth-name-wrap" class="hidden">
+          <input id="auth-name" type="text" placeholder="Dein Name (z. B. Yubraj)" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+        </div>
+        <input id="auth-email" type="email" placeholder="E-Mail-Adresse" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+        <div id="auth-pass-wrap">
+          <input id="auth-pass" type="password" placeholder="Passwort" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+        </div>
+        <div id="auth-newpass-wrap" class="hidden">
+          <input id="auth-newpass" type="password" placeholder="Neues Passwort festlegen" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+        </div>
+
+        <button onclick="submitAuth()" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-[#163020] text-white font-extrabold text-sm">Anmelden</button>
+
+        <div class="relative py-1 text-center text-xs text-slate-400">oder direkt fortfahren mit</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="socialLogin('Google')" class="py-2.5 border border-slate-200 rounded-xl text-xs font-extrabold hover:bg-slate-50">🔵 Mit Google anmelden</button>
+          <button onclick="socialLogin('Apple')" class="py-2.5 bg-black text-white rounded-xl text-xs font-extrabold hover:bg-slate-900"> Mit Apple anmelden</button>
+        </div>
+      </div>
+
+      <!-- PROFILE CARD (WHEN LOGGED IN) -->
+      <div id="auth-logged-in" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 id="prof-name" class="text-xl font-extrabold text-slate-900">Hallo!</h2>
+            <p id="prof-email" class="text-xs text-slate-500"></p>
+          </div>
+          <button onclick="logoutUser()" class="px-3.5 py-1.5 rounded-xl bg-red-50 text-red-700 text-xs font-extrabold">Abmelden</button>
+        </div>
+        <div class="space-y-2">
+          <label class="text-xs font-bold text-slate-600">Standard-Lieferadresse (Berlin)</label>
+          <input id="prof-address" type="text" placeholder="Straße, Hausnummer, PLZ Berlin" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+          <button onclick="saveProfileAddress()" class="px-4 py-2 bg-[#163020] text-white text-xs font-extrabold rounded-xl">Adresse speichern</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 py-2 px-4 z-40">
+    <div class="max-w-3xl mx-auto grid grid-cols-5 gap-1 text-center text-xs font-bold">
+      <button onclick="switchTab('start')" id="nav-start" class="nav-btn py-2 rounded-2xl bg-lime-300 text-emerald-950">🏠 Start</button>
+      <button onclick="switchTab('liste')" id="nav-liste" class="nav-btn py-2 rounded-2xl text-slate-600">📋 Liste</button>
+      <button onclick="switchTab('maerkte')" id="nav-maerkte" class="nav-btn py-2 rounded-2xl text-slate-600">🏪 Märkte</button>
+      <button onclick="switchTab('bestellen')" id="nav-bestellen" class="nav-btn py-2 rounded-2xl text-slate-600">🚚 Bestellen</button>
+      <button onclick="switchTab('konto')" id="nav-konto" class="nav-btn py-2 rounded-2xl text-slate-600">👤 Konto</button>
+    </div>
+  </nav>
+
+<script>
+const STATE_KEY = "sparlio_full_state_v2";
+const LANG_KEY = "sparlio_full_lang_v2";
+const USERS_KEY = "sparlio_users_db_v1";
+const SESSION_KEY = "sparlio_active_user_v1";
+const ORDERS_KEY = "sparlio_orders_v1";
+
+let lang = localStorage.getItem(LANG_KEY) || "de";
+let deliveryEnabled = false;
+let selectedStore = { name: "REWE · Berlin (1.4 km)", factor: 1.00 };
+let paymentMethod = "paypal";
+let authMode = "login";
+let pendingScanItems = [];
+
+let state = JSON.parse(localStorage.getItem(STATE_KEY) || "null") || {
+  activeId: "l1",
+  lists: {
+    l1: { name: "Liste 1 – Wocheneinkauf", items: [
+      { name: "Spaghetti 500g", price: 1.29, checked: true },
+      { name: "Passierte Tomaten", price: 0.99, checked: true },
+      { name: "Vollmilch 1L", price: 1.15, checked: false }
+    ]},
+    l2: { name: "Liste 2 – Drogerie", items: [] }
+  }
+};
+
+function saveState() { localStorage.setItem(STATE_KEY, JSON.stringify(state)); }
+
+function setLang(l) {
+  lang = l === "en" ? "en" : "de";
+  localStorage.setItem(LANG_KEY, lang);
+  document.getElementById("btn-de").className = lang === "de" ? "px-2.5 py-1 rounded-full text-xs font-bold bg-[#163020] text-white" : "px-2.5 py-1 rounded-full text-xs font-bold text-slate-600";
+  document.getElementById("btn-en").className = lang === "en" ? "px-2.5 py-1 rounded-full text-xs font-bold bg-[#163020] text-white" : "px-2.5 py-1 rounded-full text-xs font-bold text-slate-600";
+  renderAll();
+}
+
+function switchTab(tab) {
+  document.querySelectorAll(".app-view").forEach(v => v.classList.add("hidden"));
+  document.getElementById("view-" + tab).classList.remove("hidden");
+  document.querySelectorAll(".nav-btn").forEach(b => {
+    b.classList.remove("bg-lime-300", "text-emerald-950");
+    b.classList.add("text-slate-600");
+  });
+  const activeNav = document.getElementById("nav-" + tab);
+  if (activeNav) {
+    activeNav.classList.add("bg-lime-300", "text-emerald-950");
+    activeNav.classList.remove("text-slate-600");
+  }
+  renderAll();
+}
+
+function syncDelivery(val) {
+  deliveryEnabled = val;
+  renderAll();
+}
+
+function setFulfillment(mode) {
+  deliveryEnabled = (mode === "lieferung");
+  renderAll();
+}
+
+function setPayment(m) {
+  paymentMethod = m;
+  ["paypal", "sepa", "wallet"].forEach(k => {
+    document.getElementById("pay-" + k).className = k === m
+      ? "py-2.5 px-3 rounded-xl border-2 border-[#163020] bg-slate-50 font-extrabold text-xs"
+      : "py-2.5 px-3 rounded-xl border border-slate-200 font-extrabold text-xs";
+    document.getElementById("pay-details-" + k).classList.toggle("hidden", k !== m);
+  });
+}
+
+function renderAll() {
+  const cur = state.lists[state.activeId];
+  const checked = cur.items.filter(i => i.checked);
+  const delivFee = deliveryEnabled ? 3.90 : 0;
+  const rawSum = checked.reduce((s, i) => s + Number(i.price || 0), 0);
+  const storeSum = rawSum * selectedStore.factor;
+  const total = storeSum + delivFee;
+
+  // Header account label
+  const user = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+  document.getElementById("hdr-konto").textContent = user ? `👤 ${user.name.split(" ")[0]}` : (lang === "en" ? "👤 Log in" : "👤 Login");
+
+  // Home card
+  document.getElementById("selected-store-label").textContent = selectedStore.name;
+  document.getElementById("home-delivery").checked = deliveryEnabled;
+  document.getElementById("list-delivery").checked = deliveryEnabled;
+  document.getElementById("badge-all").textContent = `${lang === "en" ? "All" : "Alle"} (${checked.length})`;
+  document.getElementById("badge-ok").textContent = `🟢 ${lang === "en" ? "In stock" : "Da"} (${checked.length})`;
+  document.getElementById("badge-deal").textContent = `🟡 ${lang === "en" ? "Offer" : "Angebot"} (${checked.length > 0 ? 1 : 0})`;
+  document.getElementById("home-count").textContent = `${checked.length} / ${cur.items.length}`;
+  document.getElementById("home-sum").textContent = `${total.toFixed(2).replace(".", ",")} €`;
+
+  // Liste view
+  const sel = document.getElementById("list-selector");
+  sel.innerHTML = Object.entries(state.lists).map(([id, l]) =>
+    `<option value="${id}" ${id === state.activeId ? "selected" : ""}>${l.name}</option>`
+  ).join("");
+
+  const ul = document.getElementById("items-ul");
+  ul.innerHTML = cur.items.map((it, idx) => `
+    <li class="py-2.5 flex items-center justify-between gap-2">
+      <label class="flex items-center gap-3 cursor-pointer flex-1">
+        <input type="checkbox" ${it.checked ? "checked" : ""} onchange="toggleItem(${idx})" class="w-4 h-4 accent-emerald-700">
+        <span class="text-sm ${it.checked ? "font-bold text-slate-900" : "text-slate-400"}">${it.name}</span>
+      </label>
+      <span class="text-xs font-semibold text-slate-600">${Number(it.price).toFixed(2).replace(".", ",")} €</span>
+      <button onclick="deleteItem(${idx})" class="text-slate-400 hover:text-red-500 text-xs px-1.5">✕</button>
+    </li>
+  `).join("");
+
+  document.getElementById("chk-all").checked = cur.items.length > 0 && checked.length === cur.items.length;
+  document.getElementById("list-selected-info").textContent = `${checked.length} / ${cur.items.length}`;
+
+  const footer = document.getElementById("list-footer");
+  if (checked.length === 0) {
+    footer.classList.add("hidden");
+  } else {
+    footer.classList.remove("hidden");
+    document.getElementById("list-deliv-val").textContent = delivFee.toFixed(2).replace(".", ",") + " €";
+    document.getElementById("list-total-val").textContent = total.toFixed(2).replace(".", ",") + " €";
+  }
+
+  // Alternative Märkte
+  document.getElementById("alt-subtitle").textContent = `${checked.length} ${lang === "en" ? "selected items" : "ausgewählte Artikel"}`;
+  const markets = [
+    { name: "Aldi Nord · Berlin (0.9 km)", factor: 0.92, score: "94 / 100" },
+    { name: "Lidl · Berlin (1.1 km)", factor: 0.95, score: "92 / 100" },
+    { name: "REWE · Berlin (1.4 km)", factor: 1.00, score: "91 / 100" },
+    { name: "EDEKA · Berlin (1.8 km)", factor: 1.07, score: "88 / 100" }
+  ];
+  document.getElementById("alt-markets-cards").innerHTML = markets.map(m => `
+    <div onclick='chooseMarket(${JSON.stringify(m)})' class="cursor-pointer p-4 rounded-2xl border ${selectedStore.name === m.name ? "border-2 border-[#163020] bg-emerald-50/40" : "border-slate-200"} flex items-center justify-between">
+      <div>
+        <div class="font-extrabold text-sm">${m.name}</div>
+        <div class="text-xs text-slate-500">Score: ${m.score}</div>
+      </div>
+      <div class="text-lg font-black text-[#163020]">${(rawSum * m.factor + delivFee).toFixed(2).replace(".", ",")} €</div>
+    </div>
+  `).join("");
+
+  // Bestellen view
+  document.getElementById("order-store-pill").textContent = selectedStore.name;
+  document.getElementById("opt-abholung").className = !deliveryEnabled ? "p-3.5 rounded-2xl border-2 border-[#163020] bg-emerald-50/50 text-left" : "p-3.5 rounded-2xl border border-slate-200 text-left";
+  document.getElementById("opt-lieferung").className = deliveryEnabled ? "p-3.5 rounded-2xl border-2 border-[#163020] bg-emerald-50/50 text-left" : "p-3.5 rounded-2xl border border-slate-200 text-left";
+  document.getElementById("delivery-address-box").classList.toggle("hidden", !deliveryEnabled);
+  if (user?.address && !document.getElementById("order-address").value) {
+    document.getElementById("order-address").value = user.address;
+  }
+  document.getElementById("order-items-count").textContent = `${checked.length} ausgewählte Artikel`;
+  document.getElementById("order-items-sub").textContent = storeSum.toFixed(2).replace(".", ",") + " €";
+  document.getElementById("order-fee-label").textContent = deliveryEnabled ? "Lieferung" : "Abholung";
+  document.getElementById("order-fee-val").textContent = delivFee.toFixed(2).replace(".", ",") + " €";
+  document.getElementById("order-grand-total").textContent = total.toFixed(2).replace(".", ",") + " €";
+
+  renderOrderHistory();
+  renderAccountView();
+  saveState();
+}
+
+function chooseMarket(m) {
+  selectedStore = m;
+  switchTab("start");
+}
+
+// --- TEMU-STYLE COPY & PASTE ---
+async function copyListTemuStyle() {
+  const cur = state.lists[state.activeId];
+  const lines = cur.items.map(i => `${i.checked ? "☑" : "☐"} ${i.name} (${Number(i.price).toFixed(2)} €)`);
+  const text = `${cur.name}:\n` + lines.join("\n");
+  try {
+    await navigator.clipboard.writeText(text);
+    alert(lang === "en" ? "List copied to clipboard!" : "Liste in die Zwischenablage kopiert!");
+  } catch {
+    prompt("Kopieren (Strg+C):", text);
+  }
+}
+
+async function pasteFromClipboard() {
+  try {
+    const txt = await navigator.clipboard.readText();
+    if (txt) {
+      document.getElementById("quick-items-input").value = txt;
+    }
+  } catch {
+    document.getElementById("quick-items-input").focus();
+  }
+}
+
+function openBulkPasteModal() {
+  document.getElementById("bulk-paste-box").classList.toggle("hidden");
+}
+
+function importBulkPaste() {
+  const raw = document.getElementById("bulk-paste-ta").value;
+  parseAndAddLines(raw);
+  document.getElementById("bulk-paste-ta").value = "";
+  document.getElementById("bulk-paste-box").classList.add("hidden");
+}
+
+function parseAndAddLines(raw) {
+  raw.split(/[\n,]+/).map(s => s.replace(/^[☑☐✓•\-*\d.)\s]+/, "").replace(/\(\d+[.,]\d+\s*€\)/g, "").trim()).filter(Boolean).forEach(name => {
+    state.lists[state.activeId].items.push({ name, price: 1.49, checked: true });
+  });
+  renderAll();
+}
+
+function addFromQuickInput() {
+  const ta = document.getElementById("quick-items-input");
+  const raw = ta.value.trim();
+  if (!raw) { switchTab("liste"); return; }
+  parseAndAddLines(raw);
+  ta.value = "";
+  switchTab("liste");
+}
+
+function clearActiveList() {
+  state.lists[state.activeId].items = [];
+  document.getElementById("quick-items-input").value = "";
+  renderAll();
+}
+
+// --- REAL PHOTO & CAMERA SCANNER ---
+function triggerScan(useCam) {
+  const inp = document.getElementById("scan-file");
+  if (useCam) inp.setAttribute("capture", "environment");
+  else inp.removeAttribute("capture");
+  inp.click();
+}
+
+async function handleRealScan(inp) {
+  if (!inp.files?.length) return;
+  const file = inp.files[0];
+  const box = document.getElementById("scan-preview-box");
+  const status = document.getElementById("scan-status-text");
+  const listEl = document.getElementById("scan-detected-list");
+  const confirmBtn = document.getElementById("scan-confirm-btn");
+
+  box.classList.remove("hidden");
+  confirmBtn.classList.add("hidden");
+  listEl.innerHTML = "";
+  status.textContent = lang === "en" ? "Scanning photo..." : "Lese Foto / Kassenbon aus...";
+
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("lang", lang);
+
+  let detected = [];
+  try {
+    const res = await fetch("/api/scan/image", { method: "POST", body: fd });
+    const data = await res.json();
+    if (data.items && data.items.length > 0) {
+      detected = data.items;
+      status.textContent = `${data.engine}: ${detected.length} Artikel erkannt`;
+    }
+  } catch (e) {}
+
+  // Fallback to browser OCR (Tesseract.js) if backend returned client_ocr
+  if (detected.length === 0 && window.Tesseract) {
+    status.textContent = lang === "en" ? "Running local OCR..." : "Texterkennung läuft...";
+    try {
+      const ocrRes = await Tesseract.recognize(file, "deu+eng");
+      const lines = (ocrRes.data.text || "").split("\n").map(l => l.replace(/[^a-zA-ZäöüÄÖÜß0-9\s.,€-]/g, "").trim()).filter(l => l.length >= 3);
+      detected = lines.slice(0, 12).map(l => {
+        const priceMatch = l.match(/(\d+[.,]\d{2})/);
+        const price = priceMatch ? parseFloat(priceMatch[1].replace(",", ".")) : 1.49;
+        const cleanName = l.replace(/(\d+[.,]\d{2})\s*€?/g, "").trim() || l;
+        return { name: cleanName, price };
+      });
+      status.textContent = `OCR: ${detected.length} Zeilen erkannt`;
+    } catch (err) {
+      status.textContent = "Keine Textzeilen erkannt.";
+    }
+  }
+
+  inp.value = "";
+  if (detected.length === 0) {
+    status.textContent = lang === "en" ? "No readable items found in photo." : "Keine lesbaren Artikel im Foto gefunden.";
+    return;
+  }
+
+  pendingScanItems = detected.map(d => ({ ...d, selected: true }));
+  listEl.innerHTML = pendingScanItems.map((it, i) => `
+    <label class="flex items-center justify-between text-xs bg-white px-2.5 py-1.5 rounded-lg border border-emerald-100">
+      <span class="flex items-center gap-2">
+        <input type="checkbox" checked onchange="pendingScanItems[${i}].selected = this.checked" class="accent-emerald-700">
+        <span class="font-semibold">${it.name}</span>
+      </span>
+      <span class="text-slate-500">${Number(it.price).toFixed(2).replace(".", ",")} €</span>
+    </label>
+  `).join("");
+  confirmBtn.classList.remove("hidden");
+}
+
+function confirmScannedItems() {
+  pendingScanItems.filter(i => i.selected).forEach(it => {
+    state.lists[state.activeId].items.push({ name: it.name, price: it.price, checked: true });
+  });
+  closeScanBox();
+  switchTab("liste");
+}
+
+function closeScanBox() {
+  document.getElementById("scan-preview-box").classList.add("hidden");
+  pendingScanItems = [];
+}
+
+// --- MULTI-LIST CONTROLS ---
+function selectList(id) { state.activeId = id; renderAll(); }
+function createNewList() {
+  const n = Object.keys(state.lists).length + 1;
+  const label = prompt(lang === "en" ? "List name:" : "Listenname:", `Liste ${n}`);
+  if (!label) return;
+  const id = "l" + Date.now();
+  state.lists[id] = { name: label, items: [] };
+  state.activeId = id;
+  renderAll();
+}
+function addManualItem() {
+  const nEl = document.getElementById("list-add-name");
+  const pEl = document.getElementById("list-add-price");
+  if (!nEl.value.trim()) return;
+  state.lists[state.activeId].items.push({ name: nEl.value.trim(), price: parseFloat(pEl.value) || 1.49, checked: true });
+  nEl.value = ""; pEl.value = "";
+  renderAll();
+}
+function toggleItem(i) { state.lists[state.activeId].items[i].checked = !state.lists[state.activeId].items[i].checked; renderAll(); }
+function toggleAll(v) { state.lists[state.activeId].items.forEach(it => it.checked = v); renderAll(); }
+function deleteItem(i) { state.lists[state.activeId].items.splice(i, 1); renderAll(); }
+
+// --- RECIPES ---
+async function searchRecipes() {
+  const q = document.getElementById("recipe-query").value.trim();
+  if (!q) return;
+  const servings = parseInt(document.getElementById("recipe-servings").value) || 2;
+  const status = document.getElementById("recipe-status");
+  const box = document.getElementById("recipe-results");
+  status.textContent = lang === "en" ? "Finding recipes..." : "Suche passende Rezepte...";
+  box.innerHTML = "";
+
+  const res = await fetch("/api/recipes/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query: q, servings, lang })
+  });
+  const data = await res.json();
+  status.innerHTML = `${data.engine} · <a href="${data.google_url}" target="_blank" class="underline text-emerald-700">Google ↗</a>`;
+  box.innerHTML = (data.recipes || []).map(r => `
+    <div class="border border-slate-200 rounded-2xl p-3 bg-slate-50 space-y-1.5">
+      <div class="flex justify-between items-center gap-2">
+        <strong class="text-xs font-extrabold">${r.title}</strong>
+        <span class="text-[11px] bg-lime-200 text-emerald-950 px-2 py-0.5 rounded-full font-bold">${r.prep_time} · ${r.estimated_cost}</span>
+      </div>
+      <p class="text-xs text-slate-600">${r.summary}</p>
+      <p class="text-[11px] text-slate-500">${r.ingredients.join(", ")}</p>
+      <button onclick='addRecipeIngs(${JSON.stringify(r.ingredients)})' class="px-3 py-1 rounded-lg bg-[#163020] text-lime-300 text-xs font-bold">+ Zutaten in Liste</button>
+    </div>
+  `).join("");
+}
+
+function addRecipeIngs(ings) {
+  ings.forEach(name => state.lists[state.activeId].items.push({ name, price: 1.39, checked: true }));
+  switchTab("liste");
+}
+
+function resetRecipes() {
+  document.getElementById("recipe-query").value = "";
+  document.getElementById("recipe-status").textContent = "";
+  document.getElementById("recipe-results").innerHTML = "";
+  document.getElementById("recipe-query").focus();
+}
+
+// --- CHECKOUT & ORDER HISTORY ---
+function placeCompleteOrder() {
+  const cur = state.lists[state.activeId];
+  const checked = cur.items.filter(i => i.checked);
+  if (checked.length === 0) {
+    alert("Bitte wähle zuerst mindestens 1 Artikel in deiner Liste aus.");
+    return;
+  }
+  if (deliveryEnabled && !document.getElementById("order-address").value.trim()) {
+    alert("Bitte gib deine Lieferadresse ein.");
+    return;
+  }
+  if (paymentMethod === "sepa") {
+    const iban = document.getElementById("sepa-iban").value.replace(/\s+/g, "");
+    if (iban.length < 15) {
+      alert("Bitte gib eine gültige SEPA-IBAN ein.");
+      return;
+    }
+  }
+
+  const totalText = document.getElementById("order-grand-total").textContent;
+  const orderId = "SP-" + Math.floor(100000 + Math.random() * 900000);
+  const orderObj = {
+    id: orderId,
+    date: new Date().toLocaleString("de-DE"),
+    store: selectedStore.name,
+    mode: deliveryEnabled ? `Lieferung (${document.getElementById("order-address").value.trim()})` : "Abholung im Markt",
+    payment: paymentMethod.toUpperCase(),
+    count: checked.length,
+    total: totalText
+  };
+
+  const orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]");
+  orders.unshift(orderObj);
+  localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+
+  const banner = document.getElementById("order-confirmation-banner");
+  banner.classList.remove("hidden");
+  banner.innerHTML = `
+    <div class="font-extrabold text-emerald-900 text-sm">✅ Bestellung ${orderId} erfolgreich übermittelt!</div>
+    <div><strong>Markt:</strong> ${orderObj.store} · <strong>Art:</strong> ${orderObj.mode}</div>
+    <div><strong>Zahlung:</strong> ${orderObj.payment} · <strong>Summe:</strong> ${orderObj.total}</div>
+  `;
+  renderOrderHistory();
+}
+
+function renderOrderHistory() {
+  const orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]");
+  const box = document.getElementById("order-history-box");
+  if (!orders.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="text-xs font-extrabold text-slate-500 pt-2">Letzte Bestellungen</div>` + orders.slice(0, 4).map(o => `
+    <div class="p-3 rounded-xl border border-slate-200 text-xs flex justify-between items-center">
+      <div>
+        <div class="font-bold">${o.id} · ${o.store}</div>
+        <div class="text-slate-500">${o.date} · ${o.mode} (${o.payment})</div>
+      </div>
+      <div class="font-extrabold text-[#163020]">${o.total}</div>
+    </div>
+  `).join("");
+}
+
+// --- ACCOUNT / LOGIN / SIGNUP / FORGOT PASSWORD ---
+function setAuthMode(mode) {
+  authMode = mode;
+  ["login", "signup", "forgot"].forEach(m => {
+    document.getElementById("auth-tab-" + m).className = m === mode ? "flex-1 py-2 rounded-xl bg-white shadow-sm" : "flex-1 py-2 rounded-xl text-slate-600";
+  });
+  document.getElementById("auth-name-wrap").classList.toggle("hidden", mode !== "signup");
+  document.getElementById("auth-pass-wrap").classList.toggle("hidden", mode === "forgot");
+  document.getElementById("auth-newpass-wrap").classList.toggle("hidden", mode !== "forgot");
+  document.getElementById("auth-submit-btn").textContent =
+    mode === "login" ? "Anmelden" : mode === "signup" ? "Konto erstellen" : "Passwort zurücksetzen";
+  document.getElementById("auth-msg").classList.add("hidden");
+}
+
+function showAuthMsg(text, isErr) {
+  const el = document.getElementById("auth-msg");
+  el.textContent = text;
+  el.className = isErr
+    ? "text-xs p-3 rounded-xl font-semibold bg-red-50 text-red-700"
+    : "text-xs p-3 rounded-xl font-semibold bg-emerald-50 text-emerald-800";
+  el.classList.remove("hidden");
+}
+
+function submitAuth() {
+  const email = document.getElementById("auth-email").value.trim().toLowerCase();
+  const pass = document.getElementById("auth-pass").value;
+  const users = JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
+
+  if (!email) { showAuthMsg("Bitte gib deine E-Mail ein.", true); return; }
+
+  if (authMode === "signup") {
+    const name = document.getElementById("auth-name").value.trim() || email.split("@")[0];
+    if (pass.length < 4) { showAuthMsg("Passwort muss mindestens 4 Zeichen haben.", true); return; }
+    users[email] = { name, email, pass, address: "" };
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    localStorage.setItem(SESSION_KEY, JSON.stringify(users[email]));
+    renderAll();
+  } else if (authMode === "login") {
+    const u = users[email];
+    if (!u || u.pass !== pass) { showAuthMsg("E-Mail oder Passwort nicht gefunden.", true); return; }
+    localStorage.setItem(SESSION_KEY, JSON.stringify(u));
+    renderAll();
+  } else if (authMode === "forgot") {
+    const newPass = document.getElementById("auth-newpass").value;
+    if (!users[email]) { showAuthMsg("Kein Konto mit dieser E-Mail gefunden.", true); return; }
+    if (newPass.length < 4) { showAuthMsg("Bitte neues Passwort (min. 4 Zeichen) eingeben.", true); return; }
+    users[email].pass = newPass;
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    showAuthMsg("Passwort aktualisiert! Du kannst dich jetzt anmelden.", false);
+    setAuthMode("login");
+  }
+}
+
+function socialLogin(provider) {
+  const user = { name: `${provider} Nutzer`, email: `${provider.toLowerCase()}@sparlio.app`, address: "Berlin" };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+  renderAll();
+}
+
+function logoutUser() {
+  localStorage.removeItem(SESSION_KEY);
+  renderAll();
+}
+
+function saveProfileAddress() {
+  const user = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+  if (!user) return;
+  user.address = document.getElementById("prof-address").value.trim();
+  localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+  const users = JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
+  if (users[user.email]) { users[user.email].address = user.address; localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
+  alert("Adresse gespeichert!");
+}
+
+function renderAccountView() {
+  const user = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+  document.getElementById("auth-logged-out").classList.toggle("hidden", !!user);
+  document.getElementById("auth-logged-in").classList.toggle("hidden", !user);
+  if (user) {
+    document.getElementById("prof-name").textContent = `Hallo, ${user.name}!`;
+    document.getElementById("prof-email").textContent = user.email;
+    document.getElementById("prof-address").value = user.address || "";
+  }
+}
+
+setLang(lang);
+</script>
+<script src="/camera_scanner.js"></script>
+<script src="/delivery_address.js"></script>
+<script src="/transit_helper.js"></script>
+<script src="/location_picker.js"></script>
+<script src="/cloud_lists_sync.js"></script>
+</body>
+</html>
+
+
+
+
+
