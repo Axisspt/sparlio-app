@@ -51,3 +51,29 @@ async def serve_location_picker():
 @app.get("/cloud_lists_sync.js")
 async def serve_cloud_lists_sync():
     return FileResponse("cloud_lists_sync.js", media_type="application/javascript")
+
+# --- SPARLIO ABOUT & LEGAL ROUTES ---
+from fastapi.responses import FileResponse as _SparlioFileResponse
+from pathlib import Path as _SparlioPath
+
+_SPARLIO_BASE_DIR = _SparlioPath(__file__).resolve().parent
+
+@app.get("/about.html")
+def _serve_about_html():
+    return _SparlioFileResponse(_SPARLIO_BASE_DIR / "about.html")
+
+@app.get("/about_button.js")
+def _serve_about_button_js():
+    return _SparlioFileResponse(_SPARLIO_BASE_DIR / "about_button.js", media_type="application/javascript")
+
+@app.get("/impressum.html")
+def _serve_impressum_html():
+    return _SparlioFileResponse(_SPARLIO_BASE_DIR / "impressum.html")
+
+@app.get("/datenschutz.html")
+def _serve_datenschutz_html():
+    return _SparlioFileResponse(_SPARLIO_BASE_DIR / "datenschutz.html")
+
+@app.get("/nutzungsbedingungen.html")
+def _serve_nutzungsbedingungen_html():
+    return _SparlioFileResponse(_SPARLIO_BASE_DIR / "nutzungsbedingungen.html")
