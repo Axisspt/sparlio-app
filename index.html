@@ -1369,16 +1369,6 @@ setLang(lang);
 
   let includedCustomShops = JSON.parse(localStorage.getItem("sparlio_included_shops") || "[]");
 
-  // Saved global location (defaults to Berlin if none chosen yet)
-  let globalLoc = JSON.parse(localStorage.getItem("sparlio_global_loc") || "null") || {
-    label: "Berlin, Germany",
-    city: "Berlin",
-    countryCode: "de",
-    lat: 52.5200,
-    lon: 13.4050
-  };
-
-  // Fallback Berlin specialty catalog (only shown when user is in Berlin/Germany)
   const BERLIN_SPECIALTY_CATALOG = [
     {
       name: "Go Asia Supermarkt",
@@ -1429,126 +1419,125 @@ setLang(lang);
 
   let liveShopsCache = null;
   let lastQuerySignature = "";
+  let lastGeocodedText = "";
 
   function getLang() {
     return (typeof lang !== "undefined" && lang === "en") ? "en" : "de";
   }
 
-  function getRegionProfile(loc) {
-    const cc = (loc.countryCode || "").toLowerCase();
-    const labelLow = (loc.label || "").toLowerCase();
-
-    if (labelLow.includes("chicago")) {
-      return { agency: "CTA / Metra", currency: "$", hasTransit: true, remote: false };
-    }
-    if (cc === "us") return { agency: "Local Transit / Bus", currency: "$", hasTransit: true, remote: false };
-    if (cc === "de") return { agency: "BVG / DB ÖPNV", currency: "€", hasTransit: true, remote: false };
-    if (cc === "fr") return { agency: "RATP / SNCF", currency: "€", hasTransit: true, remote: false };
-    if (cc === "it") return { agency: "ATM / Trenitalia", currency: "€", hasTransit: true, remote: false };
-    if (cc === "no") return { agency: "Ruter / Vy", currency: "kr", hasTransit: true, remote: false };
-    if (cc === "in") return { agency: "Metro / Local Rail & Bus", currency: "₹", hasTransit: true, remote: false };
-    if (cc === "np") {
-      const isKathmanduOrPokhara = labelLow.includes("kathmandu") || labelLow.includes("lalitpur") || labelLow.includes("bhaktapur") || labelLow.includes("pokhara");
+  function getActiveCoords() {
+    if (typeof state !== "undefined" && state.location && typeof state.location.lat === "number" && typeof state.location.lon === "number") {
       return {
-        agency: isKathmanduOrPokhara ? "Sajha / Local Bus & Tempo" : "Local Jeep / Walking Route",
-        currency: "NPR",
-        hasTransit: isKathmanduOrPokhara,
-        remote: !isKathmanduOrPokhara
+        lat: state.location.lat,
+        lon: state.location.lon,
+        label: state.location.name || state.location.label || state.location.city || "Berlin",
+        countryCode: (state.location.countryCode || "").toLowerCase()
       };
     }
-    // Islands or remote regions without standard metro feeds
-    const isIslandOrRemote = /(island|atol|archipelago|remote|village|highland|himalaya)/i.test(labelLow);
-    return {
-      agency: isIslandOrRemote ? "Ferry / Local Road" : "Local Transit / Bus",
-      currency: "€",
-      hasTransit: !isIslandOrRemote,
-      remote: isIslandOrRemote
-    };
+    return { lat: 52.5200, lon: 13.4050, label: "Berlin", countryCode: "de" };
   }
 
-  function buildTransitAndRoute(distKm, loc, shopName) {
+  function getRegionMeta(loc) {
+    const low = (loc.label || "").toLowerCase();
+    const cc = loc.countryCode || "";
+    if (low.includes("chicago")) return { agency: "CTA / Metra", currency: "$", remote: false };
+    if (cc === "us" || /(usa|united states|new york|los angeles|texas|california)/i.test(low)) return { agency: "Local Transit / Bus", currency: "$", remote: false };
+    if (cc === "fr" || /(france|paris|lyon|marseille)/i.test(low)) return { agency: "RATP / SNCF", currency: "€", remote: false };
+    if (cc === "it" || /(italy|italien|rome|rom|milan|mailand|naples)/i.test(low)) return { agency: "ATM / Trenitalia", currency: "€", remote: false };
+    if (cc === "no" || /(norway|norwegen|oslo|bergen|trondheim)/i.test(low)) return { agency: "Ruter / Vy", currency: "kr", remote: false };
+    if (cc === "in" || /(india|indien|delhi|mumbai|bangalore|chennai|kolkata)/i.test(low)) return { agency: "Metro / Local Rail", currency: "₹", remote: false };
+    if (cc === "np" || /(nepal|kathmandu|pokhara|lalitpur)/i.test(low)) {
+      const metro = /(kathmandu|pokhara|lalitpur|bhaktapur)/i.test(low);
+      return { agency: metro ? "Sajha / Local Bus" : "Jeep / Walking Route", currency: "NPR", remote: !metro };
+    }
+    if (/(island|atol|village|remote|himalaya)/i.test(low)) return { agency: "Ferry / Local Road", currency: "€", remote: true };
+    if (cc === "de" || /(berlin|munich|münchen|hamburg|frankfurt|köln|germany|deutschland)/i.test(low)) return { agency: "BVG / DB ÖPNV", currency: "€", remote: false };
+    return { agency: "Local Transit / Bus", currency: "€", remote: false };
+  }
+
+  function buildRouteInfo(distKm, loc, shopName) {
     const en = getLang() === "en";
-    const profile = getRegionProfile(loc);
+    const meta = getRegionMeta(loc);
     const walkMins = Math.max(3, Math.round(distKm * 12));
     const driveMins = Math.max(4, Math.round(distKm * 2.5 + 3));
     const transitMins = Math.max(8, Math.round(distKm * 4 + 6));
-
-    const destQuery = encodeURIComponent(`${shopName}, ${loc.label}`);
-    const originCoord = `${loc.lat},${loc.lon}`;
+    const dest = encodeURIComponent(`${shopName}, ${loc.label}`);
+    const origin = `${loc.lat},${loc.lon}`;
 
     if (distKm <= 1.0) {
       return {
-        badgeText: en ? `~${walkMins} min walk · No transit needed` : `~${walkMins} Min. zu Fuß · Kein ÖPNV nötig`,
         isWalk: true,
-        routeUrl: `https://www.google.com/maps/dir/?api=1&origin=${originCoord}&destination=${destQuery}&travelmode=walking`,
-        routeLabel: en ? "Walk Route ↗" : "Fußweg ↗"
+        text: en ? `~${walkMins} min walk · No transit needed` : `~${walkMins} Min. zu Fuß · Kein ÖPNV nötig`,
+        url: `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=walking`
       };
     }
-
-    if (profile.remote || !profile.hasTransit) {
+    if (meta.remote) {
       return {
-        badgeText: en
-          ? `~${driveMins} min drive / ${walkMins} min walk (${profile.agency})`
-          : `~${driveMins} Min. Fahrt / ${walkMins} Min. zu Fuß (${profile.agency})`,
         isWalk: false,
-        routeUrl: `https://www.google.com/maps/dir/?api=1&origin=${originCoord}&destination=${destQuery}&travelmode=driving`,
-        routeLabel: en ? "Road / Ferry Route ↗" : "Route (Straße/Fähre) ↗"
+        text: en ? `~${driveMins} min drive / ${walkMins} min walk (${meta.agency})` : `~${driveMins} Min. Fahrt / ${walkMins} Min. zu Fuß (${meta.agency})`,
+        url: `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=driving`
       };
     }
-
     return {
-      badgeText: en
-        ? `${transitMins} min · ${profile.agency}`
-        : `${transitMins} Min. · ${profile.agency}`,
       isWalk: false,
-      routeUrl: `https://www.google.com/maps/dir/?api=1&origin=${originCoord}&destination=${destQuery}&travelmode=transit`,
-      routeLabel: en ? "Transit Route ↗" : "ÖPNV-Route ↗"
+      text: en ? `${transitMins} min · ${meta.agency}` : `${transitMins} Min. · ${meta.agency}`,
+      url: `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=transit`
     };
   }
 
-  window.searchWorldwideLocation = async function (rawQuery) {
-    const q = (rawQuery || "").trim();
-    if (!q) return;
-    const statusEl = document.getElementById("worldwide-loc-status");
-    const en = getLang() === "en";
-    if (statusEl) statusEl.textContent = en ? "Searching global coordinates..." : "Suche weltweiten Standort...";
-
+  // Hook into existing location inputs & fetch calls so worldwide searches resolve coordinates seamlessly
+  async function geocodeWorldwide(query) {
+    const q = (query || "").trim();
+    if (!q || q.length < 2 || q === lastGeocodedText) return;
+    lastGeocodedText = q;
     try {
       const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&q=${encodeURIComponent(q)}`);
-      if (!res.ok) throw new Error("Geocode failed");
-      const results = await res.json();
-      if (!results || results.length === 0) {
-        if (statusEl) statusEl.textContent = en ? "Location not found — try city + country." : "Ort nicht gefunden — bitte Stadt + Land eingeben.";
-        return;
-      }
-
-      const top = results[0];
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data || !data[0]) return;
+      const top = data[0];
       const addr = top.address || {};
       const city = addr.city || addr.town || addr.village || addr.county || addr.state || q;
       const country = addr.country || "";
-      const cc = (addr.country_code || "").toLowerCase();
       const label = country && !city.toLowerCase().includes(country.toLowerCase()) ? `${city}, ${country}` : city;
 
-      globalLoc = {
-        label,
-        city,
-        countryCode: cc,
-        lat: parseFloat(top.lat),
-        lon: parseFloat(top.lon)
-      };
-      localStorage.setItem("sparlio_global_loc", JSON.stringify(globalLoc));
-
       if (typeof state !== "undefined") {
-        state.location = { lat: globalLoc.lat, lon: globalLoc.lon, name: globalLoc.label };
+        state.location = {
+          ...(state.location || {}),
+          lat: parseFloat(top.lat),
+          lon: parseFloat(top.lon),
+          name: label,
+          city,
+          countryCode: (addr.country_code || "").toLowerCase()
+        };
       }
-
       liveShopsCache = null;
       lastQuerySignature = "";
-      if (statusEl) statusEl.textContent = `✓ ${globalLoc.label} (${globalLoc.lat.toFixed(3)}, ${globalLoc.lon.toFixed(3)})`;
       if (typeof window.renderAll === "function") window.renderAll();
-    } catch (_) {
-      if (statusEl) statusEl.textContent = en ? "Network error while searching location." : "Netzwerkfehler bei der Standortsuche.";
+    } catch (_) {}
+  }
+
+  function bindExistingLocationInputs() {
+    document.querySelectorAll("input").forEach(inp => {
+      if (inp.__sparlioGeoBound) return;
+      const hint = `${inp.id || ""} ${inp.name || ""} ${inp.placeholder || ""}`.toLowerCase();
+      if (/(loc|ort|stadt|city|address|adresse|plz|standort|region)/i.test(hint)) {
+        inp.__sparlioGeoBound = true;
+        inp.addEventListener("change", () => geocodeWorldwide(inp.value));
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") setTimeout(() => geocodeWorldwide(inp.value), 50);
+        });
+      }
+    });
+  }
+
+  // Intercept any Nominatim / Photon geocoding request restricted to countrycodes=de so it works globally
+  const origFetch = window.fetch;
+  window.fetch = function (input, init) {
+    if (typeof input === "string" && /nominatim\.openstreetmap\.org\/search/i.test(input) && /countrycodes=de/i.test(input)) {
+      input = input.replace(/&?countrycodes=de/gi, "");
     }
+    return origFetch.call(this, input, init);
   };
 
   window.setSparlioRadius = function (km) {
@@ -1595,11 +1584,10 @@ setLang(lang);
     const sText = ((shop.name || "") + " " + (shop.type || "") + " " + (shop.raw || "") + " " + (shop.keywords || []).join(" ")).toLowerCase();
     if ((shop.keywords || []).some(k => low.includes(k))) return true;
     if ((low.includes("ziege") || low.includes("goat") || low.includes("lamm") || low.includes("halal") || low.includes("meat")) && (sText.includes("butcher") || sText.includes("halal") || sText.includes("bereket") || sText.includes("türk") || sText.includes("afro") || sText.includes("meat"))) return true;
-    if ((low.includes("paneer") || low.includes("okra") || low.includes("masala") || low.includes("dal") || low.includes("ghee") || low.includes("atta") || low.includes("rice") || low.includes("basmati")) && (sText.includes("ind") || sText.includes("maedah") || sText.includes("asian") || sText.includes("spices") || sText.includes("kirana") || sText.includes("general"))) return true;
+    if ((low.includes("paneer") || low.includes("okra") || low.includes("masala") || low.includes("dal") || low.includes("ghee") || low.includes("atta") || low.includes("rice") || low.includes("basmati")) && (sText.includes("ind") || sText.includes("maedah") || sText.includes("asian") || sText.includes("spices") || sText.includes("general"))) return true;
     if ((low.includes("kimchi") || low.includes("tofu") || low.includes("miso") || low.includes("ramen") || low.includes("udon") || low.includes("soja")) && (sText.includes("asia") || sText.includes("go asia") || sText.includes("bio"))) return true;
-    if ((low.includes("plantain") || low.includes("kochbanane") || low.includes("maniok") || low.includes("yams")) && (sText.includes("afro") || sText.includes("tropical") || sText.includes("greengrocer"))) return true;
-    if ((low.includes("bio") || low.includes("vegan") || low.includes("organic")) && (sText.includes("bio") || sText.includes("organic") || sText.includes("denns") || sText.includes("health"))) return true;
-    // In remote areas / general local convenience stores, match everyday staples
+    if ((low.includes("plantain") || low.includes("kochbanane") || low.includes("maniok") || low.includes("yams")) && (sText.includes("afro") || sText.includes("greengrocer"))) return true;
+    if ((low.includes("bio") || low.includes("vegan") || low.includes("organic")) && (sText.includes("bio") || sText.includes("organic") || sText.includes("denns"))) return true;
     if (sText.includes("convenience") || sText.includes("general") || sText.includes("supermarket") || sText.includes("greengrocer")) {
       return !["trüffel", "sake", "mirin"].some(rare => low.includes(rare));
     }
@@ -1618,19 +1606,17 @@ setLang(lang);
   }
 
   async function fetchShopsWithinRadius() {
-    const lat = globalLoc.lat;
-    const lon = globalLoc.lon;
-    const sig = `${lat.toFixed(3)},${lon.toFixed(3)},${selectedRadiusKm}`;
+    const loc = getActiveCoords();
+    const sig = `${loc.lat.toFixed(3)},${loc.lon.toFixed(3)},${selectedRadiusKm}`;
     if (liveShopsCache && lastQuerySignature === sig) return liveShopsCache;
 
-    const isBerlin = globalLoc.countryCode === "de" && Math.abs(lat - 52.52) < 0.35 && Math.abs(lon - 13.40) < 0.35;
+    const isBerlin = Math.abs(loc.lat - 52.52) < 0.35 && Math.abs(loc.lon - 13.40) < 0.35;
     const merged = isBerlin ? [...BERLIN_SPECIALTY_CATALOG] : [];
 
     try {
       const meters = Math.round(selectedRadiusKm * 1000);
-      // Include ways/nodes & rural/remote shop tags (general, kiosk, farm, marketplace)
-      const query = `[out:json][timeout:8];(node["shop"~"supermarket|convenience|general|butcher|greengrocer|organic|deli|health_food|chemist|asian|spices|farm|kiosk"](around:${meters},${lat},${lon});way["shop"~"supermarket|convenience|general|butcher|greengrocer|organic|asian|spices"](around:${meters},${lat},${lon}););out center 60;`;
-      const res = await fetch("https://overpass-api.de/api/interpreter", {
+      const query = `[out:json][timeout:8];(node["shop"~"supermarket|convenience|general|butcher|greengrocer|organic|deli|health_food|chemist|asian|spices|farm|kiosk"](around:${meters},${loc.lat},${loc.lon});way["shop"~"supermarket|convenience|general|butcher|greengrocer|organic|asian|spices"](around:${meters},${loc.lat},${loc.lon}););out center 60;`;
+      const res = await origFetch("https://overpass-api.de/api/interpreter", {
         method: "POST",
         body: "data=" + encodeURIComponent(query)
       });
@@ -1642,13 +1628,11 @@ setLang(lang);
           const elLat = el.lat || (el.center && el.center.lat);
           const elLon = el.lon || (el.center && el.center.lon);
           if (!elLat || !elLon) return;
-
           const name = el.tags.name.trim();
           const low = name.toLowerCase();
           if (seen.has(low)) return;
           seen.add(low);
-
-          const d = calcDistKm(lat, lon, elLat, elLon);
+          const d = calcDistKm(loc.lat, loc.lon, elLat, elLon);
           const shopTag = el.tags.shop || "shop";
           const cuisine = el.tags.cuisine || "";
           merged.push({
@@ -1665,12 +1649,11 @@ setLang(lang);
       }
     } catch (_) {}
 
-    // If a remote village/island has 0 named OSM shop nodes within selected radius, provide a helpful local fallback card
     if (merged.length === 0) {
       const en = getLang() === "en";
       merged.push({
-        name: en ? `Local Market / General Store (${globalLoc.city})` : `Lokaler Markt / Gemischtwaren (${globalLoc.city})`,
-        type: en ? "Local general shop / farmers market" : "Lokales Geschäft / Wochenmarkt",
+        name: en ? `Local Market / General Store (${loc.label})` : `Lokaler Markt / Gemischtwaren (${loc.label})`,
+        type: en ? "Local general shop / market" : "Lokales Geschäft / Markt",
         dist: "0.8 km",
         distNum: 0.8,
         rating: "4.4",
@@ -1687,48 +1670,6 @@ setLang(lang);
     liveShopsCache = filtered.length > 0 ? filtered : merged.slice(0, 5);
     lastQuerySignature = sig;
     return liveShopsCache;
-  }
-
-  function injectGlobalLocationBar() {
-    const en = getLang() === "en";
-    const startView = document.getElementById("view-start");
-    if (!startView) return;
-
-    let bar = document.getElementById("worldwide-location-bar");
-    if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "worldwide-location-bar";
-      bar.className = "mb-3 p-3.5 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-2";
-      startView.insertBefore(bar, startView.firstChild);
-    }
-
-    const profile = getRegionProfile(globalLoc);
-    bar.innerHTML = `
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <div class="text-xs font-extrabold text-[#163020]">
-          🌐 ${en ? "Global Location & Transit Region:" : "Weltweiter Standort & ÖPNV-Region:"}
-          <span class="underline">${globalLoc.label}</span>
-        </div>
-        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${profile.remote ? "bg-amber-100 text-amber-900" : "bg-sky-50 text-sky-900"}">
-          ${profile.remote ? (en ? "🏔️ Remote / Island Fallback" : "🏔️ Abgelegene Region / Insel") : `🚆 ${profile.agency}`}
-        </span>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <input id="worldwide-loc-input" type="text" placeholder="${en ? "City, island or country (e.g. Chicago, Kathmandu, Oslo, Paris, Rome)..." : "Stadt, Insel oder Land (z.B. Chicago, Kathmandu, Oslo, Paris, Rom)..."}"
-          onkeydown="if(event.key==='Enter'){ event.preventDefault(); searchWorldwideLocation(this.value); }"
-          class="flex-1 text-xs px-3 py-1.5 rounded-xl border border-slate-300 focus:outline-none focus:border-[#163020]" />
-        <button type="button" onclick="searchWorldwideLocation(document.getElementById('worldwide-loc-input').value)"
-          class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-[#163020] text-white hover:bg-emerald-900">
-          ${en ? "Set" : "Suchen"}
-        </button>
-      </div>
-      <div class="flex flex-wrap gap-1">
-        ${["Berlin, Germany", "Chicago, USA", "Oslo, Norway", "Kathmandu, Nepal", "New Delhi, India", "Paris, France", "Rome, Italy"].map(preset =>
-          `<button type="button" onclick="searchWorldwideLocation('${preset}')" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700">${preset.split(",")[0]}</button>`
-        ).join("")}
-      </div>
-      <div id="worldwide-loc-status" class="text-[11px] text-slate-500"></div>
-    `;
   }
 
   function renderRadiusPillsHtml() {
@@ -1749,13 +1690,14 @@ setLang(lang);
 
   function buildFullStoreCardHtml(shop, checkedItems) {
     const en = getLang() === "en";
+    const loc = getActiveCoords();
+    const meta = getRegionMeta(loc);
+    const route = buildRouteInfo(shop.distNum || parseFloat(shop.dist) || 1.5, loc, shop.name);
     const safeName = shop.name.replace(/'/g, "\\'");
-    const profile = getRegionProfile(globalLoc);
-    const nav = buildTransitAndRoute(shop.distNum || parseFloat(shop.dist) || 1.5, globalLoc, shop.name);
 
     const availableItems = checkedItems.filter(it => matchItemToShop(it.name, shop) || !isItemMissingInMainSupermarket(it.name, 0));
     const estPrice = (availableItems.length * 2.49).toFixed(2).replace(".", ",");
-    const pillBg = nav.isWalk ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-sky-50 text-sky-900 border-sky-200";
+    const pillBg = route.isWalk ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-sky-50 text-sky-900 border-sky-200";
 
     const itemPillsHtml = checkedItems.map(it => {
       const hasIt = availableItems.includes(it);
@@ -1772,7 +1714,7 @@ setLang(lang);
               <span class="font-extrabold text-sm text-slate-900">${shop.name}</span>
               <span class="text-xs font-bold text-slate-500">(${shop.dist})</span>
               <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#b8f34d] text-[#163020]">
-                ${en ? "Added store" : "Ausgewähltes Geschäft"}
+                ${en ? "Added store" : "Ausgewähltes Fachgeschäft"}
               </span>
             </div>
             <div class="text-[11px] text-slate-500 mt-0.5">
@@ -1780,13 +1722,13 @@ setLang(lang);
             </div>
           </div>
           <div class="flex flex-col items-end gap-1.5 shrink-0">
-            <div class="font-black text-base text-slate-900">~${estPrice} ${profile.currency}</div>
+            <div class="font-black text-base text-slate-900">~${estPrice} ${meta.currency}</div>
             <div class="text-[11px] font-bold px-2.5 py-1 rounded-xl border ${pillBg}">
-              ${nav.isWalk ? "🚶" : (profile.remote ? "🚙" : "🚆")} ${nav.badgeText}
+              ${route.isWalk ? "🚶" : "🚆"} ${route.text}
             </div>
             <div class="flex items-center gap-1.5">
-              <a href="${nav.routeUrl}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-sky-50 text-sky-900 border border-sky-200 hover:bg-sky-100">
-                🗺️ ${nav.routeLabel}
+              <a href="${route.url}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-sky-50 text-sky-900 border border-sky-200 hover:bg-sky-100">
+                🗺️ Route ↗
               </a>
               <button type="button" onclick="toggleIncludeCustomShop('${safeName}')" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">
                 ✕
@@ -1804,6 +1746,7 @@ setLang(lang);
   async function renderSmartSurroundingAndSuggestions() {
     if (typeof state === "undefined" || !state.lists || !state.lists[state.activeId]) return;
     const en = getLang() === "en";
+    const loc = getActiveCoords();
     const cur = state.lists[state.activeId];
     const checkedItems = cur.items.filter(i => i.checked);
     const shops = await fetchShopsWithinRadius();
@@ -1837,8 +1780,8 @@ setLang(lang);
           <div class="flex items-center justify-between gap-2">
             <div class="text-xs font-extrabold text-[#5C3A18]">
               🪵 ${en
-                ? `Recommended local & specialty shops in ${globalLoc.city} (${selectedRadiusKm} km)`
-                : `Empfohlene Geschäfte in ${globalLoc.city} (${selectedRadiusKm} km)`}
+                ? `Specialty & surrounding shops (${selectedRadiusKm} km)`
+                : `Empfohlene Fachmärkte in deiner Umgebung (${selectedRadiusKm} km)`}
             </div>
             <button type="button" onclick="if(typeof switchTab==='function') switchTab('maerkte');" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#8B5A2B] text-white hover:bg-[#6F461F]">
               ${en ? "All shops →" : "Alle zeigen →"}
@@ -1894,9 +1837,7 @@ setLang(lang);
     const suggestionBannerHtml = suggestions.length > 0 ? `
       <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
         <div class="text-xs font-extrabold text-amber-950">
-          💡 ${en
-            ? `Suggested shops around ${globalLoc.city} (tap for transit/route & availability):`
-            : `Passende Geschäfte rund um ${globalLoc.city} (antippen für Zeit, Route & Verfügbarkeit):`}
+          💡 ${en ? "Missing in the 5 major supermarkets? Click a shop to open its full comparison card:" : "Nicht in den 5 Hauptmärkten? Tippe auf ein Geschäft für Zeit, ÖPNV & Route:"}
         </div>
         ${suggestions.map(s => `
           <div class="text-[11px] bg-white px-3 py-2 rounded-xl border border-amber-200 flex flex-wrap items-center justify-between gap-2">
@@ -1919,17 +1860,17 @@ setLang(lang);
     const cardsHtml = shops.slice(0, 15).map(shop => {
       const matchedItems = checkedItems.filter(it => matchItemToShop(it.name, shop));
       const isIncluded = includedCustomShops.includes(shop.name);
-      const nav = buildTransitAndRoute(shop.distNum || parseFloat(shop.dist) || 1.5, globalLoc, shop.name);
+      const route = buildRouteInfo(shop.distNum || parseFloat(shop.dist) || 1.5, loc, shop.name);
       const safeName = shop.name.replace(/'/g, "\\'");
       const statusPill = matchedItems.length > 0
         ? `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">🟢 ${en ? "Available / likely:" : "Passend für:"} ${matchedItems.map(m => m.name).join(", ")}</span>`
         : `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${shop.type}</span>`;
 
       return `
-        <div onclick="openAndIncludeCustomShop('${safeName}')" class="cursor-pointer p-3 rounded-xl border ${isIncluded ? "border-[#163020] bg-emerald-50/30" : "border-amber-200/70 bg-white hover:bg-amber-50/40"} flex flex-col gap-2">
+        <div onclick="openAndIncludeCustomShop('${safeName}')" class="cursor-pointer p-3 rounded-xl border ${isIncluded ? "border-[#163020] bg-emerald-50/30" : "border-slate-100 bg-slate-50/70 hover:bg-slate-100/80"} flex flex-col gap-2">
           <div class="flex items-center justify-between gap-2">
             <div class="font-extrabold text-xs text-slate-900 underline decoration-slate-300">${shop.name}</div>
-            <div class="text-[11px] font-bold text-slate-500 whitespace-nowrap">📍 ${shop.dist} · ${nav.badgeText}</div>
+            <div class="text-[11px] font-bold text-slate-500 whitespace-nowrap">📍 ${shop.dist}</div>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2" onclick="event.stopPropagation()">
             ${statusPill}
@@ -1937,7 +1878,7 @@ setLang(lang);
               <button type="button" onclick="openAndIncludeCustomShop('${safeName}')" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full border ${isIncluded ? "bg-[#163020] text-white border-[#163020]" : "bg-white text-[#163020] border-slate-300"}">
                 ${isIncluded ? (en ? "✓ Shown above" : "✓ Oben angezeigt") : (en ? "+ Compare store" : "+ Vergleichen")}
               </button>
-              <a href="${nav.routeUrl}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-extrabold text-[#163020] underline">${nav.routeLabel}</a>
+              <a href="${route.url}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-extrabold text-[#163020] underline">Maps →</a>
             </div>
           </div>
         </div>
@@ -1947,9 +1888,7 @@ setLang(lang);
     box.innerHTML = `
       <div>
         <div class="font-extrabold text-sm text-[#5C3A18]">
-          ${en
-            ? `🌍 Surrounding Shops & Specialty Stores in ${globalLoc.city} (${shops.length} within ${selectedRadiusKm} km)`
-            : `🌍 Umliegende Geschäfte & Fachmärkte in ${globalLoc.city} (${shops.length} im Umkreis von ${selectedRadiusKm} km)`}
+          ${en ? `🌍 Surrounding Shops & Specialty Stores (${shops.length} within ${selectedRadiusKm} km)` : `🌍 Umliegende Geschäfte & Fachmärkte (${shops.length} im Umkreis von ${selectedRadiusKm} km)`}
         </div>
         ${renderRadiusPillsHtml()}
       </div>
@@ -1959,16 +1898,16 @@ setLang(lang);
   }
 
   function hookRender() {
-    if (typeof window.renderAll === "function" && !window.renderAll.__sparlioGlobalHooked) {
+    if (typeof window.renderAll === "function" && !window.renderAll.__sparlioBackendBound) {
       const prev = window.renderAll;
       const wrapped = function () {
         prev.apply(this, arguments);
-        injectGlobalLocationBar();
+        bindExistingLocationInputs();
         renderSmartSurroundingAndSuggestions();
       };
-      wrapped.__sparlioGlobalHooked = true;
+      wrapped.__sparlioBackendBound = true;
       window.renderAll = wrapped;
-      injectGlobalLocationBar();
+      bindExistingLocationInputs();
       renderSmartSurroundingAndSuggestions();
     }
   }
@@ -1979,6 +1918,7 @@ setLang(lang);
 </script>
 </body>
 </html>
+
 
 
 
