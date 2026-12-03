@@ -1,5 +1,5 @@
 ﻿(function () {
-  function injectResponsiveStyle() {
+  function injectHeaderLayoutStyle() {
     if (document.getElementById("sparlio-about-btn-style")) return;
     const style = document.createElement("style");
     style.id = "sparlio-about-btn-style";
@@ -8,23 +8,24 @@
         max-width: 100%;
         overflow-x: hidden;
       }
+
+      /* Shared ? About pill styling */
       #sparlio-about-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 6px;
-        min-height: 44px;
+        height: 40px;
         padding: 0 14px;
-        margin-left: 8px;
         border-radius: 999px;
         border: 1px solid #e2e0d8;
         background: #ffffff;
         text-decoration: none;
         box-shadow: 0 1px 3px rgba(22, 51, 28, 0.06);
         flex-shrink: 0;
-        vertical-align: middle;
         cursor: pointer;
-        transition: transform 0.12s ease, background 0.12s ease;
+        transition: background 0.15s ease, transform 0.12s ease;
+        box-sizing: border-box;
       }
       #sparlio-about-btn:hover {
         background: #f6f5f0;
@@ -38,31 +39,70 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 900;
         line-height: 1;
+        flex-shrink: 0;
       }
       #sparlio-about-btn .sp-lbl {
         color: #16331c;
         font-size: 13px;
         font-weight: 700;
         line-height: 1;
+        white-space: nowrap;
       }
-      @media (max-width: 680px) {
-        header, nav, .topbar, .header {
+
+      /* Desktop (> 768px): All controls cleanly on 1 single line */
+      @media (min-width: 769px) {
+        .sp-header-controls {
+          display: inline-flex !important;
+          flex-wrap: nowrap !important;
+          align-items: center !important;
+          gap: 8px !important;
+        }
+      }
+
+      /* Mobile (<= 768px): Organized 2-row layout, zero staircase mess, zero overflow */
+      @media (max-width: 768px) {
+        .sp-header-bar {
+          display: flex !important;
+          flex-wrap: wrap !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          gap: 10px 8px !important;
+          width: 100% !important;
           max-width: 100vw !important;
           box-sizing: border-box !important;
         }
-        #sparlio-about-btn {
-          min-height: 48px;
-          min-width: 48px;
-          padding: 4px 10px;
-          margin-left: 4px;
-          flex-direction: column;
-          gap: 2px;
+        .sp-header-controls {
+          display: contents !important;
         }
-        #sparlio-about-btn .sp-lbl {
-          font-size: 10px;
+        /* Keep Login + ? About on Row 1 (top-right next to sparlio.) */
+        .sp-ctrl-login {
+          order: 1 !important;
+          margin-left: auto !important;
+          height: 40px !important;
+          padding: 0 13px !important;
+          display: inline-flex !important;
+          align-items: center !important;
+        }
+        #sparlio-about-btn {
+          order: 2 !important;
+          height: 40px !important;
+          padding: 0 12px !important;
+          margin-left: 0 !important;
+        }
+        /* Place Standort + DE/EN neatly together on Row 2 */
+        .sp-ctrl-location {
+          order: 3 !important;
+          flex: 1 1 auto !important;
+          justify-content: center !important;
+          min-height: 42px !important;
+        }
+        .sp-ctrl-lang {
+          order: 4 !important;
+          flex: 0 0 auto !important;
+          min-height: 42px !important;
         }
       }
     `;
@@ -70,7 +110,7 @@
   }
 
   function mountSparlioAboutButton() {
-    injectResponsiveStyle();
+    injectHeaderLayoutStyle();
 
     const existing = document.getElementById("sparlio-about-btn");
     if (existing) existing.remove();
@@ -98,13 +138,27 @@
     });
 
     if (loginBtn) {
-      const parent = loginBtn.parentElement;
-      if (parent && window.innerWidth <= 680) {
-        parent.style.flexWrap = "wrap";
-        parent.style.justifyContent = "flex-end";
-        parent.style.rowGap = "6px";
-      }
+      loginBtn.classList.add("sp-ctrl-login");
       loginBtn.insertAdjacentElement("afterend", btn);
+
+      const controlsGroup = loginBtn.parentElement;
+      if (controlsGroup) {
+        controlsGroup.classList.add("sp-header-controls");
+        Array.from(controlsGroup.children).forEach((child) => {
+          if (child === loginBtn || child === btn) return;
+          const t = (child.textContent || "").trim().toLowerCase();
+          if (t.includes("standort")) {
+            child.classList.add("sp-ctrl-location");
+          } else if (t.includes("de") && t.includes("en")) {
+            child.classList.add("sp-ctrl-lang");
+          }
+        });
+
+        const topHeader = controlsGroup.parentElement;
+        if (topHeader && topHeader !== document.body) {
+          topHeader.classList.add("sp-header-bar");
+        }
+      }
       return;
     }
 
