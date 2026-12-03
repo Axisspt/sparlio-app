@@ -3,8 +3,4 @@ uvicorn
 python-multipart
 pydantic
 httpx
-
 psycopg2-binary
-
-psycopg2-binary
-httpx

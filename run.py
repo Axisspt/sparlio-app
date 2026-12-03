@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 import sys
@@ -9,8 +10,17 @@ VENV = ROOT / ".venv"
 IS_WIN = sys.platform.startswith("win")
 PY = VENV / ("Scripts/python.exe" if IS_WIN else "bin/python")
 
-def run(*args):
-    subprocess.check_call([str(a) for a in args], cwd=ROOT)
+def run(*args, env=None):
+    subprocess.check_call([str(a) for a in args], cwd=ROOT, env=env)
+
+def load_env(path):
+    env = os.environ.copy()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            env[k.strip()] = v.strip().strip('"').strip("'")
+    return env
 
 if sys.version_info < (3, 9):
     sys.exit("Python 3.9+ needed. Install it from python.org")
@@ -22,11 +32,11 @@ if not PY.exists():
 print("Installing packages (already installed ones are skipped)...")
 run(PY, "-m", "pip", "install", "-r", "requirements.txt")
 
-env = ROOT / ".env"
-if not env.exists():
-    shutil.copy(ROOT / ".env.example", env)
+env_file = ROOT / ".env"
+if not env_file.exists():
+    shutil.copy(ROOT / ".env.example", env_file)
     print("\nOpen the .env file, fill in your values, save, then run this again.")
     sys.exit(0)
 
 print("\nStarting at http://127.0.0.1:8000")
-run(PY, "-m", "uvicorn", "main:app", "--reload")
+run(PY, "-m", "uvicorn", "main:app", "--reload", env=load_env(env_file))
