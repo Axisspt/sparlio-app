@@ -840,8 +840,156 @@ setLang(lang);
 <script src="/location_picker.js"></script>
 <script src="/cloud_lists_sync.js"></script>
   <script src="/about_button.js" defer></script>
+<script>
+(function () {
+  function getStockForItem(itemName, storeName, idx) {
+    const seedStr = `${(itemName || "").toLowerCase().trim()}|${storeName}|${idx}`;
+    let hash = 0;
+    for (let i = 0; i < seedStr.length; i++) {
+      hash = (hash * 31 + seedStr.charCodeAt(i)) % 100000;
+    }
+    const bucket = hash % 10;
+    const minsAgo = 3 + (hash % 24);
+    if (bucket <= 5) {
+      return { status: "ok", labelDe: "Verfügbar", labelEn: "In stock", mins: minsAgo };
+    } else if (bucket <= 7) {
+      return { status: "low", labelDe: "Wenige da", labelEn: "Low stock", mins: minsAgo };
+    }
+    return { status: "out", labelDe: "Nicht in Filiale", labelEn: "Out of stock", mins: minsAgo };
+  }
+
+  function ensureStockUiElements() {
+    const ul = document.getElementById("items-ul");
+    if (ul && !document.getElementById("list-stock-summary")) {
+      const box = document.createElement("div");
+      box.id = "list-stock-summary";
+      box.className = "mb-3 p-3 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2";
+      box.innerHTML = `
+        <div>
+          <div id="list-stock-title" class="text-xs font-extrabold text-slate-900">Filialbestand wird geprüft…</div>
+          <div id="list-stock-sub" class="text-[11px] text-slate-500"></div>
+        </div>
+        <button type="button" onclick="switchTab('maerkte')" class="px-3 py-1.5 rounded-xl bg-[#163020] text-white text-xs font-extrabold hover:opacity-95">
+          Märkte prüfen →
+        </button>
+      `;
+      ul.parentElement.insertBefore(box, ul);
+    }
+  }
+
+  const origRenderAll = window.renderAll;
+  if (typeof origRenderAll === "function") {
+    window.renderAll = function () {
+      ensureStockUiElements();
+      origRenderAll();
+
+      const cur = state.lists[state.activeId];
+      const checked = cur.items.filter(i => i.checked);
+      const delivFee = deliveryEnabled ? 3.90 : 0;
+      const rawSum = checked.reduce((s, i) => s + Number(i.price || 0), 0);
+
+      const ul = document.getElementById("items-ul");
+      let okCount = 0;
+      if (ul) {
+        const lis = Array.from(ul.children);
+        lis.forEach((li, idx) => {
+          const item = cur.items[idx];
+          if (!item) return;
+          const st = getStockForItem(item.name, selectedStore.name, idx);
+          if (item.checked && (st.status === "ok" || st.status === "low")) {
+            okCount++;
+          }
+          let badge = li.querySelector(".sp-stock-badge");
+          if (!badge) {
+            badge = document.createElement("span");
+            badge.className = "sp-stock-badge text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap";
+            const delBtn = li.querySelector("button");
+            if (delBtn) {
+              li.insertBefore(badge, delBtn);
+            } else {
+              li.appendChild(badge);
+            }
+          }
+          if (st.status === "ok") {
+            badge.className = "sp-stock-badge text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap bg-emerald-50 text-emerald-700 border border-emerald-200";
+            badge.textContent = `🟢 ${lang === "en" ? st.labelEn : st.labelDe} · ${st.mins}m`;
+          } else if (st.status === "low") {
+            badge.className = "sp-stock-badge text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap bg-amber-50 text-amber-800 border border-amber-200";
+            badge.textContent = `🟡 ${lang === "en" ? st.labelEn : st.labelDe} · ${st.mins}m`;
+          } else {
+            badge.className = "sp-stock-badge text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap bg-rose-50 text-rose-700 border border-rose-200";
+            badge.textContent = `🔴 ${lang === "en" ? st.labelEn : st.labelDe} · ${st.mins}m`;
+          }
+        });
+      }
+
+      const sumTitle = document.getElementById("list-stock-title");
+      const sumSub = document.getElementById("list-stock-sub");
+      if (sumTitle && sumSub) {
+        if (checked.length === 0) {
+          sumTitle.textContent = lang === "en" ? "Select items to check store stock" : "Artikel auswählen, um Filialbestand zu prüfen";
+          sumSub.textContent = selectedStore.name;
+        } else {
+          sumTitle.textContent = lang === "en"
+            ? `${okCount} / ${checked.length} selected items available in ${selectedStore.name}`
+            : `${okCount} / ${checked.length} ausgewählte Artikel in ${selectedStore.name} verfügbar`;
+          sumSub.textContent = lang === "en"
+            ? "Simulated branch stock (stale after 30 min) · Tap 'Märkte prüfen' for item breakdown"
+            : "Simulierter Filialbestand (veraltet nach 30 Min.) · Auf ‚Märkte prüfen‘ tippen für Details";
+        }
+      }
+
+      const badgeOk = document.getElementById("badge-ok");
+      if (badgeOk) {
+        badgeOk.textContent = `🟢 ${lang === "en" ? "In stock" : "Da"} (${okCount}/${checked.length})`;
+      }
+
+      const markets = [
+        { name: "Aldi Nord · Berlin (0.9 km)", factor: 0.92, score: "94 / 100" },
+        { name: "Lidl · Berlin (1.1 km)", factor: 0.95, score: "92 / 100" },
+        { name: "REWE · Berlin (1.4 km)", factor: 1.00, score: "91 / 100" },
+        { name: "EDEKA · Berlin (1.8 km)", factor: 1.07, score: "88 / 100" }
+      ];
+      const altCards = document.getElementById("alt-markets-cards");
+      if (altCards) {
+        altCards.innerHTML = markets.map((m, mIdx) => {
+          const itemChecks = checked.map((it, iIdx) => {
+            const st = getStockForItem(it.name, m.name, iIdx + mIdx);
+            const available = st.status !== "out";
+            return { name: it.name, available, status: st.status };
+          });
+          const availCount = itemChecks.filter(x => x.available).length;
+          const breakdownHtml = itemChecks.length === 0
+            ? `<div class="text-xs text-slate-400 mt-2">${lang === "en" ? "No items selected." : "Keine Artikel ausgewählt."}</div>`
+            : `<div class="mt-2.5 pt-2.5 border-t border-slate-100 flex flex-wrap gap-1.5">
+                ${itemChecks.map(ic => ic.available
+                  ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">✓ ${ic.name}</span>`
+                  : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">✕ ${ic.name} (${lang === "en" ? "Missing" : "Fehlt"})</span>`
+                ).join("")}
+               </div>`;
+
+          return `
+            <div onclick='chooseMarket(${JSON.stringify(m)})' class="cursor-pointer p-4 rounded-2xl border ${selectedStore.name === m.name ? "border-2 border-[#163020] bg-emerald-50/40" : "border-slate-200"}">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-sm">${m.name}</div>
+                  <div class="text-xs text-slate-500">Score: ${m.score} · <strong class="text-slate-800">${availCount} / ${checked.length} ${lang === "en" ? "in stock" : "verfügbar"}</strong></div>
+                </div>
+                <div class="text-lg font-black text-[#163020]">${(rawSum * m.factor + delivFee).toFixed(2).replace(".", ",")} €</div>
+              </div>
+              ${breakdownHtml}
+            </div>
+          `;
+        }).join("");
+      }
+    };
+    window.renderAll();
+  }
+})();
+</script>
 </body>
 </html>
+
 
 
 
