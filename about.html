@@ -120,21 +120,15 @@
       font-weight: 800;
       color: var(--forest);
     }
-    h3 {
-      margin: 14px 0 6px;
-      font-size: 0.98rem;
-      font-weight: 700;
-      color: var(--forest);
-    }
     p {
-      margin: 0 0 10px;
+      margin: 0 0 12px;
       color: var(--text);
     }
-    ol, ul {
+    ol {
       padding-left: 20px;
       margin: 8px 0 0;
     }
-    li {
+    ol li {
       margin-bottom: 10px;
     }
     .cta-btn {
@@ -152,11 +146,71 @@
       font-size: 0.98rem;
       box-shadow: 0 2px 6px rgba(22, 51, 28, 0.12);
     }
+    .acc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    details.acc-item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    details.acc-item[open] {
+      background: #ffffff;
+      border-color: #cfd5c8;
+    }
+    details.acc-item summary {
+      list-style: none;
+      min-height: 48px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: var(--forest);
+      user-select: none;
+    }
+    details.acc-item summary::-webkit-details-marker {
+      display: none;
+    }
+    details.acc-item summary::after {
+      content: "+";
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: var(--forest);
+      font-size: 1.05rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    details.acc-item[open] summary::after {
+      content: "−";
+      background: var(--lime);
+      border-color: var(--lime);
+    }
+    .acc-body {
+      padding: 0 16px 14px;
+      color: var(--text);
+      font-size: 0.94rem;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
     .legal-links {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      margin-top: 12px;
+      margin-top: 14px;
     }
     .legal-links a {
       display: inline-flex;
@@ -228,35 +282,61 @@
 
     <section class="card">
       <h2>Sieben Prinzipien (DIN EN ISO 9241-110)</h2>
-      <p>Zuordnung zu den sieben Gestaltungsprinzipien der DIN EN ISO 9241-110. Gestaltungsbeispiele, keine zertifizierte Normprüfung.</p>
-      <ul>
-        <li><strong>Aufgabenangemessenheit:</strong> Liste planen, Bestandslücken vor der Abfahrt erkennen, Ersatz auswählen und Rücklage anfragen: Der Ablauf unterstützt einen vollständigen Einkauf.</li>
-        <li><strong>Steuerbarkeit:</strong> Navigation unten, Abbrechen in Dialogen, frei wählbare Märkte und bewusstes Übernehmen von Varianten. Eine Preisvorschau verändert die Liste erst nach Bestätigung.</li>
-        <li><strong>Erwartungskonformität:</strong> Lupe für Suche, Plus zum Hinzufügen, Häkchen für Erledigt und Stift zum Bearbeiten. Preise stehen einheitlich in Euro, Mengen beziehen sich auf sichtbare Packungsgrößen.</li>
-        <li><strong>Selbstbeschreibungsfähigkeit:</strong> Beschriftete Navigation, klare Mengen und Varianten sowie Rückmeldungen nach jeder Änderung. Bestand und Datenalter sind sichtbar. Anfrage, bestätigte Rücklage und abgelaufene Frist werden klar unterschieden.</li>
-        <li><strong>Lernförderlichkeit:</strong> Die Startseite führt von der Liste zum Bestandscheck und zur Abholung. Hinweise in der Liste erklären Abhaken und Bearbeiten; diese Hilfe bietet einen kurzen Testablauf.</li>
-        <li><strong>Fehlertoleranz:</strong> Löschen, Abhaken, Variantenwechsel und Einstellungen sind rückgängig zu machen. Nur ganze Mengen von 1 bis 99 sind erlaubt; der letzte Markt kann nicht abgewählt werden. Zurücksetzen und Stornierung verlangen Bestätigung. Veraltete Meldungen werden unklar; abgelaufene Rücklagen können nicht als abgeholt bestätigt werden.</li>
-        <li><strong>Individualisierbarkeit:</strong> Bevorzugte Märkte, größere Schrift, Angebotseinbezug und Standardvariante sind einstellbar und werden lokal gespeichert.</li>
-      </ul>
+      <p class="subtitle">Tippe auf ein Prinzip, um Details ein- oder auszublenden.</p>
+      <div class="acc-list">
+        <details class="acc-item">
+          <summary>1. Aufgabenangemessenheit</summary>
+          <div class="acc-body">Liste planen, Bestandslücken vor der Abfahrt erkennen, Ersatz auswählen und Rücklage anfragen: Der Ablauf unterstützt einen vollständigen Einkauf.</div>
+        </details>
+        <details class="acc-item">
+          <summary>2. Steuerbarkeit</summary>
+          <div class="acc-body">Navigation unten, Abbrechen in Dialogen, frei wählbare Märkte und bewusstes Übernehmen von Varianten. Eine Preisvorschau verändert die Liste erst nach Bestätigung.</div>
+        </details>
+        <details class="acc-item">
+          <summary>3. Erwartungskonformität</summary>
+          <div class="acc-body">Lupe für Suche, Plus zum Hinzufügen, Häkchen für Erledigt und Stift zum Bearbeiten. Preise stehen einheitlich in Euro, Mengen beziehen sich auf sichtbare Packungsgrößen.</div>
+        </details>
+        <details class="acc-item">
+          <summary>4. Selbstbeschreibungsfähigkeit</summary>
+          <div class="acc-body">Beschriftete Navigation, klare Mengen und Varianten sowie Rückmeldungen nach jeder Änderung. Bestand und Datenalter sind sichtbar. Anfrage, bestätigte Rücklage und abgelaufene Frist werden klar unterschieden.</div>
+        </details>
+        <details class="acc-item">
+          <summary>5. Lernförderlichkeit</summary>
+          <div class="acc-body">Die Startseite führt von der Liste zum Bestandscheck und zur Abholung. Hinweise in der Liste erklären Abhaken und Bearbeiten; diese Hilfe bietet einen kurzen Testablauf.</div>
+        </details>
+        <details class="acc-item">
+          <summary>6. Fehlertoleranz</summary>
+          <div class="acc-body">Löschen, Abhaken, Variantenwechsel und Einstellungen sind rückgängig zu machen. Nur ganze Mengen von 1 bis 99 sind erlaubt; der letzte Markt kann nicht abgewählt werden. Zurücksetzen und Stornierung verlangen Bestätigung. Veraltete Meldungen werden unklar; abgelaufene Rücklagen können nicht als abgeholt bestätigt werden.</div>
+        </details>
+        <details class="acc-item">
+          <summary>7. Individualisierbarkeit</summary>
+          <div class="acc-body">Bevorzugte Märkte, größere Schrift, Angebotseinbezug und Standardvariante sind einstellbar und werden lokal gespeichert.</div>
+        </details>
+      </div>
     </section>
 
     <section class="card">
-      <h2>Für unterschiedliche Hände (Ergonomie & Anthropometrie)</h2>
-      <p>Mindestens 48 Pixel große Touch-Flächen, Navigation unten, flexible Breite und vergrößerbare Schrift unterstützen die Bedienung. Reichweite hängt von Handgröße, Gerät und Haltung ab; eine anthropometrische Validierung mit Testpersonen steht noch aus.</p>
-    </section>
+      <h2>Hinweise, Regeln & Rechtliches</h2>
+      <p class="subtitle">Weitere Informationen bei Bedarf ausklappen.</p>
+      <div class="acc-list">
+        <details class="acc-item">
+          <summary>Für unterschiedliche Hände (Ergonomie & Anthropometrie)</summary>
+          <div class="acc-body">Mindestens 48 Pixel große Touch-Flächen, Navigation unten, flexible Breite und vergrößerbare Schrift unterstützen die Bedienung. Reichweite hängt von Handgröße, Gerät und Haltung ab; eine anthropometrische Validierung mit Testpersonen steht noch aus.</div>
+        </details>
+        <details class="acc-item">
+          <summary>Was dieser Prototyp annimmt</summary>
+          <div class="acc-body">10 Beispielprodukte, drei reale Marktnamen als Vergleichskontext, ausschließlich erfundene Preise und Markennamen. Bestände sind filialspezifische Beispiele: verfügbar, nicht verfügbar, unklar oder für die gewünschte Menge zu gering. Nach 30 Minuten veralten Bestandsmeldungen. Mengen sind Packungszahlen. Eigenmarken haben gleiche Packungsgrößen, aber können sich in Qualität und Zutaten unterscheiden. Die Ersparnis wird nur zwischen vollständig verfügbaren Warenkörben der ausgewählten Märkte berechnet. Angebote sind fiktiv und ohne Gültigkeitsdatum. Rücklagen und Marktrückmeldungen sind lokale Simulationen. Keine echten Bestellungen, Live-Daten, Standortabfrage oder Konten. Gespeichert wird nur in diesem Browser.</div>
+        </details>
+        <details class="acc-item">
+          <summary>Demo- & Simulationsregel</summary>
+          <div class="acc-body">Soweit Demo-, Test- oder Simulationsdaten angezeigt werden, handelt es sich um unverbindliche Beispiele ohne echte Bestellungen oder Kaufverträge.</div>
+        </details>
+        <details class="acc-item">
+          <summary>KI-Hinweis</summary>
+          <div class="acc-body">KI-gestützte Vorschläge oder Suchergebnisse können unvollständig, ungenau oder veraltet sein und ersetzen keine eigene Prüfung (insbesondere bei Allergien, Zutaten, Preisen oder Verfügbarkeiten).</div>
+        </details>
+      </div>
 
-    <section class="card">
-      <h2>Was dieser Prototyp annimmt</h2>
-      <p>10 Beispielprodukte, drei reale Marktnamen als Vergleichskontext, ausschließlich erfundene Preise und Markennamen. Bestände sind filialspezifische Beispiele: verfügbar, nicht verfügbar, unklar oder für die gewünschte Menge zu gering. Nach 30 Minuten veralten Bestandsmeldungen. Mengen sind Packungszahlen. Eigenmarken haben gleiche Packungsgrößen, aber können sich in Qualität und Zutaten unterscheiden. Die Ersparnis wird nur zwischen vollständig verfügbaren Warenkörben der ausgewählten Märkte berechnet. Angebote sind fiktiv und ohne Gültigkeitsdatum. Rücklagen und Marktrückmeldungen sind lokale Simulationen. Keine echten Bestellungen, Live-Daten, Standortabfrage oder Konten. Gespeichert wird nur in diesem Browser.</p>
-    </section>
-
-    <section class="card">
-      <h2>Regeln, KI-Hinweis & Rechtliches</h2>
-      <h3>Demo- & Simulationsregel</h3>
-      <p>Soweit Demo-, Test- oder Simulationsdaten angezeigt werden, handelt es sich um unverbindliche Beispiele ohne echte Bestellungen oder Kaufverträge.</p>
-      <h3>KI-Hinweis</h3>
-      <p>KI-gestützte Vorschläge oder Suchergebnisse können unvollständig, ungenau oder veraltet sein und ersetzen keine eigene Prüfung (insbesondere bei Allergien, Zutaten, Preisen oder Verfügbarkeiten).</p>
-      <h3>Rechtliche Dokumente (Entwürfe)</h3>
       <div class="legal-links">
         <a href="/impressum.html">Impressum (§ 5 DDG)</a>
         <a href="/datenschutz.html">Datenschutzerklärung (DSGVO)</a>
