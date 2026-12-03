@@ -20,7 +20,8 @@
       "background:#ffffff",
       "text-decoration:none",
       "box-shadow:0 1px 2px rgba(0,0,0,0.05)",
-      "flex-shrink:0"
+      "flex-shrink:0",
+      "margin-left:6px"
     ].join(";");
 
     const q = document.createElement("span");
@@ -34,30 +35,30 @@
     btn.appendChild(q);
     btn.appendChild(label);
 
-    const candidates = Array.from(
-      document.querySelectorAll("header *, nav *, h1, h2, .brand, .logo, div, span")
-    );
-    const brandEl = candidates.find(
-      (el) =>
-        el.children.length === 0 &&
-        el.textContent &&
-        el.textContent.trim().toLowerCase().startsWith("sparlio")
-    );
+    const keywords = ["login", "anmelden", "standort", "de", "en"];
+    const clickables = Array.from(document.querySelectorAll("button, a, select, [role='button']"));
+    const utilityTarget = clickables.find((el) => {
+      const txt = (el.textContent || "").trim().toLowerCase();
+      return txt.length > 0 && txt.length <= 20 && keywords.some((k) => txt === k || txt.startsWith(k));
+    });
 
-    if (brandEl) {
-      let row = brandEl.parentElement;
-      while (row && row !== document.body) {
-        const rect = row.getBoundingClientRect();
-        if (rect.height >= 40 && rect.height <= 140 && rect.width > 120) {
-          row.style.display = "flex";
-          row.style.alignItems = "center";
-          row.style.justifyContent = "space-between";
-          row.style.gap = "12px";
-          row.appendChild(btn);
+    if (utilityTarget) {
+      let group = utilityTarget.parentElement;
+      while (group && group !== document.body) {
+        const children = Array.from(group.children);
+        const hasMultipleControls = children.length >= 2 && children.length <= 6;
+        const rect = group.getBoundingClientRect();
+        if (hasMultipleControls && rect.height >= 28 && rect.height <= 120) {
+          group.style.display = "flex";
+          group.style.alignItems = "center";
+          group.style.flexWrap = "nowrap";
+          group.appendChild(btn);
           return;
         }
-        row = row.parentElement;
+        group = group.parentElement;
       }
+      utilityTarget.insertAdjacentElement("afterend", btn);
+      return;
     }
 
     btn.style.position = "fixed";
