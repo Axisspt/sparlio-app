@@ -987,8 +987,93 @@ setLang(lang);
   }
 })();
 </script>
+<script>
+(function () {
+  window.clearFullListWithConfirm = function () {
+    const cur = state.lists[state.activeId];
+    if (!cur || !cur.items || cur.items.length === 0) return;
+    const msg = lang === "en"
+      ? `Delete all ${cur.items.length} items from "${cur.name}"?`
+      : `Alle ${cur.items.length} Artikel aus „${cur.name}“ wirklich löschen?`;
+    if (confirm(msg)) {
+      cur.items = [];
+      if (typeof saveState === "function") saveState();
+      renderAll();
+    }
+  };
+
+  function ensureListeResetBtn() {
+    const listView = document.getElementById("view-liste");
+    if (!listView || document.getElementById("btn-liste-clear-all")) return;
+    const headerBtns = Array.from(listView.querySelectorAll("button"));
+    const newBtn = headerBtns.find(b => b.textContent.includes("+ Neu") || b.textContent.includes("+ New"));
+    if (newBtn && newBtn.parentElement) {
+      const clearBtn = document.createElement("button");
+      clearBtn.id = "btn-liste-clear-all";
+      clearBtn.type = "button";
+      clearBtn.onclick = window.clearFullListWithConfirm;
+      clearBtn.className = "px-2.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold whitespace-nowrap";
+      clearBtn.textContent = lang === "en" ? "↺ Clear all" : "↺ Alle löschen";
+      newBtn.parentElement.appendChild(clearBtn);
+    }
+  }
+
+  function ensureStartPreviewBox() {
+    const altBtn = document.getElementById("t-alt-markets");
+    if (!altBtn || document.getElementById("start-market-items-preview")) return;
+    const preview = document.createElement("div");
+    preview.id = "start-market-items-preview";
+    preview.className = "mt-3 pt-3 border-t border-slate-100 space-y-1.5";
+    altBtn.parentElement.insertBefore(preview, altBtn);
+  }
+
+  const prevRender = window.renderAll;
+  if (typeof prevRender === "function") {
+    window.renderAll = function () {
+      ensureListeResetBtn();
+      ensureStartPreviewBox();
+      prevRender();
+
+      const clearBtn = document.getElementById("btn-liste-clear-all");
+      const cur = state.lists[state.activeId];
+      if (clearBtn && cur) {
+        clearBtn.textContent = lang === "en" ? "↺ Clear all" : "↺ Alle löschen";
+        clearBtn.classList.toggle("hidden", cur.items.length === 0);
+      }
+
+      const preview = document.getElementById("start-market-items-preview");
+      if (preview && cur) {
+        const checked = cur.items.filter(i => i.checked);
+        if (checked.length === 0) {
+          preview.innerHTML = `<div class="text-xs text-slate-400">${lang === "en" ? "No items selected yet." : "Noch keine Artikel ausgewählt."}</div>`;
+        } else {
+          const pills = checked.map((it, idx) => {
+            const seedStr = `${(it.name || "").toLowerCase().trim()}|${selectedStore.name}|${idx}`;
+            let hash = 0;
+            for (let i = 0; i < seedStr.length; i++) hash = (hash * 31 + seedStr.charCodeAt(i)) % 100000;
+            const b = hash % 10;
+            if (b <= 5) return `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">🟢 ${it.name}</span>`;
+            if (b <= 7) return `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">🟡 ${it.name}</span>`;
+            return `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">🔴 ${it.name}</span>`;
+          }).join("");
+
+          preview.innerHTML = `
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
+              <span>${lang === "en" ? `Active list (${checked.length} items):` : `Aktuelle Liste (${checked.length} Artikel):`}</span>
+              <button type="button" onclick="switchTab('maerkte')" class="text-[#163020] underline">${lang === "en" ? "Compare all stores" : "Alle Märkte vergleichen"}</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">${pills}</div>
+          `;
+        }
+      }
+    };
+    window.renderAll();
+  }
+})();
+</script>
 </body>
 </html>
+
 
 
 
