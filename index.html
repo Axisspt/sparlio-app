@@ -1317,78 +1317,85 @@ setLang(lang);
   let selectedRadiusKm = parseFloat(localStorage.getItem("sparlio_radius_km") || "5");
   if (!RADIUS_OPTIONS.includes(selectedRadiusKm)) selectedRadiusKm = 5;
 
-  let includedCustomShops = JSON.parse(localStorage.getItem("sparlio_included_shops") || "[]");
+  let showingSurroundingPage = false;
 
   const SPECIALTY_CATALOG = [
     {
-      name: "Go Asia Supermarkt",
+      name: "Go Asia Supermarkt · Berlin",
       type: "Asiamarkt",
       dist: "2.4 km",
-      transitDe: "16 Min. · U8 (Alexanderplatz)",
-      transitEn: "16 min · U8 (Alexanderplatz)",
+      transitDe: "16 Min. · U8 (S+U Alexanderplatz Bhf)",
+      transitEn: "16 min · U8 (S+U Alexanderplatz)",
+      isWalk: false,
       rating: "4.6",
       score: "89 / 100",
       keywords: ["kimchi", "tofu", "miso", "ramen", "udon", "sake", "mirin", "nori", "gochujang", "matcha", "sojasauce", "edamame", "kokosmilch", "basmati", "ingwer"]
     },
     {
-      name: "Bereket Market (Halal-Fleischerei)",
-      type: "Türkischer Supermarkt & Metzgerei",
+      name: "Bereket Market · Berlin",
+      type: "Halal-Fleischerei & Türkischer Markt",
       dist: "2.1 km",
-      transitDe: "15 Min. · U8 (Hermannplatz)",
-      transitEn: "15 min · U8 (Hermannplatz)",
+      transitDe: "15 Min. · U8 (U Hermannplatz)",
+      transitEn: "15 min · U8 (U Hermannplatz)",
+      isWalk: false,
       rating: "4.7",
       score: "91 / 100",
       keywords: ["ziege", "ziegenfleisch", "goat", "mutton", "lamm", "halal", "sucuk", "pastirma", "yufka", "ayran", "bulgur", "fladenbrot", "granatapfel"]
     },
     {
-      name: "Maedah Foods & Indian Store",
-      type: "Indisches & Asiatisches Fachgeschäft",
+      name: "Maedah Foods · Berlin",
+      type: "Indisches Fachgeschäft",
       dist: "2.5 km",
-      transitDe: "18 Min. · U7 (Kleistpark)",
-      transitEn: "18 min · U7 (Kleistpark)",
+      transitDe: "18 Min. · U7 (U Kleistpark)",
+      transitEn: "18 min · U7 (U Kleistpark)",
+      isWalk: false,
       rating: "4.6",
       score: "90 / 100",
       keywords: ["paneer", "okra", "bhindi", "atta", "dal", "ghee", "masala", "basmati", "kurkuma", "papad", "samosa", "karela", "methi", "kichererbsen"]
     },
     {
-      name: "Denns BioMarkt",
+      name: "Denns BioMarkt · Berlin",
       type: "Bio-Supermarkt",
-      dist: "1.3 km",
-      transitDe: "11 Min. · M4 / zu Fuß",
-      transitEn: "11 min · M4 / Walk",
+      dist: "0.9 km",
+      transitDe: "~11 Min. zu Fuß · Kein ÖPNV nötig",
+      transitEn: "~11 min walk · No transit needed",
+      isWalk: true,
       rating: "4.5",
       score: "88 / 100",
-      keywords: ["bio", "vegan", "tofu", "tempeh", "seitan", "dinkel", "quinoa", "matcha", "trüffel"]
+      keywords: ["bio", "vegan", "tofu", "tempeh", "seitan", "hafer", "dinkel", "quinoa", "matcha", "trüffel", "joghurt"]
     },
     {
-      name: "Kaufland Berlin",
-      type: "Vollsortimenter / Großmarkt",
+      name: "Kaufland · Berlin",
+      type: "Vollsortimenter",
       dist: "3.2 km",
-      transitDe: "19 Min. · S5 / S7 (Ostbahnhof)",
+      transitDe: "19 Min. · S5 / S7 (S+U Ostbahnhof)",
       transitEn: "19 min · S5 / S7 (Ostbahnhof)",
+      isWalk: false,
       rating: "4.4",
       score: "87 / 100",
-      keywords: ["trüffel", "rotwein", "parmesan", "fisch", "lachs", "garnelen", "gewürz", "spezial"]
+      keywords: ["trüffel", "rotwein", "parmesan", "fisch", "lachs", "garnelen", "gewürz", "spezial", "zwiebeln", "joghurt", "hafer"]
     },
     {
-      name: "Afro- & International Shop Berlin",
-      type: "Internationaler Spezialitätenmarkt",
+      name: "Afro- & International Shop · Berlin",
+      type: "Spezialitätenmarkt",
       dist: "3.6 km",
-      transitDe: "21 Min. · U6 (Wedding)",
-      transitEn: "21 min · U6 (Wedding)",
+      transitDe: "21 Min. · U6 (S+U Wedding)",
+      transitEn: "21 min · U6 (S+U Wedding)",
+      isWalk: false,
       rating: "4.5",
       score: "86 / 100",
       keywords: ["ziege", "goat", "plantain", "kochbanane", "maniok", "cassava", "yams", "fufu", "hibiskus"]
     },
     {
-      name: "dm-drogerie markt / Rossmann",
+      name: "dm-drogerie markt · Berlin",
       type: "Drogerie & Bio-Food",
       dist: "0.7 km",
       transitDe: "~9 Min. zu Fuß · Kein ÖPNV nötig",
       transitEn: "~9 min walk · No transit needed",
+      isWalk: true,
       rating: "4.8",
       score: "93 / 100",
-      keywords: ["protein", "nüsse", "mandel", "tee", "shampoo", "zahnpasta", "duschgel", "baby"]
+      keywords: ["hafer", "protein", "nüsse", "mandel", "tee", "shampoo", "zahnpasta", "duschgel", "baby"]
     }
   ];
 
@@ -1403,33 +1410,17 @@ setLang(lang);
     if (typeof renderAll === "function") renderAll();
   };
 
-  window.openAndIncludeCustomShop = function (shopName) {
-    if (!includedCustomShops.includes(shopName)) {
-      includedCustomShops.push(shopName);
-      localStorage.setItem("sparlio_included_shops", JSON.stringify(includedCustomShops));
-    }
-    if (typeof renderAll === "function") {
-      renderAll();
-      setTimeout(() => {
-        const card = document.querySelector(`[data-custom-shop-card="${CSS.escape(shopName)}"]`);
-        if (card) {
-          card.scrollIntoView({ behavior: "smooth", block: "center" });
-          card.classList.add("ring-2", "ring-[#b8f34d]");
-          setTimeout(() => card.classList.remove("ring-2", "ring-[#b8f34d]"), 1800);
-        }
-      }, 80);
-    }
+  window.openSurroundingShopsPage = function () {
+    showingSurroundingPage = true;
+    if (typeof switchTab === "function") switchTab("maerkte");
+    if (typeof renderAll === "function") renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  window.toggleIncludeCustomShop = function (shopName) {
-    const idx = includedCustomShops.indexOf(shopName);
-    if (idx >= 0) {
-      includedCustomShops.splice(idx, 1);
-    } else {
-      includedCustomShops.push(shopName);
-    }
-    localStorage.setItem("sparlio_included_shops", JSON.stringify(includedCustomShops));
+  window.closeSurroundingShopsPage = function () {
+    showingSurroundingPage = false;
     if (typeof renderAll === "function") renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   function calcDistKm(lat1, lon1, lat2, lon2) {
@@ -1453,15 +1444,9 @@ setLang(lang);
     return false;
   }
 
-  function isItemMissingInMainSupermarket(itemName, idx) {
+  function isSpecialtyOnlyItem(itemName) {
     const low = (itemName || "").toLowerCase();
-    const alwaysSpecialty = ["ziege", "goat", "paneer", "okra", "bhindi", "kimchi", "plantain", "kochbanane", "trüffel", "miso", "atta", "ghee", "masala"];
-    if (alwaysSpecialty.some(k => low.includes(k))) return true;
-    const storeName = (typeof selectedStore !== "undefined" && selectedStore && selectedStore.name) ? selectedStore.name : "REWE";
-    const seedStr = `${low.trim()}|${storeName}|${idx}`;
-    let hash = 0;
-    for (let i = 0; i < seedStr.length; i++) hash = (hash * 31 + seedStr.charCodeAt(i)) % 100000;
-    return (hash % 10) >= 8;
+    return ["ziege", "goat", "paneer", "okra", "bhindi", "kimchi", "plantain", "kochbanane", "trüffel", "miso", "atta", "ghee", "masala"].some(k => low.includes(k));
   }
 
   async function fetchShopsWithinRadius() {
@@ -1494,12 +1479,13 @@ setLang(lang);
           const shopTag = el.tags.shop || "supermarket";
           const cuisine = el.tags.cuisine || "";
           merged.push({
-            name,
+            name: `${name} · Berlin`,
             type: `${shopTag}${cuisine ? " · " + cuisine : ""}`,
             dist: `${d} km`,
             distNum: d,
-            transitDe: d <= 1.0 ? `~${walkMins} Min. zu Fuß · Kein ÖPNV nötig` : `${transitMins} Min. · BVG ÖPNV (Berlin)`,
-            transitEn: d <= 1.0 ? `~${walkMins} min walk · No transit needed` : `${transitMins} min · BVG Transit (Berlin)`,
+            isWalk: d <= 1.0,
+            transitDe: d <= 1.0 ? `~${walkMins} Min. zu Fuß · Kein ÖPNV nötig` : `${transitMins} Min. · BVG Live (Berlin)`,
+            transitEn: d <= 1.0 ? `~${walkMins} min walk · No transit needed` : `${transitMins} min · BVG Live (Berlin)`,
             rating: "4.5",
             score: "86 / 100",
             raw: (name + " " + shopTag + " " + cuisine).toLowerCase(),
@@ -1556,58 +1542,55 @@ setLang(lang);
     if (bar) bar.innerHTML = renderRadiusPillsHtml();
   }
 
-  function buildFullStoreCardHtml(shop, checkedItems) {
-    const safeName = shop.name.replace(/'/g, "\\'");
-    const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.name + " Berlin")}`;
-    const availableItems = checkedItems.filter(it => matchItemToShop(it.name, shop) || !isItemMissingInMainSupermarket(it.name, 0));
-    const missingItems = checkedItems.filter(it => !availableItems.includes(it));
+  // Exact same visual card design as Lidl / REWE / EDEKA in Screenshot 2
+  function buildLidlStyleCardHtml(shop, checkedItems, isTopMatch) {
+    const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.name)}`;
 
-    // Estimate realistic basket price for matched items
-    const estPrice = (availableItems.length * 2.49).toFixed(2).replace(".", ",");
-    const isWalk = (shop.transitDe || "").includes("zu Fuß");
-    const pillBg = isWalk ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-sky-50 text-sky-900 border-sky-200";
+    const availableItems = checkedItems.filter(it => {
+      if (matchItemToShop(it.name, shop)) return true;
+      if (!isSpecialtyOnlyItem(it.name) && (shop.type.includes("Vollsortimenter") || shop.type.includes("Bio") || shop.type.includes("supermarket"))) return true;
+      return false;
+    });
+
+    const estPrice = (Math.max(1, availableItems.length) * 1.65).toFixed(2).replace(".", ",");
+    const pillStyle = shop.isWalk
+      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+      : "bg-sky-50 text-sky-900 border-sky-200";
     const transitText = lang === "en" ? (shop.transitEn || shop.transitDe) : shop.transitDe;
+    const subLabel = shop.isWalk ? (lang === "en" ? "Walk · Live" : "Zu Fuß · Live") : "BVG Live";
 
     const itemPillsHtml = checkedItems.map(it => {
       const hasIt = availableItems.includes(it);
       return hasIt
-        ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">✓ ${it.name}</span>`
-        : `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700">✕ ${it.name} (${lang === "en" ? "Missing" : "Fehlt"})</span>`;
+        ? `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">✓ ${it.name}</span>`
+        : `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700">✕ ${it.name} (${lang === "en" ? "Missing" : "Fehlt"})</span>`;
     }).join("");
 
     return `
-      <div data-custom-shop-card="${shop.name}" class="p-4 rounded-2xl border-2 border-[#163020] bg-white shadow-sm space-y-3 transition-all">
-        <div class="flex items-start justify-between gap-2">
+      <div class="p-4 rounded-2xl ${isTopMatch ? "border-2 border-[#163020]" : "border border-slate-200"} bg-white shadow-sm space-y-3">
+        <div class="flex items-start justify-between gap-3">
           <div>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="font-extrabold text-sm text-slate-900">${shop.name}</span>
-              <span class="text-xs font-bold text-slate-500">(${shop.dist})</span>
-              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#b8f34d] text-[#163020]">
-                ${lang === "en" ? "Added store" : "Ausgewähltes Fachgeschäft"}
-              </span>
+            <div class="font-extrabold text-sm text-slate-900">${shop.name} (${shop.dist})</div>
+            <div class="text-xs text-slate-500 mt-0.5">
+              <span class="text-amber-500 font-bold">★ ${shop.rating || "4.6"}</span> · Score: ${shop.score || "89 / 100"} · ${availableItems.length} / ${checkedItems.length} ${lang === "en" ? "available" : "verfügbar"} · ${subLabel}
             </div>
-            <div class="text-[11px] text-slate-500 mt-0.5">
-              <span class="text-amber-500 font-bold">★ ${shop.rating || "4.6"}</span> · Score: ${shop.score || "89 / 100"} · ${availableItems.length} / ${checkedItems.length} ${lang === "en" ? "available" : "verfügbar"} · <span class="font-semibold text-slate-700">${shop.type}</span>
-            </div>
+            <div class="text-[11px] font-semibold text-slate-400 mt-0.5">${shop.type}</div>
           </div>
 
-          <div class="flex flex-col items-end gap-1.5 shrink-0">
-            <div class="font-black text-base text-slate-900">~${estPrice} €</div>
-            <div class="text-[11px] font-bold px-2.5 py-1 rounded-xl border ${pillBg}">
-              ${isWalk ? "🚶" : "🚆"} ${transitText}
-            </div>
-            <div class="flex items-center gap-1.5">
-              <a href="${mapsHref}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-sky-50 text-sky-900 border border-sky-200 hover:bg-sky-100">
+          <div class="flex items-start gap-3 shrink-0">
+            <div class="font-black text-base text-slate-900 text-right leading-tight">${estPrice}<br><span class="text-xs">€</span></div>
+            <div class="flex flex-col items-start gap-1.5">
+              <div class="text-xs font-bold px-3 py-1 rounded-full border ${pillStyle}">
+                ${shop.isWalk ? "🚶" : "🚆"} ${transitText}
+              </div>
+              <a href="${mapsHref}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800">
                 🗺️ Route ↗
               </a>
-              <button type="button" onclick="toggleIncludeCustomShop('${safeName}')" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100" title="${lang === "en" ? "Remove store" : "Markt entfernen"}">
-                ✕
-              </button>
             </div>
           </div>
         </div>
 
-        <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-1.5">
+        <div class="pt-2.5 border-t border-slate-100 flex flex-wrap gap-1.5">
           ${itemPillsHtml || `<span class="text-xs text-slate-400">${lang === "en" ? "No items selected" : "Keine Artikel ausgewählt"}</span>`}
         </div>
       </div>
@@ -1619,137 +1602,102 @@ setLang(lang);
     const checkedItems = cur ? cur.items.filter(i => i.checked) : [];
     const shops = await fetchShopsWithinRadius();
 
-    // Only suggest specialty shops for items that are actually missing in the 5 main supermarkets
-    const suggestions = [];
-    checkedItems.forEach((it, idx) => {
-      if (!isItemMissingInMainSupermarket(it.name, idx)) return;
-      const matchingShops = shops.filter(s => matchItemToShop(it.name, s));
-      if (matchingShops.length > 0) {
-        suggestions.push({ item: it.name, shops: matchingShops.slice(0, 3) });
-      }
-    });
-
-    // 1) Update Start page preview banner
+    // Update Start page preview link if specialty items are present
     const startPreview = document.getElementById("start-market-items-preview");
     if (startPreview) {
       let startSugBox = document.getElementById("start-specialty-suggestion-banner");
-      if (suggestions.length > 0) {
+      const specItems = checkedItems.filter(it => isSpecialtyOnlyItem(it.name));
+      if (specItems.length > 0) {
         if (!startSugBox) {
           startSugBox = document.createElement("div");
           startSugBox.id = "start-specialty-suggestion-banner";
           startPreview.appendChild(startSugBox);
         }
-        startSugBox.className = "mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 space-y-1";
+        startSugBox.className = "mt-2";
         startSugBox.innerHTML = `
-          <div class="font-extrabold">💡 ${lang === "en" ? `Missing in standard supermarkets? Click a shop (within ${selectedRadiusKm} km):` : `Fehlt in den 5 Hauptmärkten? Tippe auf ein Fachgeschäft (${selectedRadiusKm} km):`}</div>
-          ${suggestions.map(s => `
-            <div>• <strong>${s.item}</strong> → ${s.shops.map(x => `<button type="button" onclick="switchTab('maerkte'); setTimeout(()=>openAndIncludeCustomShop('${x.name.replace(/'/g, "\\'")}'), 120);" class="underline font-extrabold text-[#163020] hover:text-emerald-700">${x.name} (${x.dist}) ↗</button>`).join(", ")}</div>
-          `).join("")}
+          <button type="button" onclick="openSurroundingShopsPage()" class="w-full text-left p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[11px] font-extrabold text-amber-950 flex items-center justify-between">
+            <span>🌍 ${lang === "en" ? `Specialty items found: View ${shops.length} surrounding shops (${selectedRadiusKm} km)` : `Spezialitäten erkannt: ${shops.length} umliegende Fachmärkte ansehen (${selectedRadiusKm} km)`}</span>
+            <span>→</span>
+          </button>
         `;
       } else if (startSugBox) {
         startSugBox.remove();
       }
     }
 
-    // 2) Render Added Custom Store Cards right inside #alt-markets-cards (matching Aldi/Lidl/REWE cards!)
     const altCards = document.getElementById("alt-markets-cards");
     if (!altCards || !altCards.parentElement) return;
 
-    let customCardsHost = document.getElementById("custom-included-market-cards");
-    if (!customCardsHost) {
-      customCardsHost = document.createElement("div");
-      customCardsHost.id = "custom-included-market-cards";
-      customCardsHost.className = "mt-3 space-y-3";
-      altCards.parentElement.insertBefore(customCardsHost, altCards.nextSibling);
-    }
+    // Remove old custom cards host if leftover from earlier version
+    const oldCustomHost = document.getElementById("custom-included-market-cards");
+    if (oldCustomHost) oldCustomHost.remove();
 
-    const activeCustomShopObjs = includedCustomShops
-      .map(name => shops.find(s => s.name === name) || SPECIALTY_CATALOG.find(s => s.name === name))
-      .filter(Boolean);
-
-    customCardsHost.innerHTML = activeCustomShopObjs.map(shop => buildFullStoreCardHtml(shop, checkedItems)).join("");
-
-    // 3) Render Surrounding Shops & Interactive Suggestions Box
     let box = document.getElementById("all-surrounding-shops-box");
     if (!box) {
       box = document.createElement("div");
       box.id = "all-surrounding-shops-box";
-      box.className = "mt-4 p-4 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-sm";
-      customCardsHost.parentElement.appendChild(box);
+      altCards.parentElement.appendChild(box);
     }
 
-    const suggestionBannerHtml = suggestions.length > 0 ? `
-      <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
-        <div class="text-xs font-extrabold text-amber-950">
-          💡 ${lang === "en"
-            ? "Missing in the 5 major supermarkets? Click a shop to open its full comparison card:"
-            : "Nicht in den 5 Hauptmärkten? Tippe auf ein Geschäft für Zeit, ÖPNV & Route:"}
-        </div>
-        ${suggestions.map(s => `
-          <div class="text-[11px] bg-white px-3 py-2 rounded-xl border border-amber-200 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <strong>${s.item}</strong> →
-              ${s.shops.map(x => `
-                <button type="button" onclick="openAndIncludeCustomShop('${x.name.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1 font-extrabold text-emerald-900 underline hover:text-emerald-700 mr-2">
-                  ${x.name} (${x.dist}) ↗
-                </button>
-              `).join("")}
+    if (!showingSurroundingPage) {
+      // VIEW 1: Main Markets (Lidl, REWE, EDEKA) + Single Clean Clickable Entry Card (NO details shown before entering!)
+      altCards.style.display = "";
+      box.className = "mt-4";
+      box.innerHTML = `
+        <button type="button" onclick="openSurroundingShopsPage()" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#163020] bg-white hover:bg-slate-50 shadow-sm flex items-center justify-between gap-3 transition">
+          <div>
+            <div class="font-extrabold text-sm text-[#163020]">
+              🌍 ${lang === "en"
+                ? `Surrounding Shops & Specialty Stores (${shops.length} within ${selectedRadiusKm} km)`
+                : `Umliegende Geschäfte & Fachmärkte (${shops.length} im Umkreis von ${selectedRadiusKm} km)`}
             </div>
-            <button type="button" onclick="openAndIncludeCustomShop('${s.shops[0].name.replace(/'/g, "\\'")}')" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#b8f34d] hover:bg-[#a8e838] text-[#163020]">
-              ${includedCustomShops.includes(s.shops[0].name) ? (lang === "en" ? "✓ Open card" : "✓ Karte anzeigen") : `+ ${s.shops[0].name}`}
-            </button>
+            <div class="text-xs text-slate-500 mt-0.5">
+              ${lang === "en"
+                ? "Tap to view Asian, Turkish/Halal, Indian, Organic & local shops with travel time, BVG & item availability"
+                : "Antippen für Asiamärkte, Halal-Fleischereien, indische & Bio-Märkte inkl. Zeit, ÖPNV & Verfügbarkeit"}
+            </div>
           </div>
-        `).join("")}
-      </div>
-    ` : "";
+          <div class="px-3 py-1.5 rounded-full bg-[#b8f34d] text-[#163020] font-extrabold text-xs whitespace-nowrap">
+            ${lang === "en" ? "Open →" : "Anzeigen →"}
+          </div>
+        </button>
+      `;
+    } else {
+      // VIEW 2: Dedicated Sub-Page with ONLY Surrounding & Specialty Stores in full Lidl/REWE/EDEKA card format!
+      altCards.style.display = "none";
+      box.className = "mt-2 space-y-4";
 
-    const cardsHtml = shops.slice(0, 20).map(shop => {
-      const matchedItems = checkedItems.filter(it => matchItemToShop(it.name, shop));
-      const isIncluded = includedCustomShops.includes(shop.name);
-      const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.name + " Berlin")}`;
-      const safeName = shop.name.replace(/'/g, "\\'");
+      // Sort shops so the ones matching the user's specialty items appear at the top
+      const sortedShops = [...shops].sort((a, b) => {
+        const aMatches = checkedItems.filter(it => matchItemToShop(it.name, a)).length;
+        const bMatches = checkedItems.filter(it => matchItemToShop(it.name, b)).length;
+        if (bMatches !== aMatches) return bMatches - aMatches;
+        return (a.distNum || 99) - (b.distNum || 99);
+      });
 
-      const statusPill = matchedItems.length > 0
-        ? `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">🟢 ${lang === "en" ? "Available / likely:" : "Passend für:"} ${matchedItems.map(m => m.name).join(", ")}</span>`
-        : `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${shop.type}</span>`;
+      const fullCardsHtml = sortedShops.map((shop, idx) => buildLidlStyleCardHtml(shop, checkedItems, idx === 0)).join("");
 
-      const includeBtnClass = isIncluded
-        ? "bg-[#163020] text-white border-[#163020]"
-        : "bg-white text-[#163020] border-slate-300 hover:bg-slate-100";
-
-      return `
-        <div onclick="openAndIncludeCustomShop('${safeName}')" class="cursor-pointer p-3 rounded-xl border ${isIncluded ? "border-[#163020] bg-emerald-50/30" : "border-slate-100 bg-slate-50/70 hover:bg-slate-100/80"} flex flex-col gap-2 transition">
+      box.innerHTML = `
+        <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2.5 shadow-sm">
           <div class="flex items-center justify-between gap-2">
-            <div class="font-extrabold text-xs text-slate-900 underline decoration-slate-300">${shop.name}</div>
-            <div class="text-[11px] font-bold text-slate-500 whitespace-nowrap">📍 ${shop.dist} · ${lang === "en" ? (shop.transitEn || shop.transitDe) : shop.transitDe}</div>
+            <button type="button" onclick="closeSurroundingShopsPage()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
+              ← ${lang === "en" ? "Back to main supermarkets" : "Zurück zu Hauptmärkten"}
+            </button>
+            <span class="text-xs font-bold text-slate-500">${sortedShops.length} ${lang === "en" ? "stores" : "Märkte"}</span>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-2" onclick="event.stopPropagation()">
-            ${statusPill}
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="openAndIncludeCustomShop('${safeName}')" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full border ${includeBtnClass}">
-                ${isIncluded ? (lang === "en" ? "✓ Shown above" : "✓ Oben angezeigt") : (lang === "en" ? "+ Compare store" : "+ Vergleichen")}
-              </button>
-              <a href="${mapsHref}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-extrabold text-[#163020] underline">
-                Maps →
-              </a>
-            </div>
+          <div class="font-extrabold text-base text-[#163020]">
+            🌍 ${lang === "en"
+              ? `Surrounding Shops & Specialty Stores (${selectedRadiusKm} km)`
+              : `Umliegende Geschäfte & Fachmärkte (${selectedRadiusKm} km)`}
           </div>
+          ${renderRadiusPillsHtml()}
+        </div>
+
+        <div class="space-y-3">
+          ${fullCardsHtml}
         </div>
       `;
-    }).join("");
-
-    box.innerHTML = `
-      <div>
-        <div class="font-extrabold text-sm text-[#163020]">
-          ${lang === "en"
-            ? `🌍 Surrounding Shops & Specialty Stores (${shops.length} within ${selectedRadiusKm} km)`
-            : `🌍 Umliegende Geschäfte & Fachmärkte (${shops.length} im Umkreis von ${selectedRadiusKm} km)`}
-        </div>
-        ${renderRadiusPillsHtml()}
-      </div>
-      ${suggestionBannerHtml}
-      <div class="space-y-2 max-h-[420px] overflow-y-auto pr-1">${cardsHtml}</div>
-    `;
+    }
   }
 
   const prevRender = window.renderAll;
@@ -1765,6 +1713,7 @@ setLang(lang);
 </script>
 </body>
 </html>
+
 
 
 
