@@ -122,10 +122,23 @@ async def chat(req: ChatRequest, request: Request):
 
     t0 = time.perf_counter()
     try:
-        reply, engine = await ai_manager.generate_reply(
-            msg, history=history, lang=lang, mode=mode, context=ctx or None
-        )
-        ok = engine not in ("error", "unconfigured")
+        # Instant local answers for common app/recipe asks (avoids Render timeout UX)
+        from services.fast_ai import try_fast_reply
+
+        fast = try_fast_reply(msg, mode=mode, lang=lang, context=ctx or None)
+        if fast:
+            reply, engine = fast
+            ok = True
+        else:
+            reply, engine = await ai_manager.generate_reply(
+                msg,
+                history=history,
+                lang=lang,
+                mode=mode,
+                context=ctx or None,
+                speed_first=True,
+            )
+            ok = engine not in ("error", "unconfigured")
     except Exception as exc:
         logger.exception("Unexpected chat failure: %s", exc)
         reply, engine, ok = fallback_ai_reply(msg, lang), "error", False

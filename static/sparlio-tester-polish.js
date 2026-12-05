@@ -5,7 +5,7 @@
 (function (global) {
   "use strict";
 
-  var CHAT_TIMEOUT_MS = 45000;
+  var CHAT_TIMEOUT_MS = 55000;
 
   function isEn() {
     try {

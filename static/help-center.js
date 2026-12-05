@@ -261,7 +261,12 @@
 
     btn.disabled = true;
 
-    const pending = appendBubble("bot", "…");
+    const pending = appendBubble(
+      "bot",
+      String(helpLang() || "").toLowerCase().indexOf("en") === 0
+        ? "One moment — quick answer coming…"
+        : "Einen Moment — kurze Antwort kommt…"
+    );
     if (pending) pending.classList.add("hc-bubble-pending");
 
     try {

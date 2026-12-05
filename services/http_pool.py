@@ -17,8 +17,9 @@ _client: Optional[httpx.AsyncClient] = None
 def get_http_client() -> httpx.AsyncClient:
     global _client
     if _client is None or _client.is_closed:
+        # Default pool timeout kept moderate; AI calls override with a shorter per-request timeout.
         _client = httpx.AsyncClient(
-            timeout=httpx.Timeout(45.0, connect=10.0),
+            timeout=httpx.Timeout(28.0, connect=8.0),
             limits=httpx.Limits(
                 max_connections=100,
                 max_keepalive_connections=20,

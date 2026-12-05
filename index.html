@@ -2575,7 +2575,9 @@ function renderRecipeAiThread() {
       bubble.appendChild(chips);
     }
     if (msg.role === "assistant" && msg.pending) {
-      text.textContent = lang === "en" ? "Typing…" : "Schreibt…";
+      text.textContent = lang === "en"
+        ? "One moment — cooking up a quick answer…"
+        : "Einen Moment — kurze Antwort kommt…";
       text.className = "leading-relaxed text-slate-500 italic";
     } else if (msg.role === "assistant" && msg.error) {
       text.textContent = msg.content || (lang === "en"
@@ -2770,7 +2772,7 @@ async function sendRecipeAiMessage({ message, displayUser, scannedItems, skipPus
   try {
     const polish = window.SparlioTesterPolish;
     const apiFetch = (polish && typeof polish.fetchWithTimeout === "function")
-      ? (path, opts) => polish.fetchWithTimeout(path, opts, polish.chatTimeoutMs || 45000)
+      ? (path, opts) => polish.fetchWithTimeout(path, opts, polish.chatTimeoutMs || 55000)
       : ((window.SparlioApi && window.SparlioApi.fetch)
         ? window.SparlioApi.fetch.bind(window.SparlioApi)
         : fetch);
@@ -3459,7 +3461,7 @@ setPayment(paymentMethod || "card");
   <script src="/static/sparlio-api.js?v=api2"></script>
   <script src="/static/sparlio-spa-nav.js?v=spa2" defer></script>
   <script src="/static/sparlio-ai-multimodal.js?v=sai9" defer></script>
-  <script src="/static/sparlio-tester-polish.js?v=tp2" defer></script>
+  <script src="/static/sparlio-tester-polish.js?v=tp3" defer></script>
   <script src="/static/sparlio-client-errors.js?v=ce1" defer></script>
   <script src="/static/sparlio-degrade.js?v=dg1" defer></script>
   <script src="/static/smart-basket-advisor.js?v=sba3" defer></script>

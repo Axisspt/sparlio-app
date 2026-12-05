@@ -29,6 +29,24 @@ logger = logging.getLogger("sparlio.ai_manager")
 
 COOLDOWN_SEC = 45.0
 _CONFIG_PATH = Path(__file__).resolve().parent / "ai_config.json"
+# Per-attempt HTTP timeout — fail over fast instead of hanging until the browser aborts
+_AI_HTTP_TIMEOUT = httpx.Timeout(12.0, connect=5.0)
+_SPEED_SLOT_ORDER = (
+    "groq",
+    "groq_2",
+    "gemini_4",
+    "cloudflare",
+    "gemini_1",
+    "gemini_2",
+    "gemini_3",
+    "openrouter_free",
+    "openrouter_2",
+    "cerebras",
+    "github_models",
+    "deepseek",
+    "mistral",
+    "xai",
+)
 
 
 @dataclass(frozen=True)
@@ -255,7 +273,7 @@ class AIManager:
             reason,
         )
 
-    def _usable_slots(self) -> List[ProviderSlot]:
+    def _usable_slots(self, *, speed_first: bool = False) -> List[ProviderSlot]:
         now = time.time()
         out: List[ProviderSlot] = []
         for s in self.slots:
@@ -265,6 +283,10 @@ class AIManager:
                 continue
             out.append(s)
         if not out:
+            return out
+        if speed_first:
+            rank = {sid: i for i, sid in enumerate(_SPEED_SLOT_ORDER)}
+            out.sort(key=lambda s: rank.get(s.slot_id, 100))
             return out
         if self.load_balance == "least_used":
             out.sort(key=lambda s: self._success_counts.get(s.slot_id, 0))
@@ -316,10 +338,11 @@ class AIManager:
                         "systemInstruction": {"parts": [{"text": system}]},
                         "contents": contents,
                         "generationConfig": {
-                            "temperature": 0.55,
-                            "maxOutputTokens": 1200,
+                            "temperature": 0.45,
+                            "maxOutputTokens": 700,
                         },
                     },
+                    timeout=_AI_HTTP_TIMEOUT,
                 )
                 last_status = res.status_code
                 body = res.text or ""
@@ -396,8 +419,10 @@ class AIManager:
                     json={
                         "model": model,
                         "messages": msgs,
-                        "temperature": 0.55,
+                        "temperature": 0.45,
+                        "max_tokens": 700,
                     },
+                    timeout=_AI_HTTP_TIMEOUT,
                 )
                 last_status = res.status_code
                 body = res.text or ""
@@ -460,7 +485,12 @@ class AIManager:
                 f"/ai/run/{model}"
             )
             try:
-                res = await client.post(url, headers=headers, json={"messages": msgs})
+                res = await client.post(
+                    url,
+                    headers=headers,
+                    json={"messages": msgs},
+                    timeout=_AI_HTTP_TIMEOUT,
+                )
                 last_status = res.status_code
                 body = res.text or ""
                 if res.status_code == 200:
@@ -498,6 +528,7 @@ class AIManager:
         lang: str = "de",
         mode: str = "help",
         context: Optional[Dict[str, Any]] = None,
+        speed_first: bool = False,
     ) -> Tuple[str, str]:
         lang_code = (lang or "de").strip().lower()[:2] or "de"
         user_msg = (message or "").strip()
@@ -514,10 +545,16 @@ class AIManager:
             return unconfigured_ai_reply(lang_code), "unconfigured"
 
         system = build_system_instruction(lang_code, mode=mode, context=context)
+        # Cap history for faster prompts on Render free tier
         turns = normalize_history(history)
-        slots = self._usable_slots()
+        if speed_first and len(turns) > 6:
+            turns = turns[-6:]
+        slots = self._usable_slots(speed_first=speed_first or (mode or "").lower() == "recipe")
+        # Hard cap attempts so we never cascade until the client times out
+        max_attempts = 3 if speed_first or (mode or "").lower() == "recipe" else 5
+        slots = slots[:max_attempts]
         if not slots:
-            slots = [s for s in self.slots if self.slot_configured(s)]
+            slots = [s for s in self.slots if self.slot_configured(s)][:max_attempts]
             logger.warning("All AI slots cooling down; forcing sequential retry of configured slots")
 
         last_err = ""
@@ -599,9 +636,15 @@ async def generate_reply(
     lang: str = "de",
     mode: str = "help",
     context: Optional[Dict[str, Any]] = None,
+    speed_first: bool = False,
 ) -> Tuple[str, str]:
     return await ai_manager.generate_reply(
-        message, history=history, lang=lang, mode=mode, context=context
+        message,
+        history=history,
+        lang=lang,
+        mode=mode,
+        context=context,
+        speed_first=speed_first,
     )
 
 
