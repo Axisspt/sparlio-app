@@ -20,9 +20,9 @@ Verified via **server env only** (never hardcode personal emails in git):
 1. `CREATOR_TOKEN` + header `X-Sparlio-Creator-Token`, **or**
 2. Logged-in email listed in `CREATOR_EMAILS` (Render / `.env`, gitignored)
 
-When that account is logged in on any device:
-- Konto shows **Creator Cockpit** (public UI unchanged for everyone else)
-- Dedicated creator AI: Ops + Product, inquiry monitor, email replies to users
+Creator work is **isolated** from the normal shopper UI:
+- Open **`/creator`** (or `/creator.html`) — separate page, not inside Konto
+- Normal `/` Liste / Märkte / Bestellen / Konto stay unchanged for everyone else
 - APIs: `/api/creator/briefing`, `/inbox`, `/inquiries`, `/inquiries/{id}/reply`, `/command`
 
 Set on Render: `CREATOR_EMAILS=…` (same privacy as API keys).

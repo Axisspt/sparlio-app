@@ -1,12 +1,11 @@
 /**
- * Creator cockpit — only when session.is_creator === true (from /api/auth after CREATOR_EMAILS match).
- * Public UI unchanged for everyone else.
+ * Creator Desk UI — mounts ONLY into #sp-creator-root on /creator.
+ * Does not inject into normal Konto / public app UI.
  */
 (function () {
   "use strict";
 
   var SESSION_KEY = "sparlio_active_user_v1";
-  var root = null;
 
   function sessionUser() {
     try {
@@ -37,19 +36,12 @@
       .replace(/>/g, "&gt;");
   }
 
-  function ensureMount() {
-    var host = document.getElementById("auth-logged-in");
-    if (!host) return null;
-    var el = document.getElementById("sp-creator-cockpit");
-    if (el) return el;
-    el = document.createElement("div");
-    el.id = "sp-creator-cockpit";
-    el.className = "sp-creator-cockpit";
-    el.hidden = true;
-    el.innerHTML =
+  function buildHtml() {
+    return (
+      '<div class="sp-creator-cockpit" id="sp-creator-cockpit">' +
       '<div class="sp-cc-head">' +
       '<div><h2 class="sp-cc-title">Creator Desk</h2>' +
-      '<p class="sp-cc-sub">Dedicated AI · monitor inquiries · reply by email · Ops + Product report to you. Hidden from other accounts.</p></div>' +
+      '<p class="sp-cc-sub">Dedicated AI · inquiries · email reply · Ops + Product. Isolated from normal shopper UI.</p></div>' +
       '<span class="sp-cc-badge">Boss</span></div>' +
       '<div class="sp-cc-actions">' +
       '<button type="button" data-cc="refresh">Refresh briefing</button>' +
@@ -76,16 +68,9 @@
       '<div class="sp-cc-err" id="sp-cc-err" hidden></div>' +
       "</div>" +
       '<div id="sp-cc-inquiry-panel" class="sp-cc-inbox" hidden></div>' +
-      '<div class="sp-cc-inbox" id="sp-cc-inbox" hidden></div>';
-    host.appendChild(el);
-    el.addEventListener("click", onClick);
-    var input = el.querySelector("#sp-cc-input");
-    if (input) {
-      input.addEventListener("keydown", function (ev) {
-        if (ev.key === "Enter") sendCommand();
-      });
-    }
-    return el;
+      '<div class="sp-cc-inbox" id="sp-cc-inbox" hidden></div>' +
+      "</div>"
+    );
   }
 
   function setErr(msg) {
@@ -140,7 +125,7 @@
       fillCard("sp-cc-ops", data.ops);
       fillCard("sp-cc-product", data.product);
     } catch (e) {
-      if (joint) joint.textContent = "Briefing unavailable — use API login (session token).";
+      if (joint) joint.textContent = "Briefing unavailable.";
       setErr(e.message || String(e));
     }
   }
@@ -169,9 +154,7 @@
               '">Reply by email</button>'
             : '<span class="sp-cc-inbox-meta">No contact email — can’t email-reply</span>';
           return (
-            '<div class="sp-cc-inbox-item" data-inq="' +
-            escapeHtml(row.id) +
-            '">' +
+            '<div class="sp-cc-inbox-item">' +
             '<div class="sp-cc-inbox-meta">' +
             escapeHtml(row.kind || "") +
             " · " +
@@ -247,9 +230,7 @@
             "</div>"
         );
       });
-      box.innerHTML = html.length
-        ? html.join("")
-        : '<div class="sp-cc-inbox-item">No logs.</div>';
+      box.innerHTML = html.length ? html.join("") : '<div class="sp-cc-inbox-item">No logs.</div>';
     } catch (e) {
       box.innerHTML = "";
       setErr(e.message || String(e));
@@ -304,33 +285,29 @@
     }
   }
 
-  function sync() {
-    root = ensureMount();
-    if (!root) return;
+  function mount(rootId) {
+    var host = document.getElementById(rootId || "sp-creator-root");
+    if (!host) return false;
     var u = sessionUser();
-    var show = isCreatorUser(u);
-    root.hidden = !show;
-    if (show) {
-      refreshBriefing();
-      loadInquiries();
+    if (!isCreatorUser(u)) {
+      host.innerHTML = "";
+      return false;
     }
+    host.innerHTML = buildHtml();
+    var el = document.getElementById("sp-creator-cockpit");
+    if (el) {
+      el.addEventListener("click", onClick);
+      var input = el.querySelector("#sp-cc-input");
+      if (input) {
+        input.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter") sendCommand();
+        });
+      }
+    }
+    refreshBriefing();
+    loadInquiries();
+    return true;
   }
 
-  window.sparlioCreatorCockpitSync = sync;
-
-  document.addEventListener("DOMContentLoaded", sync);
-  window.addEventListener("sparlio-auth-changed", sync);
-  setTimeout(function () {
-    if (window.renderAccountView && !window.renderAccountView.__spCreatorWrapped) {
-      var r = window.renderAccountView;
-      window.renderAccountView = function () {
-        r.apply(this, arguments);
-        sync();
-      };
-      window.renderAccountView.__spCreatorWrapped = true;
-      sync();
-    } else {
-      sync();
-    }
-  }, 0);
+  window.sparlioCreatorDeskMount = mount;
 })();

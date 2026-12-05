@@ -160,6 +160,16 @@ async def home():
 async def serve_help():
     return FileResponse(str(Path(__file__).resolve().parent / "help.html"), media_type="text/html")
 
+
+@app.get("/creator")
+@app.get("/creator.html")
+async def serve_creator_desk():
+    """Isolated creator desk — normal app UI is unchanged at /."""
+    return FileResponse(
+        str(Path(__file__).resolve().parent / "creator.html"),
+        media_type="text/html",
+    )
+
 @app.get("/admin")
 @app.get("/admin.html")
 async def serve_admin():
