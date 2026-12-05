@@ -55,13 +55,13 @@
       '<div class="sp-cd-mail-list" id="sp-cd-mail-list"></div>' +
       '<div class="sp-cd-mail-detail" id="sp-cd-mail-detail" hidden></div>' +
       "</section>" +
-      '<section class="sp-cd-panel" aria-label="JARVIS">' +
-      '<div class="sp-cd-panel-h"><h2>J.A.R.V.I.S. — on duty</h2>' +
+      '<section class="sp-cd-panel" aria-label="Assistant">' +
+      '<div class="sp-cd-panel-h"><h2>Assistant — on duty</h2>' +
       '<button type="button" data-cd="help">Capabilities</button></div>' +
       '<div class="sp-cd-chat-log" id="sp-cd-chat-log"></div>' +
       '<div class="sp-cd-chat-compose">' +
-      '<p class="sp-cd-hint">JARVIS: inbox · send · systems · draft · prioritize = programmed. Free chat = AI keys if set.</p>' +
-      '<textarea id="sp-cd-input" placeholder="jarvis · show inbox · prioritize · draft T-… · send T-…: answer"></textarea>' +
+      '<p class="sp-cd-hint">inbox · send · systems · draft · prioritize = local. Free chat = AI keys if set.</p>' +
+      '<textarea id="sp-cd-input" placeholder="systems · show inbox · prioritize · draft T-… · send T-…: answer"></textarea>' +
       '<div class="sp-cd-chat-row">' +
       '<button type="button" data-cd="send">Command</button>' +
       '<button type="button" class="ghost" data-cd="systems">Systems</button>' +

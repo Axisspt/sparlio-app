@@ -36,8 +36,9 @@ from routes.realtime import router as realtime_router
 from routes.admin import router as admin_router
 from routes.public_feedback import router as public_feedback_router
 from routes.ops import router as ops_router
-from routes.creator import router as creator_router
 from routes.legacy_bridge import mount_legacy_if_enabled
+from services.creator_gate import api_enabled as _creator_api_on
+from services.creator_gate import desk_path as _creator_desk_path
 
 configure_logging()
 app = FastAPI(title=settings.app_name)
@@ -123,7 +124,13 @@ app.include_router(realtime_router)  # additive live public data fabric
 app.include_router(admin_router)  # Admin & Feedback Portal API
 app.include_router(public_feedback_router)  # public tester feedback → admin_store
 app.include_router(ops_router)  # cron/admin ops (backup)
-app.include_router(creator_router)  # creator boss cockpit (CREATOR_EMAILS env)
+
+# Internal ops desk — mounted ONLY when CREATOR_* secrets exist in env (Render).
+# Clones without those env vars never get the routes (404).
+if _creator_api_on():
+    from routes.creator import router as creator_router
+
+    app.include_router(creator_router)
 
 # Optional isolated legacy automation/routines (SPARLIO_LEGACY_ROUTINES=1)
 mount_legacy_if_enabled(app)
@@ -161,19 +168,54 @@ async def serve_help():
     return FileResponse(str(Path(__file__).resolve().parent / "help.html"), media_type="text/html")
 
 
-@app.get("/creator")
-@app.get("/creator.html")
-async def serve_creator_desk():
-    """Isolated creator desk — normal app UI is unchanged at /."""
-    return FileResponse(
-        str(Path(__file__).resolve().parent / "creator.html"),
-        media_type="text/html",
-    )
-
 @app.get("/admin")
 @app.get("/admin.html")
 async def serve_admin():
     return FileResponse(str(Path(__file__).resolve().parent / "admin.html"), media_type="text/html")
+
+
+def _mount_internal_desk() -> None:
+    """Private desk UI + assets under secret path; absent when env secrets missing."""
+    path = _creator_desk_path()
+    if not path:
+        return
+    desk_dir = Path(__file__).resolve().parent / "_internal" / "desk"
+    index = desk_dir / "index.html"
+    if not index.is_file():
+        return
+
+    from fastapi import HTTPException
+
+    @app.get(path, include_in_schema=False)
+    @app.get(path + "/", include_in_schema=False)
+    async def _serve_internal_desk():
+        return FileResponse(str(index), media_type="text/html")
+
+    @app.get(path + "/a/{asset}", include_in_schema=False)
+    async def _serve_internal_desk_asset(asset: str):
+        allowed = {"desk.js": "desk.js", "desk.css": "desk.css"}
+        name = allowed.get(asset)
+        if not name:
+            raise HTTPException(status_code=404)
+        fp = desk_dir / name
+        if not fp.is_file():
+            raise HTTPException(status_code=404)
+        media = "application/javascript" if name.endswith(".js") else "text/css"
+        return FileResponse(str(fp), media_type=media)
+
+    # Obvious legacy paths stay 404 on purpose
+    @app.get("/creator", include_in_schema=False)
+    @app.get("/creator.html", include_in_schema=False)
+    async def _creator_gone():
+        raise HTTPException(status_code=404)
+
+    try:
+        print(f"Sparlio internal desk: enabled at {path}")
+    except Exception:
+        pass
+
+
+_mount_internal_desk()
 
 @app.get("/manifest.json")
 async def serve_manifest():

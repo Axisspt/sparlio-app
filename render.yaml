@@ -50,10 +50,12 @@ services:
         sync: false
       - key: ADMIN_TOKEN
         sync: false
-      # Creator Desk (secret — set value in Render Dashboard; never commit the address)
+      # Internal ops (optional secrets — leave empty to disable; never commit values)
       - key: CREATOR_EMAILS
         sync: false
       - key: CREATOR_TOKEN
+        sync: false
+      - key: CREATOR_DESK_PATH
         sync: false
       - key: CHAT_HISTORY_LIMIT
         value: "12"

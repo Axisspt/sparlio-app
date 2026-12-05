@@ -20,7 +20,7 @@ from services.persona import (
 
 logger = logging.getLogger("sparlio.creator")
 
-router = APIRouter(prefix="/api/creator", tags=["creator"])
+router = APIRouter(prefix="/api/creator", tags=["creator"], include_in_schema=False)
 
 
 def require_creator(
