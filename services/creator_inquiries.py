@@ -273,22 +273,20 @@ async def reply_to_inquiry(
         except Exception:
             row = None
         if row and row.get("email"):
+            from services.creator_mail import default_subject, formal_letter
+
             to_email = str(row["email"]).strip().lower()
             name = (row.get("name") or to_email.split("@")[0]).strip()
             cat = row.get("category") or "Support"
-            subj = (subject or "").strip() or f"sparlio. — Antwort auf dein Anliegen ({inquiry_id})"
+            plain, html_letter = formal_letter(body=text, name=name, lang="de")
+            subj = (subject or "").strip() or default_subject(ticket_id=inquiry_id, category=cat)
             html = (
-                f"<div style='font-family:system-ui,sans-serif;color:#163020'>"
-                f"<h2>Hallo {name},</h2>"
-                f"<p>hier die Antwort zu deinem Anliegen "
-                f"<strong>{cat}</strong> (Ticket <strong>{inquiry_id}</strong>):</p>"
-                f"<div style='white-space:pre-wrap;background:#f4f7f2;padding:12px;border-radius:12px'>"
-                f"{text}</div>"
-                f"<p style='font-size:12px;color:#64748b;margin-top:16px'>Deine ursprüngliche Nachricht:<br/>"
-                f"{(row.get('message') or '')[:1500]}</p>"
-                f"<p style='font-size:12px;color:#94a3b8'>— sparlio.</p></div>"
+                f"{html_letter}"
+                f"<p style='font-family:system-ui,sans-serif;font-size:12px;color:#64748b;margin-top:20px'>"
+                f"Bezug: {cat} · Ticket {inquiry_id}<br/>"
+                f"Deine Nachricht: {(row.get('message') or '')[:800]}</p>"
             )
-            channel = await send_email(to_email, subj, html, f"Hallo {name},\n\n{text}\n\n— sparlio. ({inquiry_id})")
+            channel = await send_email(to_email, subj, html, plain)
             try:
                 _db_exec(
                     """
@@ -324,21 +322,17 @@ async def reply_to_inquiry(
                 meta = match.get("meta") or {}
                 to_email = str(meta.get("email") or meta.get("contact") or "").strip().lower()
                 if to_email and re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", to_email):
+                    from services.creator_mail import default_subject, formal_letter
+
                     name = str(meta.get("name") or to_email.split("@")[0])
-                    subj = (subject or "").strip() or "sparlio. — Antwort auf dein Feedback"
+                    plain, html_letter = formal_letter(body=text, name=name, lang="de")
+                    subj = (subject or "").strip() or default_subject(lang="de")
                     html = (
-                        f"<div style='font-family:system-ui,sans-serif;color:#163020'>"
-                        f"<h2>Hallo {name},</h2>"
-                        f"<p>danke für dein Feedback. Hier unsere Antwort:</p>"
-                        f"<div style='white-space:pre-wrap;background:#f4f7f2;padding:12px;border-radius:12px'>"
-                        f"{text}</div>"
-                        f"<p style='font-size:12px;color:#64748b;margin-top:16px'>Dein Feedback:<br/>"
-                        f"{(match.get('message') or '')[:1500]}</p>"
-                        f"<p style='font-size:12px;color:#94a3b8'>— sparlio.</p></div>"
+                        f"{html_letter}"
+                        f"<p style='font-family:system-ui,sans-serif;font-size:12px;color:#64748b;margin-top:20px'>"
+                        f"Dein Feedback: {(match.get('message') or '')[:800]}</p>"
                     )
-                    channel = await send_email(
-                        to_email, subj, html, f"Hallo {name},\n\n{text}\n\n— sparlio."
-                    )
+                    channel = await send_email(to_email, subj, html, plain)
                     try:
                         admin_store.add_log(
                             message=f"Creator replied to fab_{raw_id} → {to_email}",

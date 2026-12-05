@@ -5,58 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex,nofollow" />
   <title>sparlio. Creator Desk</title>
-  <link rel="stylesheet" href="/static/creator-cockpit.css?v=cc3" />
-  <style>
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-      background:
-        radial-gradient(100% 80% at 100% 0%, rgba(34, 97, 58, 0.12), transparent 50%),
-        linear-gradient(165deg, #f3f6f3 0%, #e8efe9 50%, #f7faf7 100%);
-      color: #122419;
-    }
-    .sp-cd-shell { max-width: 920px; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
-    .sp-cd-top {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 0.75rem; margin-bottom: 1rem;
-    }
-    .sp-cd-top h1 { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
-    .sp-cd-top a {
-      color: #163020; font-weight: 700; font-size: 0.85rem; text-decoration: none;
-      padding: 0.45rem 0.75rem; border-radius: 0.7rem; background: rgba(255,255,255,0.75);
-      border: 1px solid #c9d7cc;
-    }
-    .sp-cd-gate {
-      border-radius: 1.25rem; padding: 1.25rem; background: #fff;
-      border: 1px solid #c9d7cc; max-width: 420px;
-    }
-    .sp-cd-gate label { display: block; font-size: 0.75rem; font-weight: 800; margin: 0.6rem 0 0.25rem; }
-    .sp-cd-gate input {
-      width: 100%; box-sizing: border-box; border: 1px solid #c9d7cc;
-      border-radius: 0.75rem; padding: 0.6rem 0.75rem; font: inherit;
-    }
-    .sp-cd-gate button {
-      margin-top: 0.85rem; width: 100%; border: 0; border-radius: 0.75rem;
-      padding: 0.7rem 1rem; font-weight: 800; cursor: pointer;
-      background: #163020; color: #fff;
-    }
-    .sp-cd-muted { color: #4b6354; font-size: 0.8rem; line-height: 1.4; }
-    .sp-cd-err { color: #a33; font-weight: 700; font-size: 0.8rem; margin-top: 0.5rem; }
-    #sp-creator-root:empty { display: none; }
-  </style>
+  <link rel="stylesheet" href="/static/creator-desk.css?v=cd1" />
 </head>
-<body>
+<body class="sp-cd-body">
   <div class="sp-cd-shell">
     <div class="sp-cd-top">
       <h1>Creator Desk</h1>
-      <a href="/">← App (normal UI)</a>
+      <a href="/">← Normal app UI</a>
     </div>
 
     <div id="sp-cd-gate" class="sp-cd-gate">
       <p class="sp-cd-muted">
-        Separate creator surface — normal shoppers never see this. Log in with the account listed in
-        <code>CREATOR_EMAILS</code> (Render env).
+        Separate creator surface only. Shoppers never see this. Log in with the account in
+        Render <code>CREATOR_EMAILS</code>.
       </p>
       <label for="sp-cd-email">Email</label>
       <input id="sp-cd-email" type="email" autocomplete="username" />
@@ -69,7 +30,7 @@
     <div id="sp-creator-root"></div>
   </div>
 
-  <script src="/static/creator-cockpit.js?v=cc3"></script>
+  <script src="/static/creator-desk.js?v=cd1"></script>
   <script>
     (function () {
       var SESSION_KEY = "sparlio_active_user_v1";
@@ -87,16 +48,20 @@
         errEl.textContent = msg;
       }
 
+      function openDesk() {
+        if (gate) gate.hidden = true;
+        if (window.sparlioCreatorDeskMount) window.sparlioCreatorDeskMount("sp-creator-root");
+      }
+
       async function ensureCreator() {
         var u = session();
         if (u && u.token && u.is_creator === true) {
-          if (gate) gate.hidden = true;
-          if (window.sparlioCreatorDeskMount) window.sparlioCreatorDeskMount("sp-creator-root");
+          openDesk();
           return;
         }
         if (gate) gate.hidden = false;
         if (u && u.token && u.is_creator !== true) {
-          showErr("This account is not a creator. Normal app UI is unchanged — use / for shopping.");
+          showErr("This account is not creator. Use the normal app at /");
         }
       }
 
@@ -112,19 +77,14 @@
             body: JSON.stringify({ email: email, password: password }),
           });
           var d = await r.json().catch(function () { return {}; });
-          if (!r.ok) {
-            showErr(d.detail || "Login failed");
-            return;
-          }
+          if (!r.ok) { showErr(d.detail || "Login failed"); return; }
           var user = d.user || {};
+          localStorage.setItem(SESSION_KEY, JSON.stringify(user));
           if (user.is_creator !== true) {
-            localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-            showErr("Logged in, but this is not the creator account. Creator Desk stays closed.");
+            showErr("Logged in, but not a creator account. Desk stays closed.");
             return;
           }
-          localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-          try { window.dispatchEvent(new Event("sparlio-auth-changed")); } catch (_) {}
-          ensureCreator();
+          openDesk();
         } catch (_) {
           showErr("Server unreachable.");
         }

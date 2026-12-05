@@ -266,8 +266,13 @@ async def creator_command(
     body: CommandIn,
     user: Dict[str, Any] = Depends(require_creator),
 ):
-    """Boss issues a command; dual assistants (or one lane) reply in creator mode."""
+    """
+    Dedicated creator agent.
+    1) Programmed intents (inbox / send email / report) — no AI API needed
+    2) Optional AI for free-form chat when keys exist
+    """
     import ai_manager
+    from services.creator_agent import handle_local
     from services.persona import enrich_context_for_persona, match_persona_fast
     from services.persona_memory import persona_memory
 
@@ -276,6 +281,25 @@ async def creator_command(
         raise HTTPException(status_code=400, detail="Empty command.")
     lang = (body.lang or "de").strip().lower()[:2]
     lane = resolve_assistant_lane(msg, body.assistant)
+
+    # --- Programmed desk first (Gmail send / inbox / report) ---
+    try:
+        local = await handle_local(msg, lang=lang)
+    except Exception as exc:
+        logger.exception("creator local agent failed: %s", exc)
+        local = None
+    if local and local.get("reply"):
+        return {
+            "ok": True,
+            "reply": local["reply"],
+            "engine": local.get("engine") or "creator_local",
+            "action": local.get("action"),
+            "mail": local.get("mail"),
+            "assistant": "support",
+            "creator_mode": True,
+            "persona": "creator_desk",
+            "ai_required": False,
+        }
 
     fast = match_persona_fast(msg, creator_mode=True, lang=lang, mode="help")
     if fast:
@@ -327,10 +351,18 @@ async def creator_command(
         )
     except Exception as exc:
         logger.exception("creator command failed: %s", exc)
-        reply, engine = (
-            "Boss — Ops/Product hit a provider snag. Retry in a moment; check AI keys if it persists.",
-            "error",
+        reply, engine = ("", "error")
+
+    if engine in ("error", "unconfigured") or not (reply or "").strip():
+        from services.creator_agent import HELP_TEXT, format_inbox_report
+
+        reply = (
+            "No AI API needed for desk work — use programmed commands:\n\n"
+            + format_inbox_report(12)
+            + "\n\n"
+            + HELP_TEXT
         )
+        engine = "creator_local_fallback"
 
     # Light memory: store short boss preferences when they say remember/merke
     low = msg.lower()
@@ -340,7 +372,7 @@ async def creator_command(
                 msg[:500],
                 audience="creator",
                 weight=1.2,
-                meta={"tag": "boss_command", "email": user.get("email")},
+                meta={"tag": "boss_command"},
             )
         except Exception:
             pass
@@ -352,6 +384,7 @@ async def creator_command(
         "assistant": lane,
         "creator_mode": True,
         "persona": "sparlio",
+        "ai_required": engine not in ("creator_local", "creator_local_fallback", "persona", "persona_creator"),
     }
 
 
