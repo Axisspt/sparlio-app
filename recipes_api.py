@@ -90,7 +90,7 @@ async def fetch_gemini(query: str, servings: int, lang: str) -> Optional[List[di
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         return None
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={api_key}"
     payload = {
         "contents": [{"parts": [{"text": build_prompt(query, servings, lang)}]}],
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.4}
@@ -218,113 +218,6 @@ class SubstituteRequest(BaseModel):
     store: Optional[StoreContext] = None
 
 
-SUBSTITUTE_FALLBACK = {
-    "paprika": {
-        "de": [
-            {"name": "Peperoni", "reason": "Ähnliche Süße und Farbe, gut für Pfannen- und Ofengerichte."},
-            {"name": "Tomaten", "reason": "Bringen Frische und Säure, wenn Paprika fehlt."},
-            {"name": "Zucchini", "reason": "Mildes Gemüse als Mengenersatz in Pfannengerichten."},
-        ],
-        "en": [
-            {"name": "Pepperoni / sweet peppers", "reason": "Closest sweetness and color for pan or oven dishes."},
-            {"name": "Tomatoes", "reason": "Add freshness and acidity when paprika is missing."},
-            {"name": "Zucchini", "reason": "Mild bulk substitute in sautés and stews."},
-        ],
-    },
-    "tomaten": {
-        "de": [
-            {"name": "Passierte Tomaten", "reason": "Schnell-Ersatz aus dem Schrank für Saucen."},
-            {"name": "Paprika", "reason": "Süße und Farbe, wenn frische Tomaten fehlen."},
-            {"name": "Zucchini", "reason": "Mildes Gemüse als Mengenersatz in Pfannen- und Ofengerichten."},
-        ],
-        "en": [
-            {"name": "Crushed tomatoes", "reason": "Pantry stand-in for sauces."},
-            {"name": "Sweet peppers", "reason": "Color and mild sweetness when fresh tomatoes are missing."},
-            {"name": "Zucchini", "reason": "Mild bulk substitute in sautés and bakes."},
-        ],
-    },
-    "tomato": {
-        "de": [
-            {"name": "Passierte Tomaten", "reason": "Schnell-Ersatz aus dem Schrank für Saucen."},
-            {"name": "Paprika", "reason": "Süße und Farbe, wenn frische Tomaten fehlen."},
-            {"name": "Zucchini", "reason": "Mildes Gemüse als Mengenersatz in Pfannen- und Ofengerichten."},
-        ],
-        "en": [
-            {"name": "Crushed tomatoes", "reason": "Pantry stand-in for sauces."},
-            {"name": "Sweet peppers", "reason": "Color and mild sweetness when fresh tomatoes are missing."},
-            {"name": "Zucchini", "reason": "Mild bulk substitute in sautés and bakes."},
-        ],
-    },
-    "tomatoes": {
-        "de": [
-            {"name": "Passierte Tomaten", "reason": "Schnell-Ersatz aus dem Schrank für Saucen."},
-            {"name": "Paprika", "reason": "Süße und Farbe, wenn frische Tomaten fehlen."},
-            {"name": "Zucchini", "reason": "Mildes Gemüse als Mengenersatz in Pfannen- und Ofengerichten."},
-        ],
-        "en": [
-            {"name": "Crushed tomatoes", "reason": "Pantry stand-in for sauces."},
-            {"name": "Sweet peppers", "reason": "Color and mild sweetness when fresh tomatoes are missing."},
-            {"name": "Zucchini", "reason": "Mild bulk substitute in sautés and bakes."},
-        ],
-    },
-    "knoblauch": {
-        "de": [
-            {"name": "Knoblauchpulver", "reason": "Direkter Geschmackersatz (etwas weniger verwenden)."},
-            {"name": "Schalotte", "reason": "Milde Zwiebelnote als Basisersatz."},
-            {"name": "Schnittlauch", "reason": "Frische Würze zum Schluss."},
-        ],
-        "en": [
-            {"name": "Garlic powder", "reason": "Direct flavor stand-in (use a little less)."},
-            {"name": "Shallot", "reason": "Mild onion base when fresh garlic is missing."},
-            {"name": "Chives", "reason": "Fresh finish with a light allium note."},
-        ],
-    },
-    "garlic": {
-        "de": [
-            {"name": "Knoblauchpulver", "reason": "Direkter Geschmackersatz (etwas weniger verwenden)."},
-            {"name": "Schalotte", "reason": "Milde Zwiebelnote als Basisersatz."},
-        ],
-        "en": [
-            {"name": "Garlic powder", "reason": "Direct flavor stand-in (use a little less)."},
-            {"name": "Shallot", "reason": "Mild onion base when fresh garlic is missing."},
-        ],
-    },
-    "parmesan": {
-        "de": [
-            {"name": "Grana Padano", "reason": "Sehr ähnlicher Hartkäse."},
-            {"name": "Pecorino", "reason": "Würziger, etwas salziger Ersatz."},
-            {"name": "Bergkäse", "reason": "Lokal verfügbarer Hartkäse-Ersatz."},
-        ],
-        "en": [
-            {"name": "Grana Padano", "reason": "Very similar hard cheese."},
-            {"name": "Pecorino", "reason": "Sharper, saltier stand-in."},
-            {"name": "Aged gouda", "reason": "Nutty hard-cheese alternative."},
-        ],
-    },
-    "sahne": {
-        "de": [
-            {"name": "Crème fraîche", "reason": "Cremig und säuerlich, gut für Saucen."},
-            {"name": "Joghurt (vollfett)", "reason": "Leichterer Ersatz (nicht stark kochen)."},
-            {"name": "Milch + Butter", "reason": "Schnell-Mix wenn Sahne fehlt."},
-        ],
-        "en": [
-            {"name": "Crème fraîche", "reason": "Creamy with a slight tang for sauces."},
-            {"name": "Full-fat yogurt", "reason": "Lighter stand-in (avoid hard boiling)."},
-            {"name": "Milk + butter", "reason": "Quick pantry substitute for cream."},
-        ],
-    },
-    "cream": {
-        "de": [
-            {"name": "Crème fraîche", "reason": "Cremig und säuerlich, gut für Saucen."},
-            {"name": "Joghurt (vollfett)", "reason": "Leichterer Ersatz (nicht stark kochen)."},
-        ],
-        "en": [
-            {"name": "Crème fraîche", "reason": "Creamy with a slight tang for sauces."},
-            {"name": "Full-fat yogurt", "reason": "Lighter stand-in (avoid hard boiling)."},
-        ],
-    },
-}
-
 
 def _annotate_store_stock(suggestions: List[dict], store: Optional[StoreContext], lang: str) -> List[dict]:
     if not store:
@@ -357,51 +250,18 @@ def _annotate_store_stock(suggestions: List[dict], store: Optional[StoreContext]
 
 
 def _fallback_substitutions(message: str, lang: str, store: Optional[StoreContext] = None) -> dict:
-    msg = (message or "").lower()
-    store_name = (store.store_name if store and store.store_name else "") or ("your store" if lang == "en" else "deinem Markt")
-    for key, localized in SUBSTITUTE_FALLBACK.items():
-        if key in msg:
-            suggestions = _annotate_store_stock(localized.get(lang, localized["de"]), store, lang)
-            names = ", ".join(s["name"] for s in suggestions[:2])
-            in_names = [s["name"] for s in suggestions if s.get("stock") == "in"][:2]
-            if lang == "en":
-                if in_names:
-                    reply = (
-                        f"Yes, absolutely! At {store_name} I’d try {', '.join(in_names)} instead of {key} — "
-                        f"same vibe, and they look available there."
-                    )
-                else:
-                    reply = (
-                        f"Yes, absolutely! You can make this without {key}. "
-                        f"Try {names} instead — and I’ll keep {store_name}’s stock in mind."
-                    )
-            else:
-                if in_names:
-                    reply = (
-                        f"Ja, klar! Bei {store_name} würde ich statt {key} am ehesten {', '.join(in_names)} nehmen — "
-                        f"ähnlich im Geschmack und dort eher verfügbar."
-                    )
-                else:
-                    reply = (
-                        f"Ja, klar! Das geht auch ohne {key}. "
-                        f"Nimm am besten {names} — und ich schaue auf die Verfügbarkeit bei {store_name}."
-                    )
-            tips = (store.nearby_tips if store else None) or []
-            if tips:
-                tip = tips[0]
-                reply += (" Nearby tip: " + tip) if lang == "en" else (" Tipp in der Nähe: " + tip)
-            return {"reply": reply, "suggestions": suggestions, "engine": "Catalog"}
-    base = [
-        {"name": "Zucchini", "reason": "Mild vegetable bulk for many savory dishes." if lang == "en" else "Mildes Gemüse als Mengenersatz in vielen Gerichten."},
-        {"name": "Sweet peppers" if lang == "en" else "Peperoni / Paprika-ähnlich", "reason": "Color and mild sweetness when paprika-style veg is missing." if lang == "en" else "Farbe und leichte Süße, wenn Paprika fehlt."},
-        {"name": "Tomatoes" if lang == "en" else "Tomaten", "reason": "Fresh acidity and body for sauces and pan dishes." if lang == "en" else "Frische und Säure für Saucen und Pfannengerichte."},
-    ]
-    suggestions = _annotate_store_stock(base, store, lang)
+    """No hardcoded paprika/zucchini catalogs — chats use /api/chat (Gemini)."""
     if lang == "en":
-        reply = f"Yes — you can swap it! For {store_name}, pick something from the same flavor family."
+        reply = (
+            "The cooking assistant is temporarily unavailable. "
+            "Please open Rezept AI on Start (✨ AI-Chat) — it talks to Gemini directly."
+        )
     else:
-        reply = f"Ja, das lässt sich ersetzen! Für {store_name} nimm etwas aus derselben Geschmacksrichtung."
-    return {"reply": reply, "suggestions": suggestions, "engine": "Catalog"}
+        reply = (
+            "Die Rezept-KI ist gerade nicht erreichbar. "
+            "Bitte nutze die Rezept AI auf Start (✨ AI-Chat) — sie spricht direkt mit Gemini."
+        )
+    return {"reply": reply, "suggestions": [], "engine": "fallback"}
 
 
 def _format_history(history: List[ChatTurn], limit: int = 8) -> str:
@@ -461,7 +321,7 @@ async def fetch_substitute_gemini(req: SubstituteRequest) -> Optional[dict]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         return None
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={api_key}"
     payload = {
         "contents": [{"parts": [{"text": build_substitute_prompt(req)}]}],
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.35},

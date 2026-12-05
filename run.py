@@ -38,5 +38,19 @@ if not env_file.exists():
     print("\nOpen the .env file, fill in your values, save, then run this again.")
     sys.exit(0)
 
-print("\nStarting at http://127.0.0.1:8000")
-run(PY, "-m", "uvicorn", "main:app", "--reload", env=load_env(env_file))
+env = load_env(env_file)
+host = env.get("HOST", "0.0.0.0") or "0.0.0.0"
+port = env.get("PORT", "8765") or "8765"
+print(f"\nStarting Sparlio on http://{host}:{port} (also try http://127.0.0.1:{port})")
+run(
+    PY,
+    "-m",
+    "uvicorn",
+    "main:app",
+    "--host",
+    host,
+    "--port",
+    str(port),
+    "--reload",
+    env=env,
+)

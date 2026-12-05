@@ -1,35 +1,142 @@
-﻿# Sparlio App
+﻿# Sparlio
 
-## Local Setup
-1. Install dependencies:
-   pip install -r requirements.txt
-2. Copy .env.example to .env and fill in your own DATABASE_URL, BREVO_API_KEY, and SENDER_EMAIL.
-3. Run the server:
-   uvicorn main:app --reload
-4. Open http://127.0.0.1:8000 in your browser.
+Sparlio is a local-friendly grocery companion: shopping lists, nearby market comparison, recipes with a dynamic portions calculator, and AI helpers (Rezept AI + Sparlio AI Hilfsdienst).
 
-## Market data & “cheaper elsewhere”
+---
 
-List-page **💰 cheaper** tags are powered by `GET /api/cheaper` (see `cheaper_api.py`).
+## Quick start (clone → run)
 
-### What is simulated today
-| Value | Where |
-|-------|--------|
-| Shelf prices & Angebote | `services/marketData/simulated.py` (`BASE_PRICES`, chain factors) |
-| Stock / availability | Same file (`get_availability` hash + stock bias) |
-| Nearby market ring & coords | `SimulatedProvider.list_nearby_markets` (offsets around user address) |
-| Opening hours | Mo–Sa 07–21 defaults; Netto `sim-closed-*` forced closed for prefer-open tests |
-| Client list prices (row €) | Still `static/pricing-provider.js` for basket/availability UI |
+If you just cloned this repository, the fastest path is the setup assistant:
 
-Distances use haversine on those coords. OSM Overpass in `index.html` still feeds the Märkte map list separately.
+### 1. Open a terminal in the project folder
 
-### Switch / plug in a real source
-1. Set env **`MARKET_DATA_PROVIDER=real`** (default: `simulated`).
-2. Implement methods on `services/marketData/real.py` (`get_price`, `get_availability`, `get_opening_hours`, `get_distance`, `list_nearby_markets`) — same signatures as `MarketDataProvider` in `base.py`.
-3. Optional: `MARKET_DATA_CACHE_TTL` (seconds, default 1800).
-4. No UI hardcoding: the List page only renders `/api/cheaper` results (`static/cheaper-elsewhere.js`).
-
-### Tests
 ```bash
-python -m unittest tests.test_cheaper -v
+cd sparlio-app
 ```
+
+### 2. Run the setup script
+
+```bash
+python setup.py
+```
+
+What it does for you:
+
+1. Installs Python packages from `requirements.txt`
+2. Asks for your **personal Gemini API key**
+3. Creates a local `.env` file (never committed to Git)
+
+> Get a Gemini key here: [Google AI Studio](https://aistudio.google.com/apikey)
+
+### 3. Start the app
+
+```bash
+python server.py
+# or: python -m uvicorn main:app --host 0.0.0.0 --port 8765 --reload
+```
+
+### 4. Open Sparlio in your browser
+
+[http://127.0.0.1:8765/](http://127.0.0.1:8765/)
+
+That’s it — you’re ready to build lists, compare markets, and try Rezept AI / Sparlio AI Hilfsdienst.
+
+---
+
+## Requirements
+
+- **Python 3.10+** recommended  
+- A free **Gemini API key** (for recipe/help AI features)
+
+Optional keys (auth emails, payments, etc.) can be added later by editing `.env` or copying from `.env.example`.
+
+---
+
+## Manual setup (if you prefer)
+
+```bash
+pip install -r requirements.txt
+copy .env.example .env   # Windows
+# or: cp .env.example .env
+```
+
+Then put your key in `.env`:
+
+```env
+GEMINI_API_KEY=your_key_here
+```
+
+Start the server as shown above.
+
+---
+
+## Helpful tips
+
+- Your `.env` stays **private** on your machine (it is listed in `.gitignore`).
+- If `.env` already exists, `setup.py` will **not** overwrite it.
+- Re-run `python setup.py` anytime after a fresh clone to reinstall dependencies.
+- Help page: [http://127.0.0.1:8765/help.html](http://127.0.0.1:8765/help.html)
+
+---
+
+## Tests (optional)
+
+```bash
+python -m unittest tests.test_ai_creator_guard tests.test_ai_safety_guard tests.test_smart_basket -q
+```
+
+---
+
+## Market data note
+
+List-page **cheaper elsewhere** tags use `GET /api/cheaper`. By default prices/availability are **simulated** (`MARKET_DATA_PROVIDER=simulated`). To plug in a real provider later, set `MARKET_DATA_PROVIDER=real` and implement `services/marketData/real.py`.
+
+---
+
+## Deploy online (Render)
+
+Sparlio is a **FastAPI** app (Python + `uvicorn`). Host it as a long-running web service — **Render** is the supported path (same idea works on Railway/Fly). Pure serverless hosts like **Vercel** are a poor fit for this full app (static pages + multi-minute Gemini chat).
+
+### 1. Push this repo to GitHub / GitLab
+
+### 2. Create a Render Web Service
+
+- **Runtime:** Python  
+- **Build:** `pip install -r requirements.txt`  
+- **Start:** `python server.py` (binds `0.0.0.0` + `$PORT`)  
+- **Health check:** `/health`  
+
+Or apply the included Blueprint: [`render.yaml`](render.yaml).
+
+### 3. Set environment variables in the Render dashboard
+
+| Variable | Required | Notes |
+|----------|----------|--------|
+| `GEMINI_API_KEY` | **Yes** (for AI chat) | From [Google AI Studio](https://aistudio.google.com/apikey) |
+| `GEMINI_MODEL` | No | Default `gemini-3.5-flash-lite` |
+| `SPARLIO_API_BASE` | No | Leave empty when UI is served by this app; set full backend URL for split frontends |
+| `CORS_ORIGINS` | No | `*` (default) or comma-separated origins |
+| `SESSION_SECRET` | Recommended | Long random string |
+| `PUBLIC_BASE_URL` | Recommended | e.g. `https://your-service.onrender.com` |
+| `DATABASE_URL` | Optional | Postgres for auth/lists in production |
+| Other keys | Optional | See `.env.example` |
+
+Never commit real keys. Locally they stay in `.env`; on Render they live in the dashboard.
+
+### Modular backend layout
+
+- `config/settings.py` — env / PORT / CORS / Gemini key  
+- `knowledge/system_prompt.py` — hidden Sparlio product system instruction  
+- `services/gemini_chat.py` — Gemini multi-turn service  
+- `routes/chat.py` + `routes/health.py` — HTTP routes  
+- `server.py` — production entry (`0.0.0.0` + `PORT`)
+
+### Conversational AI endpoint
+
+- `POST /api/chat` — multi-turn Gemini chat (`message`, `history[]` capped at **12**, `lang`)  
+- `GET /api/public-config` — safe `{ apiBase }` for the frontend  
+- `GET /health` — app health for load balancers  
+
+Help page uses `static/sparlio-api.js` so fetches honor `SPARLIO_API_BASE` locally and online.
+
+Enjoy Sparlio!

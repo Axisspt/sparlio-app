@@ -15,7 +15,6 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-import httpx
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
@@ -26,6 +25,12 @@ from auth_api import (
     optional_user,
     require_user,
     send_email,
+)
+from sparlio_chat_core import (
+    SPARLIO_SUPPORT_KNOWLEDGE,  # noqa: F401 — re-export for any external imports
+    fallback_ai_reply as _fallback_ai_reply,
+    generate_chat_reply as _llm_support_reply,
+    normalize_history as _normalize_history,
 )
 
 logger = logging.getLogger("sparlio.support")
@@ -153,177 +158,6 @@ class DeleteAccountReq(BaseModel):
     confirmed: bool = False
 
 
-_LANG_NAMES = {
-    "de": "German",
-    "en": "English",
-    "ne": "Nepali",
-    "ar": "Arabic",
-    "tr": "Turkish",
-    "id": "Indonesian",
-    "ku": "Kurdish",
-    "zh": "Chinese",
-    "ja": "Japanese",
-    "vi": "Vietnamese",
-}
-
-
-SPARLIO_SUPPORT_KNOWLEDGE = """
-You are the friendly Sparlio help assistant ("sparlio. Hilfeassistent").
-Reply in the SAME language the user writes in (German, English, or any other).
-If a preferred UI language is given, greet and default to that language unless the user writes in another.
-Be concise, warm, and accurate. No rigid menus — conversational answers only.
-
-Sparlio facts:
-- Shopping lists: create multiple lists, check items, scan products/receipts, sync to cloud when logged in (guest lists merge into the account on login).
-- Markets: compare nearby stores for price, stock lights (available / low / missing), offers, and transit/ÖPNV times.
-- Recipes: AI recipe ideas, custom portions/servings, store-aware substitutes, add ingredients to lists then compare markets.
-- Account: optional login; lists/orders/locations scoped by user_id in Supabase; cross-device sync when logged in.
-- Checkout: Bestellen opens a payment modal (card, Google Pay, Klarna, SEPA/PayPal) with email TAN verification; demo mode may block real charges with a clear notice. No raw card/IBAN stored in Sparlio.
-- Privacy: GDPR account deletion in Hilfe & Kontakt wipes lists, orders, location, profile for that user_id.
-- Help page: /help.html for contact form, FAQ, ratings, and account deletion.
-
-If unsure, suggest the Kontakt form on /help.html. Never invent legal advice.
-"""
-
-
-def _fallback_ai_reply(message: str) -> str:
-    text = (message or "").strip().lower()
-    # Lightweight multilingual heuristics when no LLM key is configured
-    de = any(w in text for w in ("wie", "was", "liste", "markt", "zahlung", "konto", "löschen", "hilfe"))
-    if any(w in text for w in ("delete", "löschen", "gdpr", "dsgvo", "daten")):
-        return (
-            "Du kannst dein Konto unter Hilfe & Kontakt → „Konto löschen“ unwiderruflich entfernen. "
-            "Nach der Bestätigung werden Listen, Bestellungen und Profildaten zu deiner user_id gelöscht. "
-            "You can permanently delete your account under Help → Account deletion."
-            if de
-            else "You can permanently delete your account under Help & Contact → Account deletion. "
-            "That wipes your lists, orders, and profile for your user_id."
-        )
-    if any(w in text for w in ("pay", "zahlung", "checkout", "karte", "klarna", "sepa")):
-        return (
-            "Unter Bestellen öffnest du den Checkout (Karte, Google Pay, Klarna, SEPA/PayPal). "
-            "Danach kommt ein 6-stelliger E-Mail-Code. Kartendaten werden nicht bei sparlio. gespeichert."
-            if de
-            else "Open Bestellen for checkout (card, Google Pay, Klarna, SEPA/PayPal), then enter the 6-digit email code. "
-            "Sparlio never stores raw card or IBAN numbers."
-        )
-    if any(w in text for w in ("list", "liste", "sync", "gerät", "device")):
-        return (
-            "Listen speicherst du lokal und — nach Login — in deinem Konto. Gast-Listen werden beim Anmelden "
-            "automatisch mit deinem Konto zusammengeführt und geräteübergreifend synchronisiert."
-            if de
-            else "Lists stay on your device as a guest; after login they merge into your account and sync across devices."
-        )
-    if any(w in text for w in ("markt", "market", "preis", "price", "vergleich")):
-        return (
-            "Unter Märkte vergleichst du Filialen nach Preis, Bestand (Ampel) und ÖPNV. "
-            "Hake Artikel in deiner Liste an und starte den Vergleich vom Start oder aus der Liste."
-            if de
-            else "Under Markets you compare stores by price, stock lights, and transit. "
-            "Check items on your list, then run the comparison from Start or Liste."
-        )
-    if any(w in text for w in ("rezept", "recipe", "portion")):
-        return (
-            "Im Rezept-Bereich bekommst du KI-Ideen, kannst Portionen anpassen und Zutaten in deine Liste übernehmen — "
-            "inkl. marktbezogener Ersatzvorschläge."
-            if de
-            else "In Recipes you get AI ideas, custom portions, and can add ingredients to your list with store-aware substitutes."
-        )
-    return (
-        "Ich helfe gern zu Listen, Märkten, Rezepten, Konto-Sync und Checkout. "
-        "Schreib einfach deine Frage — oder nutze das Kontaktformular auf dieser Seite."
-        if de or not text
-        else "I can help with lists, markets, recipes, account sync, and checkout. "
-        "Just ask — or use the contact form on this page."
-    )
-
-
-async def _llm_support_reply(message: str, history: List[ChatMessage], lang: str = "de") -> str:
-    hist = list(history or [])
-    if len(hist) > 8:
-        hist = hist[len(hist) - 8 :]
-    hist_lines = []
-    for m in hist:
-        role_raw = getattr(m, "role", None) or (m.get("role") if isinstance(m, dict) else "user")
-        content_raw = getattr(m, "content", None) or (m.get("content") if isinstance(m, dict) else "")
-        role = "User" if str(role_raw).lower() == "user" else "Assistant"
-        hist_lines.append(f"{role}: {str(content_raw)[:500]}")
-    lang_code = (lang or "de").strip().lower()[:2]
-    lang_name = _LANG_NAMES.get(lang_code, "German")
-    prompt = (
-        SPARLIO_SUPPORT_KNOWLEDGE
-        + f"\n\nPreferred UI language: {lang_name} ({lang_code}). "
-        "Reply in this language unless the user's latest message is clearly in another language."
-        + "\n\nRecent chat:\n"
-        + ("\n".join(hist_lines) if hist_lines else "(none)")
-        + f"\n\nUser: {message}\nAssistant:"
-    )
-
-    gemini = os.getenv("GEMINI_API_KEY", "").strip()
-    if gemini:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini}"
-        try:
-            async with httpx.AsyncClient(timeout=14.0) as client:
-                res = await client.post(
-                    url,
-                    json={
-                        "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 700},
-                    },
-                )
-                if res.status_code == 200:
-                    data = res.json()
-                    text = (
-                        data.get("candidates", [{}])[0]
-                        .get("content", {})
-                        .get("parts", [{}])[0]
-                        .get("text", "")
-                    )
-                    if text and str(text).strip():
-                        return str(text).strip()
-        except Exception as exc:
-            logger.warning("Gemini support chat failed: %s", exc)
-
-    groq = os.getenv("GROQ_API_KEY", "").strip()
-    if groq:
-        try:
-            msgs = [{
-                "role": "system",
-                "content": (
-                    SPARLIO_SUPPORT_KNOWLEDGE
-                    + f"\nPreferred UI language: {lang_name} ({lang_code}). "
-                    "Reply in this language unless the user's latest message is clearly in another language."
-                ),
-            }]
-            for m in hist:
-                role_raw = getattr(m, "role", None) or (m.get("role") if isinstance(m, dict) else "user")
-                content_raw = getattr(m, "content", None) or (m.get("content") if isinstance(m, dict) else "")
-                msgs.append(
-                    {
-                        "role": "user" if str(role_raw).lower() == "user" else "assistant",
-                        "content": str(content_raw),
-                    }
-                )
-            msgs.append({"role": "user", "content": message})
-            async with httpx.AsyncClient(timeout=14.0) as client:
-                res = await client.post(
-                    "https://api.groq.com/openai/v1/chat/completions",
-                    headers={"Authorization": f"Bearer {groq}", "Content-Type": "application/json"},
-                    json={
-                        "model": "llama-3.3-70b-versatile",
-                        "messages": msgs,
-                        "temperature": 0.4,
-                    },
-                )
-                if res.status_code == 200:
-                    text = res.json().get("choices", [{}])[0].get("message", {}).get("content", "")
-                    if text and str(text).strip():
-                        return str(text).strip()
-        except Exception as exc:
-            logger.warning("Groq support chat failed: %s", exc)
-
-    return _fallback_ai_reply(message)
-
 
 @router.post("/contact")
 async def support_contact(
@@ -384,16 +218,27 @@ async def support_contact(
 
 @router.post("/ai-chat")
 async def support_ai_chat(req: AiChatReq):
+    """Conversational Sparlio AI Hilfsdienst — Gemini multi-turn with history."""
     msg = (req.message or "").strip()
     if not msg:
         raise HTTPException(400, "Bitte eine Nachricht eingeben.")
+    if len(msg) > 4000:
+        msg = msg[:4000]
     lang = (getattr(req, "lang", None) or "de").strip().lower()[:2]
+    history = list(req.history or [])
+    if len(history) > 24:
+        history = history[-24:]
     try:
-        reply = await _llm_support_reply(msg, req.history or [], lang=lang)
+        reply, engine = await _llm_support_reply(msg, history, lang=lang)
     except Exception as exc:
         logger.warning("AI support failed, using fallback: %s", exc)
-        reply = _fallback_ai_reply(msg)
-    return {"ok": True, "reply": reply or _fallback_ai_reply(msg)}
+        reply, engine = _fallback_ai_reply(msg), "fallback"
+    return {
+        "ok": True,
+        "reply": reply or _fallback_ai_reply(msg),
+        "engine": engine,
+        "conversational": True,
+    }
 
 
 @router.post("/rating")

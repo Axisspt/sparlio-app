@@ -23,7 +23,7 @@
 
   const UI = {
     de: {
-      "nav.home": "Home", "nav.about": "About", "nav.help": "Hilfe", "nav.login": "👤 Login",
+      "nav.home": "Home", "nav.list": "Liste", "nav.about": "About", "nav.help": "Hilfe", "nav.login": "👤 Login",
       "nav.start": "🏠 Start", "nav.liste": "📋 Liste", "nav.maerkte": "🏪 Märkte",
       "nav.bestellen": "🚚 Bestellen", "nav.konto": "👤 Konto",
       "lang.title": "Sprache wählen", "lang.sub": "Wähle deine App-Sprache.",
@@ -41,7 +41,7 @@
       "loc.choose": "📍 Standort wählen",
     },
     en: {
-      "nav.home": "Home", "nav.about": "About", "nav.help": "Help", "nav.login": "👤 Log in",
+      "nav.home": "Home", "nav.list": "List", "nav.about": "About", "nav.help": "Help", "nav.login": "👤 Log in",
       "nav.start": "🏠 Start", "nav.liste": "📋 List", "nav.maerkte": "🏪 Markets",
       "nav.bestellen": "🚚 Order", "nav.konto": "👤 Account",
       "lang.title": "Choose language", "lang.sub": "Pick your app language.",
@@ -205,7 +205,7 @@
   };
 
   const ID_MAP = {
-    "sp-nav-home": "nav.home",
+    "sp-nav-home": "nav.list",
     "sp-nav-about": "nav.about",
     "sp-nav-help": "nav.help",
     "hdr-konto": "nav.login",
@@ -307,7 +307,13 @@
     // Always keep header chrome in the selected app language
     document.querySelectorAll(".sp-nav-center .sp-nav-link").forEach((a) => {
       const href = (a.getAttribute("href") || "").toLowerCase();
-      if (href === "/" || href.endsWith("index.html") || href === "") a.textContent = t("nav.home");
+      const i18nKey = a.getAttribute("data-i18n");
+      if (i18nKey) {
+        a.textContent = t(i18nKey);
+        return;
+      }
+      if (href.indexOf("tab=liste") >= 0 || href.indexOf("liste") >= 0) a.textContent = t("nav.list");
+      else if (href === "/" || href.endsWith("index.html") || href === "") a.textContent = t("nav.list");
       else if (href.indexOf("about") >= 0) a.textContent = t("nav.about");
       else if (href.indexOf("help") >= 0) a.textContent = t("nav.help");
     });

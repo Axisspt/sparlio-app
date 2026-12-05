@@ -123,7 +123,7 @@ async def scan_image(file: UploadFile = File(...), lang: str = Form("de")):
         "If nothing readable, return []."
     )
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={api_key}"
     payload = {
         "contents": [{
             "parts": [

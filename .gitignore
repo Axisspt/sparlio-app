@@ -2,6 +2,7 @@
 .env.local
 .env.*
 !.env.example
+# Keep example templates commit-able; never commit real secrets
 .venv/
 __pycache__/
 *.pyc

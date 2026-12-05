@@ -11,7 +11,7 @@
 }
 html.large-text { --hc-font-scale: 1.14; }
 * { box-sizing: border-box; }
-html, body { max-width: 100%; overflow-x: hidden; }
+html, body { max-width: 100%; overflow-x: clip; }
 body.hc-body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -27,11 +27,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
   outline-offset: 2px;
 }
 .hc-container { max-width: 780px; margin: 0 auto; padding: 18px 16px; }
-.hc-container > .sp-site-header {
-  margin-bottom: 8px;
-  max-width: 100%;
-  padding-left: 0;
-  padding-right: 0;
+/* Header is a direct child of body.hc-body (not inside .hc-container) */
+body.hc-body > .sp-site-header {
+  margin-bottom: 0;
 }
 .hc-back-row {
   display: flex;
@@ -166,6 +164,15 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 }
 .hc-bubble.bot { background: #fff; border: 1px solid var(--hc-border); align-self: flex-start; color: var(--hc-text); }
 .hc-bubble.user { background: var(--hc-forest); color: #fff; align-self: flex-end; }
+.hc-bubble.hc-bubble-pending {
+  opacity: 0.72;
+  letter-spacing: 0.18em;
+  animation: hc-pending-pulse 1.1s ease-in-out infinite;
+}
+@keyframes hc-pending-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.95; }
+}
 .hc-chat-row { display: flex; gap: 8px; margin-top: 10px; }
 .hc-chat-row .hc-field { margin: 0; }
 .hc-chat-row .hc-btn { width: auto; margin: 0; padding: 0 16px; flex-shrink: 0; }

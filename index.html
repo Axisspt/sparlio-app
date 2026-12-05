@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#163020" />
   <link rel="stylesheet" href="/static/checkout-flow.css" />
   <link rel="stylesheet" href="/static/liste-iso.css?v=listiso5" />
-  <link rel="stylesheet" href="/static/list-search-sheet.css?v=lss3" />
+  <link rel="stylesheet" href="/static/list-search-sheet.css?v=lss4" />
   <link rel="stylesheet" href="/static/markets-flow.css?v=mf1" />
   <link rel="stylesheet" href="/static/market-shop-sheet.css?v=mss2" />
   <link rel="stylesheet" href="/static/maerkte-list.css?v=ml1" />
@@ -18,12 +18,17 @@
   <link rel="stylesheet" href="/static/smart-basket-advisor.css?v=sba1" />
   <link rel="stylesheet" href="/static/sparlio-ai-multimodal.css?v=sai5" />
   <link rel="stylesheet" href="/static/status-dots.css?v=sd2" />
-  <link rel="stylesheet" href="/static/sparlio-header.css" />
+    <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr4" />
   <link rel="stylesheet" href="/static/sparlio-i18n.css" />
   <style>
-    html, body { overflow-x: hidden; max-width: 100%; }
+    /* overflow-x: clip keeps sticky headers working (hidden can break position:sticky) */
+    html, body { overflow-x: clip; max-width: 100%; }
+    .app-view { overflow-x: clip; }
+    #view-about, #view-help { max-width: 780px; margin: 0 auto; padding: 12px 16px 96px; }
+    #view-help .hc-container, #view-help [data-spa-panel] { max-width: 100%; padding: 0; }
+    .spa-about-panel .card { margin-bottom: 14px; }
     *, *::before, *::after { box-sizing: border-box; }
-    .app-view { width: 100%; max-width: 100%; overflow-x: hidden; }
+    .app-view { width: 100%; max-width: 100%; overflow-x: clip; }
     /* Tab routing: .hidden must always win over page-specific display rules */
     .app-view.hidden { display: none !important; }
     nav.sp-bottom-nav {
@@ -93,34 +98,36 @@
     }
   </style>
 </head>
-<body class="bg-[#f7f7f2] text-slate-900 min-h-screen pb-24 font-sans overflow-x-hidden">
+<body class="bg-[#f7f7f2] text-slate-900 min-h-screen pb-24 font-sans" style="overflow-x: clip;">
 
-  <!-- Header: row1 logo + slot + 🌐/Login; nav/address move between slots -->
-  <header class="sp-site-header" role="banner" data-sp-hdr="wide" data-sp-page="start">
-    <div class="sp-header-row1">
-      <div class="sp-brand" onclick="switchTab('start')" role="link" tabindex="0" aria-label="sparlio. Home">
-        <span class="sp-brand-mark" aria-hidden="true">🛍️</span>
-        <span class="sp-brand-name">sparlio<span class="sp-brand-dot">.</span></span>
-      </div>
-      <div class="sp-hdr-slot-inline">
-        <div class="sp-header-nav">
-          <nav class="sp-nav-center" aria-label="Hauptnavigation">
-            <a class="sp-nav-link is-active" href="/" id="sp-nav-home" onclick="event.preventDefault(); switchTab('start');">Home</a>
-            <a class="sp-nav-link" href="/about.html" id="sp-nav-about">About</a>
-            <a class="sp-nav-link" href="/help.html" id="sp-nav-help">Hilfe</a>
-          </nav>
+  <!-- Sticky outer wrapper keeps nav pinned while scrolling -->
+  <div class="sp-header-sticky-wrap">
+    <header class="sp-site-header" role="banner" data-sp-hdr="wide" data-sp-page="start">
+      <div class="sp-header-row1">
+        <div class="sp-brand" onclick="switchTab('start')" role="link" tabindex="0" aria-label="sparlio. Home">
+          <span class="sp-brand-mark" aria-hidden="true">🛍️</span>
+          <span class="sp-brand-name">sparlio<span class="sp-brand-dot">.</span></span>
         </div>
-        <div class="sp-header-loc">
-          <span id="sp-static-location" class="sp-ctrl-location">📍 Standort wählen</span>
+        <div class="sp-hdr-slot-inline">
+          <div class="sp-header-nav">
+            <nav class="sp-nav-center" aria-label="Hauptnavigation">
+              <a class="sp-nav-link is-active" href="/?tab=liste" id="sp-nav-home" data-i18n="nav.list" data-spa-nav="liste">Liste</a>
+              <a class="sp-nav-link" href="/?tab=about" id="sp-nav-about" data-i18n="nav.about" data-spa-nav="about">About</a>
+              <a class="sp-nav-link" href="/?tab=help" id="sp-nav-help" data-i18n="nav.help" data-spa-nav="help">Hilfe</a>
+            </nav>
+          </div>
+          <div class="sp-header-loc">
+            <span id="sp-static-location" class="sp-ctrl-location">📍 Standort wählen</span>
+          </div>
+        </div>
+        <div class="sp-header-right">
+          <button type="button" onclick="switchTab('konto')" id="hdr-konto" class="sp-ctrl-login">👤 Login</button>
         </div>
       </div>
-      <div class="sp-header-right">
-        <button type="button" onclick="switchTab('konto')" id="hdr-konto" class="sp-ctrl-login">👤 Login</button>
-      </div>
-    </div>
-    <div class="sp-hdr-slot-nav"></div>
-    <div class="sp-hdr-slot-loc"></div>
-  </header>
+      <div class="sp-hdr-slot-nav"></div>
+      <div class="sp-hdr-slot-loc"></div>
+    </header>
+  </div>
 
   <!-- VIEW 1: START (HOME) — mobile: search → market → secondary; desktop: market left, search+secondary right -->
   <main id="view-start" class="app-view w-full max-w-5xl mx-auto px-4 pt-2 pb-2">
@@ -543,6 +550,10 @@
       </div>
     </div>
   </section>
+
+  <!-- SPA panels: About & Help (loaded once, kept in DOM to preserve Help AI chat) -->
+  <section id="view-about" class="app-view hidden w-full" aria-hidden="true"></section>
+  <section id="view-help" class="app-view hidden w-full" aria-hidden="true"></section>
 
   <!-- BOTTOM NAVIGATION -->
   <nav class="sp-bottom-nav">
@@ -1182,7 +1193,24 @@ function switchTab(tab) {
     activeNav.classList.add("bg-lime-300", "text-emerald-950");
     activeNav.classList.remove("text-slate-600");
   }
-  const hdrPage = tab === "start" || tab === "fachmaerkte" ? "start" : tab === "liste" ? "liste" : "other";
+  // Sticky top nav active state (Liste / About / Help)
+  document.querySelectorAll(".sp-nav-center .sp-nav-link").forEach((a) => {
+    const href = (a.getAttribute("href") || "").toLowerCase();
+    const spa = (a.getAttribute("data-spa-nav") || "").toLowerCase();
+    const isList = spa === "liste" || href.indexOf("tab=liste") >= 0 || a.id === "sp-nav-home";
+    const isAbout = spa === "about" || href.indexOf("about") >= 0 || a.id === "sp-nav-about";
+    const isHelp = spa === "help" || href.indexOf("help") >= 0 || a.id === "sp-nav-help";
+    const on =
+      (tab === "liste" && isList) ||
+      (tab === "about" && isAbout) ||
+      (tab === "help" && isHelp);
+    a.classList.toggle("is-active", on);
+  });
+  const hdrPage =
+    tab === "start" || tab === "fachmaerkte" ? "start"
+    : tab === "liste" ? "liste"
+    : tab === "about" || tab === "help" ? "other"
+    : "other";
   if (typeof window.sparlioHeaderSetPage === "function") {
     window.sparlioHeaderSetPage(hdrPage);
   } else {
@@ -1190,12 +1218,35 @@ function switchTab(tab) {
       h.setAttribute("data-sp-page", hdrPage);
     });
   }
+  // Hide bottom app nav on About/Help static panels
+  document.querySelectorAll("nav.sp-bottom-nav").forEach((n) => {
+    n.style.display = (tab === "about" || tab === "help") ? "none" : "";
+  });
   window.scrollTo(0, 0);
-  renderAll();
+  if (tab !== "about" && tab !== "help") renderAll();
   if (tab === "fachmaerkte" && window.SparlioFachmaerkte && typeof window.SparlioFachmaerkte.renderPage === "function") {
     Promise.resolve().then(() => window.SparlioFachmaerkte.renderPage());
   }
 }
+
+// Deep-link: /?tab=liste|about|help — SPA panels for about/help (no full reload)
+(function bootTabFromQuery() {
+  try {
+    const params = new URLSearchParams(window.location.search || "");
+    let tab = (params.get("tab") || "").trim().toLowerCase();
+    if (tab === "list") tab = "liste";
+    if (!tab) return;
+    const run = async () => {
+      if (window.SparlioSpaNav && typeof window.SparlioSpaNav.go === "function" && (tab === "about" || tab === "help" || tab === "liste")) {
+        await window.SparlioSpaNav.go(tab, { replace: true });
+        return;
+      }
+      if (typeof switchTab === "function") switchTab(tab);
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(run, 0));
+    else setTimeout(run, 0);
+  } catch (_) {}
+})();
 
 function syncDelivery(val) {
   deliveryEnabled = val;
@@ -2571,43 +2622,8 @@ async function askRecipeSubstituteSection() {
   if (recipeAiHistory.length === 1 && recipeAiHistory[0].welcome) {
     recipeAiHistory = [];
   }
-  recipeAiHistory.push({ role: "user", content: displayUser });
-
-  // Safety guardrail (inappropriate text / photo names)
-  if (window.SparlioAiMulti && typeof window.SparlioAiMulti.isUnsafeContent === "function"
-      && window.SparlioAiMulti.isUnsafeContent(typed || message, attachments)) {
-    const safe = window.SparlioAiMulti.unsafeReply(lang);
-    recipeAiHistory.push({ role: "assistant", content: safe, suggestions: [] });
-    renderRecipeAiThread();
-    return;
-  }
-
-  // Creator privacy (client-side, both AIs)
-  if (window.SparlioAiMulti && typeof window.SparlioAiMulti.matchCreatorGuard === "function") {
-    const guard = window.SparlioAiMulti.matchCreatorGuard(typed || message, "recipe", lang);
-    if (guard && guard.tier > 0) {
-      recipeAiHistory.push({ role: "assistant", content: guard.reply, suggestions: [] });
-      renderRecipeAiThread();
-      if (recipeAiMulti) recipeAiMulti.speakReply(guard.reply);
-      return;
-    }
-  }
-
-  // Role boundary: non-cooking questions → Sparlio AI Hilfsdienst (clickable)
-  if (window.SparlioAiMulti && window.SparlioAiMulti.isRecipeOffTopic(typed || message)) {
-    const redirect = window.SparlioAiMulti.recipeRedirectReply(lang) || {};
-    const redirectText = typeof redirect === "string" ? redirect : (redirect.text || "");
-    recipeAiHistory.push({
-      role: "assistant",
-      content: redirectText,
-      suggestions: [],
-      redirectHilfsdienst: true,
-      redirectLabel: (redirect && redirect.buttonLabel) || ""
-    });
-    renderRecipeAiThread();
-    if (recipeAiMulti) recipeAiMulti.speakReply(redirectText);
-    return;
-  }
+  // Display short label; send API-enriched text for multi-turn accuracy
+  recipeAiHistory.push({ role: "user", content: displayUser, apiContent: message });
 
   recipeAiHistory.push({ role: "assistant", content: "", pending: true, suggestions: [] });
   recipeAiBusy = true;
@@ -2616,23 +2632,25 @@ async function askRecipeSubstituteSection() {
   const ctx = getRecipeAiContext();
   const historyPayload = recipeAiHistory
     .filter(m => !m.pending && !m.welcome)
-    .slice(0, -1) // exclude the pending assistant stub
-    .slice(-8)
-    .map(m => ({ role: m.role, content: m.content }));
+    .slice(0, -1) // drop current user turn (sent as `message`)
+    .slice(-12)
+    .map(m => ({ role: m.role, content: m.apiContent || m.content }));
 
-  const store = buildRecipeStoreContext(scannedItems);
   let data = null;
   try {
-    const res = await fetch("/api/recipes/substitute", {
+    const apiFetch = (window.SparlioApi && window.SparlioApi.fetch)
+      ? window.SparlioApi.fetch.bind(window.SparlioApi)
+      : fetch;
+    const res = await apiFetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         message,
-        recipe_title: ctx.title,
-        ingredients: ctx.ingredients,
         history: historyPayload,
-        store,
-        lang
+        lang,
+        mode: "recipe",
+        recipe_title: ctx.title || "",
+        ingredients: ctx.ingredients || []
       })
     });
     if (res.ok) data = await res.json();
@@ -2640,33 +2658,31 @@ async function askRecipeSubstituteSection() {
 
   recipeAiBusy = false;
   let replyText = (data && data.reply) || (lang === "en"
-    ? "Yes — you can swap that. Try something from the same flavor family."
-    : "Ja — das lässt sich ersetzen. Nimm etwas aus derselben Geschmacksrichtung.");
-  let suggestions = (data && data.suggestions) || [];
+    ? "I couldn't reach the cooking assistant just now. Please try again in a moment."
+    : "Die Rezept-KI ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.");
+  const suggestions = [];
   if (scannedItems.length) {
-    const existing = new Set(suggestions.map(s => String((s && s.name) || "").toLowerCase()));
     scannedItems.forEach(name => {
-      if (!name || existing.has(String(name).toLowerCase())) return;
+      if (!name) return;
       suggestions.push({
         name,
         reason: lang === "en" ? "Detected from your photo" : "Aus deinem Foto erkannt",
         stock: ingredientAvailableAtSelectedStore(name, 0)
       });
     });
-    if (!typed || !(data && data.reply)) {
-      const listBit = scannedItems.join(", ");
-      replyText = lang === "en"
-        ? (`I spotted these ingredients in your photo: ${listBit}. Tap below to add them to your shopping list, or ask me for a recipe idea.`)
-        : (`Ich habe diese Zutaten auf deinem Foto erkannt: ${listBit}. Tippe unten, um sie zur Einkaufsliste hinzuzufügen — oder frag mich nach einem Rezept.`);
-    }
   }
+  const redirectHilfsdienst = !!(data && data.redirect_hilfsdienst);
   // Replace pending stub
   recipeAiHistory = recipeAiHistory.filter(m => !m.pending);
   recipeAiHistory.push({
     role: "assistant",
     content: replyText,
     suggestions,
-    engine: (data && data.engine) || ""
+    engine: (data && data.engine) || "",
+    redirectHilfsdienst,
+    redirectLabel: lang === "en"
+      ? "Open Sparlio AI Hilfsdienst →"
+      : "Sparlio AI Hilfsdienst öffnen →"
   });
   renderRecipeAiThread();
   if (recipeAiMulti) recipeAiMulti.speakReply(replyText);
@@ -3240,12 +3256,14 @@ setPayment(paymentMethod || "card");
 <script src="/static/markets-flow.js?v=mf2" defer></script>
 <script src="/static/liste-iso.js?v=listiso12" defer></script>
 <script src="/static/cheaper-elsewhere.js?v=ce1" defer></script>
-<script src="/static/list-search-sheet.js?v=lss3" defer></script>
+<script src="/static/list-search-sheet.js?v=lss4" defer></script>
 <script src="/static/market-ranking.js?v=mr1" defer></script>
 <script src="/static/market-shop-sheet.js?v=mss2" defer></script>
 <script src="/static/maerkte-list.js?v=ml1" defer></script>
 <script src="/static/fachmaerkte-view.js?v=fmt1" defer></script>
-<script src="/static/sparlio-ai-multimodal.js?v=sai5" defer></script>
+<script src="/static/sparlio-api.js?v=api1"></script>
+<script src="/static/sparlio-spa-nav.js?v=spa2" defer></script>
+<script src="/static/sparlio-ai-multimodal.js?v=sai8" defer></script>
 <script src="/static/smart-basket-advisor.js?v=sba3" defer></script>
 <script>
 (function () {

@@ -1,0 +1,15 @@
+﻿# Secrets — never index or upload
+.env
+.env.*
+!.env.example
+
+# Local / generated
+.venv/
+__pycache__/
+*.pyc
+*.db
+.sparlio_session_secret
+node_modules/
+dist/
+build/
+.DS_Store

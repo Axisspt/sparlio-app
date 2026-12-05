@@ -1,7 +1,7 @@
-fastapi
-uvicorn
-python-multipart
-pydantic
-httpx
-psycopg2-binary
-stripe
+fastapi==0.136.1
+uvicorn==0.46.0
+python-multipart==0.0.34
+pydantic==2.13.3
+httpx==0.28.1
+psycopg2-binary==2.9.10
+stripe==17.1.0

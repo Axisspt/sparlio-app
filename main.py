@@ -7,10 +7,12 @@ from typing import Optional
 import env_bootstrap  # noqa: F401
 
 from fastapi import FastAPI, Header
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+
+from config.settings import settings
 from recipes_api import router as recipes_router
 from scan_api import router as scan_router
 from auth_api import get_conn, optional_user, router as auth_router
@@ -20,14 +22,18 @@ from payments_api import router as payments_router
 from payment_api import router as checkout_demo_router
 from support_api import router as support_router
 from cheaper_api import router as cheaper_router
+from routes.chat import router as chat_router
+from routes.health import router as health_router
 
-app = FastAPI(title="Sparlio")
+app = FastAPI(title=settings.app_name)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins,
+    allow_credentials=settings.cors_allow_credentials,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(health_router)
 app.include_router(recipes_router)
 app.include_router(scan_router)
 app.include_router(auth_router)
@@ -37,6 +43,7 @@ app.include_router(payments_router)
 app.include_router(checkout_demo_router)
 app.include_router(support_router)
 app.include_router(cheaper_router)
+app.include_router(chat_router)
 
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
 _STATIC_DIR.mkdir(exist_ok=True)

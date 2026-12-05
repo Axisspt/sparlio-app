@@ -5,13 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>sparlio. – Hilfe & Kontakt</title>
   <meta name="theme-color" content="#16331c" />
-  <link rel="stylesheet" href="/static/sparlio-header.css" />
+  <script>
+    /* Funnel into index SPA shell for instant List/About/Help (fetch for panels does not run this). */
+    (function () {
+      try {
+        if (/[?&]standalone=1(?:&|$)/.test(location.search || "")) return;
+        location.replace("/?tab=help" + (location.hash || ""));
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr4" />
   <link rel="stylesheet" href="/static/sparlio-i18n.css" />
-  <link rel="stylesheet" href="/static/help-center.css" />
-  <link rel="stylesheet" href="/static/sparlio-ai-multimodal.css?v=sai5" />
+  <link rel="stylesheet" href="/static/help-center.css?v=hc6" />
+  <link rel="stylesheet" href="/static/sparlio-ai-multimodal.css?v=sai8" />
 </head>
 <body class="hc-body">
-  <div class="hc-container">
+  <div class="sp-header-sticky-wrap">
     <header class="sp-site-header" role="banner" data-sp-hdr="wide" data-sp-page="other">
       <div class="sp-header-row1">
         <a class="sp-brand" href="/" aria-label="sparlio. Home">
@@ -21,9 +30,9 @@
         <div class="sp-hdr-slot-inline">
           <div class="sp-header-nav">
             <nav class="sp-nav-center" aria-label="Hauptnavigation">
-              <a class="sp-nav-link" href="/" data-i18n="nav.home">Home</a>
-              <a class="sp-nav-link" href="/about.html" data-i18n="nav.about">About</a>
-              <a class="sp-nav-link is-active" href="/help.html" aria-current="page" data-i18n="nav.help">Hilfe</a>
+              <a class="sp-nav-link" href="/?tab=liste" data-spa-nav="liste" data-i18n="nav.list">Liste</a>
+              <a class="sp-nav-link" href="/?tab=about" data-spa-nav="about" data-i18n="nav.about">About</a>
+              <a class="sp-nav-link is-active" href="/?tab=help" data-spa-nav="help" aria-current="page" data-i18n="nav.help">Hilfe</a>
             </nav>
           </div>
           <div class="sp-header-loc">
@@ -37,7 +46,9 @@
       <div class="sp-hdr-slot-nav"></div>
       <div class="sp-hdr-slot-loc"></div>
     </header>
+  </div>
 
+  <div class="hc-container">
     <div class="hc-back-row">
       <button type="button" id="hc-back" class="hc-pill" data-sparlio-back data-i18n="top.back">← Zurück</button>
     </div>
@@ -48,6 +59,18 @@
       <p data-i18n="hero.sub">Support, FAQ, Bewertung und Datenschutz — klar, sicher und in deiner Sprache.</p>
       <p class="hc-ai-note" data-i18n="hero.aiNote">Andere Sprache / Any Language (AI): Der Assistent versteht und antwortet in jeder Sprache, die du tippst.</p>
     </section>
+
+    <details class="hc-section" open>
+      <summary>Tipps zum Start</summary>
+      <div class="hc-section-body">
+        <ul class="hc-tips" style="margin:0;padding-left:1.15rem;line-height:1.55">
+          <li><strong>Liste:</strong> Tippe Artikel ein oder scanne ein Foto auf Start, dann öffne <em>Liste</em> zum Abhaken.</li>
+          <li><strong>Märkte:</strong> Hake Artikel an → Märkte vergleichen → optional Sparlio KI-Berater für die Aufteilung.</li>
+          <li><strong>Rezept AI:</strong> Auf Start unter Rezept den ✨ AI-Chat nutzen (Kochen &amp; Ersatz). App-Fragen → Hilfsdienst unten.</li>
+          <li><strong>Hilfe-Chat:</strong> Schreib einfach auf Deutsch oder English — der Sparlio AI Hilfsdienst antwortet in deiner Sprache.</li>
+        </ul>
+      </div>
+    </details>
 
     <!-- 1 Kontakt -->
     <details class="hc-section" open>
@@ -203,12 +226,13 @@
     </div>
   </div>
 
+  <script src="/static/sparlio-api.js?v=api1"></script>
   <script src="/location_picker.js" defer></script>
   <script src="/static/sparlio-nav-history.js" defer></script>
   <script src="/static/sparlio-i18n.js" defer></script>
   <script src="/static/sparlio-header.js?v=hdrfix1" defer></script>
   <script src="/static/help-i18n.js?v=hi2" defer></script>
-  <script src="/static/sparlio-ai-multimodal.js?v=sai5" defer></script>
-  <script src="/static/help-center.js?v=hc4" defer></script>
+  <script src="/static/sparlio-ai-multimodal.js?v=sai8" defer></script>
+  <script src="/static/help-center.js?v=hc11" defer></script>
 </body>
 </html>

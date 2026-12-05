@@ -1,6 +1,6 @@
 /**
- * Shared Start / List search: input sheet, review, new-vs-merge, all-lists, account pref.
- * Persists via saveState + localStorage pref key.
+ * Shared Start / List search: input sheet, review, new-vs-merge, all-lists.
+ * Persists via saveState + localStorage pref key (from "Nicht mehr fragen").
  */
 (function () {
   var PREF_KEY = "sparlio_new_search_pref_v1"; // ask | new | merge
@@ -34,9 +34,10 @@
   }
   function setPref(v) {
     try {
-      localStorage.setItem(PREF_KEY, v);
+      if (v === "new" || v === "merge" || v === "ask") {
+        localStorage.setItem(PREF_KEY, v);
+      }
     } catch (_) {}
-    syncAccountPrefUi();
   }
   function clearHomeOverview() {
     try {
@@ -728,38 +729,17 @@
     openSheet();
   }
 
-  function syncAccountPrefUi() {
-    var ask = document.getElementById("pref-search-ask");
-    var neu = document.getElementById("pref-search-new");
-    if (!ask || !neu) return;
-    var pref = getPref();
-    ask.checked = pref === "ask" || pref === "merge";
-    neu.checked = pref === "new";
-  }
-
-  function ensureAccountPref() {
-    var host = document.querySelector("#view-konto .bg-white.rounded-3xl");
-    if (!host || document.getElementById("konto-search-pref")) return;
-    var box = document.createElement("div");
-    box.id = "konto-search-pref";
-    box.className = "konto-search-pref";
-    box.innerHTML =
-      "<h3>" +
-      t("Bei neuer Suche", "On new search") +
-      "</h3>" +
-      '<label><input type="radio" name="sparlio-search-pref" id="pref-search-ask" value="ask" /> ' +
-      t("Immer fragen", "Always ask") +
-      "</label>" +
-      '<label><input type="radio" name="sparlio-search-pref" id="pref-search-new" value="new" /> ' +
-      t("Automatisch neue Liste", "Always create a new list") +
-      "</label>";
-    host.appendChild(box);
-    box.addEventListener("change", function (e) {
-      var el = e.target;
-      if (!el || el.name !== "sparlio-search-pref") return;
-      setPref(el.value === "new" ? "new" : "ask");
-    });
-    syncAccountPrefUi();
+  function removeLegacyAccountPrefUi() {
+    try {
+      var box = document.getElementById("konto-search-pref");
+      if (box && box.parentNode) box.parentNode.removeChild(box);
+      document.querySelectorAll('input[name="sparlio-search-pref"]').forEach(function (el) {
+        if (el && el.parentNode) {
+          var lab = el.closest("label") || el;
+          if (lab.parentNode) lab.parentNode.removeChild(lab);
+        }
+      });
+    } catch (_) {}
   }
 
   function detectListeVisible() {
@@ -800,18 +780,8 @@
 
   function boot() {
     ensureRoot();
-    ensureAccountPref();
+    removeLegacyAccountPrefUi();
     patchGlobals();
-    var origSwitch = window.switchTab;
-    if (typeof origSwitch === "function" && !origSwitch.__lssWrapped) {
-      var wrapped = function (tab) {
-        origSwitch.apply(this, arguments);
-        if (tab === "konto") ensureAccountPref();
-        syncAccountPrefUi();
-      };
-      wrapped.__lssWrapped = true;
-      window.switchTab = wrapped;
-    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

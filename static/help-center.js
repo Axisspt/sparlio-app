@@ -18,6 +18,13 @@
     return key;
   }
 
+  function apiFetch(path, options) {
+    if (window.SparlioApi && typeof window.SparlioApi.fetch === "function") {
+      return window.SparlioApi.fetch(path, options);
+    }
+    return fetch(path, options);
+  }
+
   function helpLang() {
     if (window.SparlioI18n && typeof window.SparlioI18n.getLang === "function") {
       return window.SparlioI18n.getLang();
@@ -118,7 +125,7 @@
     btn.disabled = true;
     setAlert(alert, "");
     try {
-      const res = await fetch("/api/support/contact", {
+      const res = await apiFetch("/api/support/contact", {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify(payload),
@@ -238,52 +245,54 @@
 
     const displayUser = typed || ("📎 " + attachments.map(function (a) { return a.name; }).join(", "));
     appendBubble("user", displayUser);
-    chatHistory.push({ role: "user", content: displayUser });
+    // Keep API-enriched text in history so multi-turn context stays accurate
+    chatHistory.push({ role: "user", content: msg });
+    if (chatHistory.length > 32) chatHistory.splice(0, chatHistory.length - 32);
     input.value = "";
     btn.disabled = true;
 
-    // Safety guardrail (inappropriate text / photo names)
-    if (window.SparlioAiMulti && typeof window.SparlioAiMulti.isUnsafeContent === "function"
-        && window.SparlioAiMulti.isUnsafeContent(typed || msg, attachments)) {
-      const safe = window.SparlioAiMulti.unsafeReply(helpLang());
-      appendBubble("bot", safe);
-      chatHistory.push({ role: "assistant", content: safe });
-      btn.disabled = false;
-      input.focus();
-      return;
-    }
-
-    // Creator privacy guard (client-side)
-    if (window.SparlioAiMulti && typeof window.SparlioAiMulti.matchCreatorGuard === "function") {
-      const guard = window.SparlioAiMulti.matchCreatorGuard(typed || msg, "help", helpLang());
-      if (guard && guard.tier > 0) {
-        appendBubble("bot", guard.reply);
-        chatHistory.push({ role: "assistant", content: guard.reply });
-        if (helpAiMulti) helpAiMulti.speakReply(guard.reply);
-        btn.disabled = false;
-        input.focus();
-        return;
-      }
-    }
+    const pending = appendBubble("bot", "…");
+    if (pending) pending.classList.add("hc-bubble-pending");
 
     try {
-      const res = await fetch("/api/support/ai-chat", {
+      const prior = chatHistory.slice(0, -1);
+      const payload = {
+        message: msg,
+        history: prior.slice(Math.max(0, prior.length - 12)),
+        lang: helpLang(),
+        mode: "help",
+      };
+      const res = await apiFetch("/api/chat", {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({
-          message: msg,
-          history: chatHistory.slice(0, -1),
-          lang: helpLang(),
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || t("ai.fail"));
       const reply = data.reply || "";
-      appendBubble("bot", reply);
+      if (pending && pending.isConnected) {
+        pending.classList.remove("hc-bubble-pending");
+        const body = pending.querySelector(".hc-bubble-text");
+        if (body) body.textContent = reply;
+        else pending.textContent = reply;
+        if (window.SparlioAiMulti && typeof window.SparlioAiMulti.attachSpeakButton === "function") {
+          window.SparlioAiMulti.attachSpeakButton(pending, reply, helpLang);
+        }
+      } else {
+        appendBubble("bot", reply);
+      }
       chatHistory.push({ role: "assistant", content: reply });
       if (helpAiMulti) helpAiMulti.speakReply(reply);
     } catch (err) {
-      appendBubble("bot", err.message || t("err.generic"));
+      const errText = err.message || t("err.generic");
+      if (pending && pending.isConnected) {
+        pending.classList.remove("hc-bubble-pending");
+        const body = pending.querySelector(".hc-bubble-text");
+        if (body) body.textContent = errText;
+        else pending.textContent = errText;
+      } else {
+        appendBubble("bot", errText);
+      }
     } finally {
       btn.disabled = false;
       input.focus();
@@ -315,7 +324,7 @@
     const btn = $("hc-rating-submit");
     btn.disabled = true;
     try {
-      const res = await fetch("/api/support/rating", {
+      const res = await apiFetch("/api/support/rating", {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({
@@ -344,7 +353,7 @@
     const alert = $("hc-delete-alert");
     setAlert(alert, "");
     try {
-      await fetch("/api/support/exit-survey", {
+      await apiFetch("/api/support/exit-survey", {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({
@@ -368,7 +377,7 @@
     btn.disabled = true;
     setAlert(alert, "");
     try {
-      const res = await fetch("/api/support/delete-account", {
+      const res = await apiFetch("/api/support/delete-account", {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({ confirm_text: confirmText, confirmed: true }),
@@ -386,7 +395,13 @@
     }
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
+  let helpBooted = false;
+
+  function bootHelpCenter() {
+    if (helpBooted) return true;
+    if (!$("hc-chat-log") && !$("hc-contact-form")) return false;
+    helpBooted = true;
+
     initFontToggle();
     prefillContact();
     updateAuthUi();
@@ -437,5 +452,15 @@
     if (sendSurvey) sendSurvey.addEventListener("click", submitExitSurvey);
     const finalDel = $("hc-delete-final");
     if (finalDel) finalDel.addEventListener("click", confirmDelete);
-  });
+    return true;
+  }
+
+  window.SparlioHelpCenter = { boot: bootHelpCenter };
+  window.SparlioHelpCenterBoot = bootHelpCenter;
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootHelpCenter);
+  } else {
+    bootHelpCenter();
+  }
 })();
