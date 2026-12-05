@@ -20,12 +20,12 @@ logger = logging.getLogger("sparlio.gemini_chat")
 ChatMode = str  # "help" | "recipe"
 HistoryItem = Union[Dict[str, Any], Any]
 
-# Prefer configured model, then known-good public Gemini Flash variants.
+# Primary production model, then known-good public Gemini Flash variants.
 _DEFAULT_MODELS = (
-    "gemini-3.5-flash-lite",
-    "gemini-2.5-flash",
     "gemini-2.0-flash",
+    "gemini-2.5-flash",
     "gemini-flash-latest",
+    "gemini-3.5-flash-lite",
     "gemini-1.5-flash",
 )
 
@@ -53,28 +53,28 @@ LANG_NAMES = {
 
 
 def _live_gemini_api_key() -> str:
-    """Fresh read — Render injects GEMINI_API_KEY into process env."""
-    for name in (
-        "GEMINI_API_KEY",
-        "GOOGLE_API_KEY",
-        "GOOGLE_AI_API_KEY",
-        "GOOGLE_GEMINI_API_KEY",
-    ):
-        val = (os.getenv(name) or "").strip().strip('"').strip("'")
-        if val:
-            return val
-    # Fall back to settings snapshot (local boot via env_bootstrap / start_sparlio)
+    """Fresh read via os.getenv('GEMINI_API_KEY') — required on Render."""
+    val = (os.getenv("GEMINI_API_KEY") or "").strip().strip('"').strip("'")
+    if val:
+        return val
+    # Local boot helpers may expose aliases; never required in production.
+    for name in ("GOOGLE_API_KEY", "GOOGLE_AI_API_KEY", "GOOGLE_GEMINI_API_KEY"):
+        alt = (os.getenv(name) or "").strip().strip('"').strip("'")
+        if alt:
+            return alt
+    # Fall back to settings snapshot (local env_bootstrap / start_sparlio)
     return (settings.gemini_api_key or "").strip()
 
 
 def gemini_configured() -> bool:
-    return bool(_live_gemini_api_key())
+    return bool((os.getenv("GEMINI_API_KEY") or "").strip()) or bool(_live_gemini_api_key())
 
 
 def _model_candidates() -> List[str]:
-    primary = (os.getenv("GEMINI_MODEL") or settings.gemini_model or "").strip()
+    # Always prefer gemini-2.0-flash unless GEMINI_MODEL is explicitly set.
+    primary = (os.getenv("GEMINI_MODEL") or settings.gemini_model or "gemini-2.0-flash").strip()
     out: List[str] = []
-    for m in (primary,) + _DEFAULT_MODELS:
+    for m in (primary, "gemini-2.0-flash") + _DEFAULT_MODELS:
         if m and m not in out:
             out.append(m)
     return out
