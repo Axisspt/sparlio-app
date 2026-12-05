@@ -129,9 +129,32 @@ async def chat(req: ChatRequest, request: Request):
     except Exception as exc:
         logger.exception("Unexpected chat failure: %s", exc)
         reply, engine, ok = fallback_ai_reply(msg, lang), "error", False
+        try:
+            from services.admin_store import admin_store
+
+            admin_store.add_log(
+                message=str(exc)[:500],
+                level="error",
+                kind="chat",
+                meta={"mode": mode, "lang": lang},
+            )
+        except Exception:
+            pass
     metrics.record_chat(
         ok=ok, engine=engine, latency_ms=(time.perf_counter() - t0) * 1000.0
     )
+    if not ok:
+        try:
+            from services.admin_store import admin_store
+
+            admin_store.add_log(
+                message=f"chat engine={engine}",
+                level="warn",
+                kind="chat",
+                meta={"mode": mode, "lang": lang},
+            )
+        except Exception:
+            pass
 
     reply = reply or fallback_ai_reply(msg, lang)
     reply, redirect = detect_hilfsdienst_redirect(reply)
