@@ -27,6 +27,14 @@ class CreatorIntentTests(unittest.TestCase):
         self.assertEqual(parse_local_intent("show inbox")["intent"], "inbox")
         self.assertEqual(parse_local_intent("report")["intent"], "inbox")
 
+    def test_systems(self):
+        self.assertEqual(parse_local_intent("systems")["intent"], "systems")
+        self.assertEqual(parse_local_intent("jarvis")["intent"], "systems")
+
+    def test_prioritize_draft(self):
+        self.assertEqual(parse_local_intent("prioritize")["intent"], "prioritize")
+        self.assertEqual(parse_local_intent("draft T-ABC123DEF0")["id"], "T-ABC123DEF0")
+
     def test_send_ticket(self):
         hit = parse_local_intent("send T-ABC123DEF0: Thanks, fixed.")
         self.assertEqual(hit["intent"], "send")
@@ -40,6 +48,7 @@ class CreatorIntentTests(unittest.TestCase):
 
     def test_help(self):
         self.assertEqual(parse_local_intent("help")["intent"], "help")
+        self.assertEqual(parse_local_intent("capabilities")["intent"], "help")
 
     def test_freeform_falls_through(self):
         self.assertIsNone(parse_local_intent("brainstorm a new onboarding flow for Märkte"))

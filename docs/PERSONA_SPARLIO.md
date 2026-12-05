@@ -20,14 +20,22 @@ Verified via **server env only** (never hardcode personal emails in git):
 1. `CREATOR_TOKEN` + header `X-Sparlio-Creator-Token`, **or**
 2. Logged-in email listed in `CREATOR_EMAILS` (Render / `.env`, gitignored)
 
-Creator work is **isolated** from the normal shopper UI:
-- Open **`/creator`** — Gmail-like inbox (who sent what) + dedicated Creator AI chat
-- Normal `/` stays unchanged for everyone else
-- **Programmed (no AI API):** inbox list, `show inbox`, `send <id>: answer` → formal Dear…/Yours sincerely Creator email
-- **Optional AI API:** free-form chat when Gemini/Groq/etc. keys exist; desk still works without them
-- APIs: `/api/creator/inquiries`, `/command`, `/inquiries/{id}/reply`, …
+## J.A.R.V.I.S. (creator only)
+Isolated at **`/creator`** — normal `/` UI unchanged.
 
-Set on Render: `CREATOR_EMAILS=…` (same privacy as API keys).
+| Command | What it does | AI API? |
+|---------|----------------|---------|
+| `systems` / `jarvis` | Full board: keys, metrics, inbox, mail | No |
+| `show inbox` / `report` | Who sent what | No |
+| `open <id>` | Ticket detail | No |
+| `draft <id>` | Suggest reply body | No |
+| `send <id>: answer` | Formal Dear… / Yours sincerely Creator email | No |
+| `prioritize` | Triage open inquiries | No |
+| `remember: note` | Store preference | No |
+| `help` | Capability matrix | No |
+| free chat | Counsel / brainstorm | Optional |
+
+Set on Render: `CREATOR_EMAILS=…` (secret, like API keys).
 
 ## Teach Sparlio (self-improve memory)
 With admin token:

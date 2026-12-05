@@ -54,19 +54,30 @@ class InquiryReplyIn(BaseModel):
 
 @router.get("/status")
 async def creator_status(user: Dict[str, Any] = Depends(require_creator)):
+    from knowledge.creator_jarvis import CAPABILITIES, JARVIS_FULL, JARVIS_NAME
+
     return {
         "ok": True,
         "is_creator": True,
         "name": user.get("name"),
-        # email omitted from public-ish payload shape; client already has session
+        "jarvis": {"name": JARVIS_NAME, "full": JARVIS_FULL},
         "assistants": [
+            {"id": "jarvis", "name": JARVIS_NAME, "role": "creator_companion"},
             {"id": "ops", "name": "Sparlio Ops", "role": "operations"},
             {"id": "product", "name": "Sparlio Product", "role": "experience"},
-            {"id": "support", "name": "Sparlio Support Desk", "role": "inquiries"},
+            {"id": "support", "name": "Support Desk", "role": "inquiries"},
         ],
+        "capabilities": CAPABILITIES,
         "boss_protocol": True,
         "ultimate_access": True,
     }
+
+
+@router.get("/systems")
+async def creator_systems(user: Dict[str, Any] = Depends(require_creator)):
+    from services.creator_jarvis import systems_scan
+
+    return {"ok": True, "report": systems_scan()}
 
 
 @router.get("/briefing")
@@ -318,9 +329,11 @@ async def creator_command(
         creator_mode=True,
     )
     try:
+        from knowledge.creator_jarvis import JARVIS_VOICE
         from services.creator_inquiries import inquiries_prompt_digest
 
         ctx["inquiries_digest"] = inquiries_prompt_digest(18)
+        ctx["jarvis_voice"] = JARVIS_VOICE
     except Exception:
         ctx["inquiries_digest"] = ""
 
@@ -331,13 +344,23 @@ async def creator_command(
         prefixed = f"@product {msg}"
 
     ctx["assistant_lane"] = lane
+    jarvis_prefix = ""
+    try:
+        from knowledge.creator_jarvis import JARVIS_VOICE
+
+        jarvis_prefix = JARVIS_VOICE + "\n\n"
+    except Exception:
+        pass
     if ctx.get("inquiries_digest"):
         prefixed = (
-            "[Creator inquiry feed — who sent what]\n"
+            jarvis_prefix
+            + "[Creator inquiry feed — who sent what]\n"
             + ctx["inquiries_digest"]
             + "\n\n[Boss command]\n"
             + prefixed
         )
+    elif jarvis_prefix:
+        prefixed = jarvis_prefix + prefixed
 
     history = list(body.history or [])[-12:]
     try:
@@ -354,15 +377,16 @@ async def creator_command(
         reply, engine = ("", "error")
 
     if engine in ("error", "unconfigured") or not (reply or "").strip():
-        from services.creator_agent import HELP_TEXT, format_inbox_report
+        from services.creator_agent import format_inbox_report
+        from services.creator_jarvis import list_capabilities
 
         reply = (
-            "No AI API needed for desk work — use programmed commands:\n\n"
+            "JARVIS: AI uplink offline — local systems still online, boss.\n\n"
             + format_inbox_report(12)
             + "\n\n"
-            + HELP_TEXT
+            + list_capabilities()
         )
-        engine = "creator_local_fallback"
+        engine = "jarvis_local_fallback"
 
     # Light memory: store short boss preferences when they say remember/merke
     low = msg.lower()
@@ -384,7 +408,7 @@ async def creator_command(
         "assistant": lane,
         "creator_mode": True,
         "persona": "sparlio",
-        "ai_required": engine not in ("creator_local", "creator_local_fallback", "persona", "persona_creator"),
+        "ai_required": not str(engine or "").startswith(("jarvis", "creator_local", "persona")),
     }
 
 

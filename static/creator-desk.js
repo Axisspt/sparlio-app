@@ -55,16 +55,17 @@
       '<div class="sp-cd-mail-list" id="sp-cd-mail-list"></div>' +
       '<div class="sp-cd-mail-detail" id="sp-cd-mail-detail" hidden></div>' +
       "</section>" +
-      '<section class="sp-cd-panel" aria-label="Creator AI">' +
-      '<div class="sp-cd-panel-h"><h2>Creator AI — stays on duty</h2>' +
-      '<button type="button" data-cd="help">Commands</button></div>' +
+      '<section class="sp-cd-panel" aria-label="JARVIS">' +
+      '<div class="sp-cd-panel-h"><h2>J.A.R.V.I.S. — on duty</h2>' +
+      '<button type="button" data-cd="help">Capabilities</button></div>' +
       '<div class="sp-cd-chat-log" id="sp-cd-chat-log"></div>' +
       '<div class="sp-cd-chat-compose">' +
-      '<p class="sp-cd-hint">Programmed desk: inbox + formal email send work without AI API. Free chat uses AI keys if set.</p>' +
-      '<textarea id="sp-cd-input" placeholder="e.g. show inbox   ·   send T-ABC123: Thanks, we fixed it.   ·   report"></textarea>' +
+      '<p class="sp-cd-hint">JARVIS: inbox · send · systems · draft · prioritize = programmed. Free chat = AI keys if set.</p>' +
+      '<textarea id="sp-cd-input" placeholder="jarvis · show inbox · prioritize · draft T-… · send T-…: answer"></textarea>' +
       '<div class="sp-cd-chat-row">' +
-      '<button type="button" data-cd="send">Send to AI</button>' +
-      '<button type="button" class="ghost" data-cd="inbox-cmd">Show inbox</button>' +
+      '<button type="button" data-cd="send">Command</button>' +
+      '<button type="button" class="ghost" data-cd="systems">Systems</button>' +
+      '<button type="button" class="ghost" data-cd="inbox-cmd">Inbox</button>' +
       '<button type="button" class="ghost" data-cd="reply-selected">Email selected</button>' +
       "</div></div></section></div>"
     );
@@ -212,6 +213,7 @@
     var act = btn.getAttribute("data-cd");
     if (act === "refresh-mail") refreshMail();
     else if (act === "help") runCommand("help");
+    else if (act === "systems") runCommand("systems");
     else if (act === "send") {
       var input = document.getElementById("sp-cd-input");
       var msg = input ? input.value : "";
@@ -255,14 +257,8 @@
         }
       });
     }
-    pushBubble(
-      "ai",
-      "Creator desk online. Left = inbox (who sent what). Right = me.\n" +
-        "Try: show inbox\nOr: send <ticket-id>: your answer\n" +
-        "I wrap replies as Dear… / Yours sincerely, Creator and email their contact address.\n" +
-        "Inbox + send = programmed (no AI API). Free chat = AI when keys exist.",
-      "creator_local"
-    );
+    pushBubble("ai", "Booting JARVIS…", "system");
+    runCommand("systems", { silentBoss: true });
     refreshMail();
     return true;
   }

@@ -11,21 +11,13 @@ from typing import Any, Dict, List, Optional, Tuple
 logger = logging.getLogger("sparlio.creator_agent")
 
 
-HELP_TEXT = """Boss — I'm your dedicated Creator assistant (programmed desk + optional AI).
+def _help_text() -> str:
+    from services.creator_jarvis import list_capabilities
 
-I can:
-• show / inbox / report — list who sent what
-• open <id> — detail one inquiry (e.g. open T-ABC123)
-• send <id>: <your answer> — email them a formal letter (Dear… / Yours sincerely, Creator)
-• send to <email>: <answer> — same, by contact email
-• status / briefing — Ops + Product pulse
+    return list_capabilities()
 
-Examples:
-  show inbox
-  send T-1A2B3C4D5E: Thanks for reporting the Liste glitch — it's fixed.
-  send to user@example.com: We shipped your suggestion.
 
-Inbox + email sending work without an AI API. Free-form chat uses AI when keys are configured."""
+HELP_TEXT = ""  # resolved lazily via _help_text() so JARVIS matrix stays single-source
 
 
 def _find_inquiry(inquiry_id: str = "", email: str = "") -> Optional[Dict[str, Any]]:
@@ -161,35 +153,68 @@ def parse_local_intent(message: str) -> Optional[Dict[str, Any]]:
     text = raw
     low = text.lower().strip()
 
-    if low in ("help", "hilfe", "?", "commands", "what can you do"):
+    if low in (
+        "help",
+        "hilfe",
+        "?",
+        "commands",
+        "what can you do",
+        "capabilities",
+        "capability",
+        "list commands",
+    ):
         return {"intent": "help"}
 
-    if any(
-        low == k or low.startswith(k + " ")
-        for k in (
-            "show",
-            "inbox",
-            "list",
-            "report",
-            "what's new",
-            "whats new",
-            "zeige",
-            "posteingang",
-            "bericht",
-        )
-    ) or low in ("show inbox", "list inquiries", "who wrote", "who sent"):
-        if "open" in low:
-            pass  # fall to open parser
-        else:
-            return {"intent": "inbox"}
+    if low in (
+        "systems",
+        "scan",
+        "jarvis",
+        "system scan",
+        "systems scan",
+        "full status",
+        "board",
+    ):
+        return {"intent": "systems"}
+
+    if low in ("prioritize", "triage", "priority", "queue"):
+        return {"intent": "prioritize"}
+
+    # draft <id>
+    m = re.match(r"^(?:draft|entwurf)\s+([A-Za-z0-9_\-]+)\s*$", text, re.I)
+    if m:
+        return {"intent": "draft", "id": m.group(1)}
+
+    # remember: note
+    m = re.match(r"^(?:remember|merke|merk dir)\s*:?\s+(.+)$", text, re.I | re.S)
+    if m:
+        return {"intent": "remember", "note": m.group(1).strip()}
+
+    # open / show <ticket-id>
+    m = re.match(r"^(?:open|zeige|show)\s+([A-Za-z0-9_\-]+)\s*$", text, re.I)
+    if m:
+        token = m.group(1)
+        if token.lower() not in ("inbox", "inquiries", "mail", "all", "report"):
+            return {"intent": "open", "id": token}
+
+    if low in (
+        "show inbox",
+        "inbox",
+        "list",
+        "list inquiries",
+        "report",
+        "what's new",
+        "whats new",
+        "zeige inbox",
+        "posteingang",
+        "who wrote",
+        "who sent",
+        "show",
+        "bericht",
+    ) or low.startswith("show inbox") or low.startswith("list inquiry"):
+        return {"intent": "inbox"}
 
     if low in ("status", "briefing", "ops", "product pulse", "melde dich"):
         return {"intent": "briefing"}
-
-    # open <id>
-    m = re.match(r"^(?:open|zeige|show)\s+([A-Za-z0-9_\-]+)\s*$", text, re.I)
-    if m:
-        return {"intent": "open", "id": m.group(1)}
 
     # send <id>: <answer>   OR  send to <email>: <answer>
     m = re.match(
@@ -204,8 +229,6 @@ def parse_local_intent(message: str) -> Optional[Dict[str, Any]]:
             return {"intent": "send", "email": target.lower(), "answer": answer}
         return {"intent": "send", "id": target, "answer": answer}
 
-    # Natural-ish: "send this to T-xxx: ..." already covered
-    # "tell user@x that ..."
     m = re.match(
         r"^(?:tell|schreib)\s+(\S+@\S+)\s+(?:that|dass|:)\s*(.+)$",
         text,
@@ -227,22 +250,71 @@ async def handle_local(
     """
     intent = parse_local_intent(message)
     if not intent:
-        # Soft match: message is only about inbox
         low = (message or "").lower()
         if any(k in low for k in ("who sent", "who wrote", "welche anfrage", "wer hat")):
             intent = {"intent": "inbox"}
+        elif "jarvis" in low and len(low.split()) <= 4:
+            intent = {"intent": "systems"}
         else:
             return None
 
     kind = intent["intent"]
     if kind == "help":
-        return {"ok": True, "reply": HELP_TEXT, "engine": "creator_local", "action": "help"}
+        return {
+            "ok": True,
+            "reply": _help_text(),
+            "engine": "jarvis_local",
+            "action": "help",
+        }
+
+    if kind == "systems":
+        from services.creator_jarvis import systems_scan
+
+        return {
+            "ok": True,
+            "reply": systems_scan(),
+            "engine": "jarvis_local",
+            "action": "systems",
+        }
+
+    if kind == "prioritize":
+        from services.creator_jarvis import prioritize_inquiries
+
+        return {
+            "ok": True,
+            "reply": prioritize_inquiries(15),
+            "engine": "jarvis_local",
+            "action": "prioritize",
+        }
+
+    if kind == "draft":
+        from services.creator_jarvis import draft_reply
+
+        return {
+            "ok": True,
+            "reply": draft_reply(intent.get("id") or "", lang=lang),
+            "engine": "jarvis_local",
+            "action": "draft",
+        }
+
+    if kind == "remember":
+        from services.persona_memory import persona_memory
+
+        note = (intent.get("note") or "").strip()[:500]
+        if note:
+            persona_memory.remember(note, audience="creator", weight=1.3, meta={"tag": "jarvis"})
+        return {
+            "ok": True,
+            "reply": f"JARVIS: noted, boss — stored preference.\n“{note}”",
+            "engine": "jarvis_local",
+            "action": "remember",
+        }
 
     if kind == "inbox":
         return {
             "ok": True,
-            "reply": format_inbox_report(30),
-            "engine": "creator_local",
+            "reply": "JARVIS inbox report:\n\n" + format_inbox_report(30),
+            "engine": "jarvis_local",
             "action": "inbox",
         }
 
@@ -251,40 +323,25 @@ async def handle_local(
         if not row:
             return {
                 "ok": True,
-                "reply": f"No inquiry matching {intent.get('id')}. Try: show inbox",
-                "engine": "creator_local",
+                "reply": f"JARVIS: no inquiry matching {intent.get('id')}. Try: show inbox",
+                "engine": "jarvis_local",
                 "action": "open",
             }
         return {
             "ok": True,
             "reply": format_inquiry_detail(row),
-            "engine": "creator_local",
+            "engine": "jarvis_local",
             "action": "open",
             "inquiry": row,
         }
 
     if kind == "briefing":
-        # Lightweight programmed briefing without FastAPI deps
-        from services.creator_inquiries import unified_inquiries
-        import ai_manager
+        from services.creator_jarvis import systems_scan
 
-        items = unified_inquiries(15)
-        slots = ai_manager.configured_slots()
-        active = [k for k, v in slots.items() if v]
-        lines = [
-            "Programmed briefing (no AI required):",
-            f"• AI keys configured: {', '.join(active) if active else 'none — chat fallback uses local commands only'}",
-            f"• Inquiries loaded: {len(items)}",
-        ]
-        for r in items[:5]:
-            who = r.get("email") or r.get("name") or "anon"
-            lines.append(f"  – {r.get('id')} {who}: {str(r.get('message') or '')[:80]}")
-        lines.append("")
-        lines.append("Say: show inbox   or   send <id>: <answer>")
         return {
             "ok": True,
-            "reply": "\n".join(lines),
-            "engine": "creator_local",
+            "reply": systems_scan(),
+            "engine": "jarvis_local",
             "action": "briefing",
         }
 
@@ -298,18 +355,18 @@ async def handle_local(
         if not result.get("ok"):
             return {
                 "ok": True,
-                "reply": f"Send failed: {result.get('error')}",
-                "engine": "creator_local",
+                "reply": f"JARVIS: send failed — {result.get('error')}",
+                "engine": "jarvis_local",
                 "action": "send_error",
             }
         preview = result.get("preview") or ""
         return {
             "ok": True,
             "reply": (
-                f"Sent formal email to {result.get('to')} "
-                f"(via {result.get('delivery') or 'email'}).\n\nPreview:\n{preview}"
+                f"JARVIS: message dispatched to {result.get('to')} "
+                f"(via {result.get('delivery') or 'email'}), boss.\n\nPreview:\n{preview}"
             ),
-            "engine": "creator_local",
+            "engine": "jarvis_local",
             "action": "send",
             "mail": result,
         }
