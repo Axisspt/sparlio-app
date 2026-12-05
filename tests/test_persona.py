@@ -42,18 +42,17 @@ class PersonaTests(unittest.TestCase):
         finally:
             os.environ.pop("CREATOR_EMAILS", None)
 
-    def test_no_hardcoded_creator_email_constant(self):
-        # Guard: creator identity must come from env, not a DEFAULT_* email in source
+    def test_public_tree_excludes_creator_overlay(self):
         import pathlib
 
         root = pathlib.Path(ROOT)
-        assistants = (root / "knowledge" / "creator_assistants.py").read_text(encoding="utf-8")
-        self.assertNotIn("DEFAULT_CREATOR_EMAIL", assistants)
         persona = (root / "services" / "persona.py").read_text(encoding="utf-8")
         self.assertIn("CREATOR_EMAILS", persona)
         self.assertNotIn("built_in", persona)
-        example = (root / ".env.example").read_text(encoding="utf-8")
-        self.assertIn("NEVER commit", example)
+        self.assertFalse((root / "knowledge" / "creator_assistants.py").exists())
+        self.assertFalse((root / "routes" / "creator.py").exists())
+        self.assertFalse((root / "_internal" / "desk").exists())
+        self.assertFalse((root / "services" / "creator_gate.py").exists())
 
     def test_assistant_lane(self):
         self.assertEqual(resolve_assistant_lane("@ops status"), "ops")

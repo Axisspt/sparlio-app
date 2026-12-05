@@ -37,8 +37,25 @@ from routes.admin import router as admin_router
 from routes.public_feedback import router as public_feedback_router
 from routes.ops import router as ops_router
 from routes.legacy_bridge import mount_legacy_if_enabled
-from services.creator_gate import api_enabled as _creator_api_on
-from services.creator_gate import desk_path as _creator_desk_path
+
+# Creator/JARVIS desk is optional — present only when private overlay was merged at build.
+def _creator_api_on() -> bool:
+    try:
+        from services.creator_gate import api_enabled
+
+        return bool(api_enabled())
+    except Exception:
+        return False
+
+
+def _creator_desk_path():
+    try:
+        from services.creator_gate import desk_path
+
+        return desk_path()
+    except Exception:
+        return None
+
 
 configure_logging()
 app = FastAPI(title=settings.app_name)

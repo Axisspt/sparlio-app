@@ -5,7 +5,8 @@ services:
     name: sparlio
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt
+    # Overlay fetch runs only when CREATOR_OVERLAY_TOKEN is set (private desk repo).
+    buildCommand: "bash scripts/fetch_creator_overlay.sh && pip install -r requirements.txt"
     # Render injects $PORT — bind all interfaces for the public web service
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
@@ -50,7 +51,11 @@ services:
         sync: false
       - key: ADMIN_TOKEN
         sync: false
-      # Internal ops (optional secrets — leave empty to disable; never commit values)
+      # Private creator overlay (GitHub PAT with read access to sparlio-desk)
+      - key: CREATOR_OVERLAY_TOKEN
+        sync: false
+      - key: CREATOR_OVERLAY_REPO
+        sync: false
       - key: CREATOR_EMAILS
         sync: false
       - key: CREATOR_TOKEN

@@ -7,11 +7,6 @@ from __future__ import annotations
 import os
 from typing import Any, Dict, List, Optional, Tuple
 
-from knowledge.creator_assistants import (
-    BOSS_PROTOCOL,
-    OPS_ASSISTANT,
-    PRODUCT_ASSISTANT,
-)
 from knowledge.persona_sparlio import (
     CREATOR_VOICE,
     CREATOR_WHO_DE,
@@ -20,6 +15,18 @@ from knowledge.persona_sparlio import (
     PUBLIC_WHO_EN,
     SPARLIO_IDENTITY,
 )
+
+# Optional private-overlay packs (absent on public clones)
+try:
+    from knowledge.creator_assistants import (  # type: ignore
+        BOSS_PROTOCOL,
+        OPS_ASSISTANT,
+        PRODUCT_ASSISTANT,
+    )
+except Exception:
+    BOSS_PROTOCOL = "# Boss protocol\nVerified creator session — candid co-builder tone."
+    OPS_ASSISTANT = "# Ops\nFocus on reliability and AI pool health."
+    PRODUCT_ASSISTANT = "# Product\nFocus on tester UX and ship priorities."
 
 
 def _split_emails(raw: str) -> List[str]:
@@ -148,13 +155,11 @@ def match_persona_fast(
             en = (lang or "de").lower().startswith("en")
             if en:
                 reply = (
-                    "Boss — dual report standing by. Open Creator Cockpit on Konto for live Ops + Product "
-                    "briefing, or say @ops / @product with a command and we'll execute."
+                    "Boss — dual report standing by. Say @ops / @product with a command and we'll execute."
                 )
             else:
                 reply = (
-                    "Boss — Dual-Report bereit. Öffne das Creator-Cockpit unter Konto für Ops + Product, "
-                    "oder schreib @ops / @product mit einem Befehl."
+                    "Boss — Dual-Report bereit. Schreib @ops / @product mit einem Befehl."
                 )
             return reply, "persona_creator"
         # Short creator huddle openers
