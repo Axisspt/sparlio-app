@@ -17,11 +17,13 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 import env_bootstrap  # noqa: F401
 from auth_api import DATABASE_URL, get_conn, optional_user, send_email
+from services.client_ip import client_ip
+from services.rate_limit import public_write_limiter
 
 logger = logging.getLogger("sparlio.payment_demo")
 
@@ -247,12 +249,24 @@ def _safe_meta(req: SendCodeReq, method: str) -> Dict[str, Any]:
     return meta
 
 
+def _checkout_limit(request: Request, bucket: str) -> None:
+    allowed, retry_after = public_write_limiter.allow(f"{bucket}:" + client_ip(request))
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many checkout attempts. Please wait.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+
 @router.post("/init", response_model=CheckoutInitResp)
 async def checkout_init(
     req: CheckoutInitReq,
+    request: Request,
     authorization: Optional[str] = Header(None),
     x_sparlio_token: Optional[str] = Header(None, alias="X-Sparlio-Token"),
 ):
+    _checkout_limit(request, "demo-checkout-init")
     ensure_demo_orders_table()
     items, total = _validate_items(req.items, req.delivery_fee, req.fulfillment)
     auth_user = optional_user(authorization=authorization, x_sparlio_token=x_sparlio_token)
@@ -308,7 +322,8 @@ async def checkout_init(
 
 
 @router.post("/send-code")
-async def checkout_send_code(req: SendCodeReq):
+async def checkout_send_code(req: SendCodeReq, request: Request):
+    _checkout_limit(request, "demo-checkout-code")
     ensure_demo_orders_table()
     checkout_id = (req.checkout_id or "").strip()
     row = _order_by_checkout(checkout_id)
@@ -366,7 +381,8 @@ async def checkout_send_code(req: SendCodeReq):
 
 
 @router.post("/authorize")
-async def checkout_authorize(req: AuthorizeReq):
+async def checkout_authorize(req: AuthorizeReq, request: Request):
+    _checkout_limit(request, "demo-checkout-auth")
     ensure_demo_orders_table()
     checkout_id = (req.checkout_id or "").strip()
     row = _order_by_checkout(checkout_id)

@@ -4,9 +4,14 @@ import re
 import base64
 import httpx
 from pathlib import Path
-from fastapi import APIRouter, UploadFile, File, Form
+from fastapi import APIRouter, UploadFile, File, Form, Request
+
+from services.client_ip import client_ip
+from services.rate_limit import public_write_limiter
 
 router = APIRouter(prefix="/api/scan", tags=["scan"])
+
+_MAX_SCAN_BYTES = int(os.getenv("SPARLIO_MAX_UPLOAD_BYTES") or str(6_291_456))
 
 _ENV_LOADED = False
 
@@ -85,8 +90,20 @@ def _normalize_items(raw_items, lang: str):
 
 
 @router.post("/image")
-async def scan_image(file: UploadFile = File(...), lang: str = Form("de")):
+async def scan_image(
+    request: Request,
+    file: UploadFile = File(...),
+    lang: str = Form("de"),
+):
     _load_dotenv_once()
+    allowed, retry_after = public_write_limiter.allow("scan:" + client_ip(request))
+    if not allowed:
+        return {
+            "ok": False,
+            "engine": "rate_limited",
+            "items": [],
+            "error": f"Too many scans. Retry in {retry_after}s.",
+        }
     try:
         raw_bytes = await file.read()
     except Exception:
@@ -94,6 +111,13 @@ async def scan_image(file: UploadFile = File(...), lang: str = Form("de")):
 
     if not raw_bytes:
         return {"ok": False, "engine": "error", "items": [], "error": "Empty image upload."}
+    if len(raw_bytes) > _MAX_SCAN_BYTES:
+        return {
+            "ok": False,
+            "engine": "error",
+            "items": [],
+            "error": f"Image too large (max {_MAX_SCAN_BYTES} bytes).",
+        }
 
     mime = file.content_type or "image/jpeg"
     if not str(mime).startswith("image/"):

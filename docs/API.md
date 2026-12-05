@@ -19,12 +19,31 @@ Human catalog of live routes. Full OpenAPI remains at `/docs` when the app is ru
 | POST | `/api/chat/stream` | Additive SSE |
 | GET | `/api/chat/health` | Chat subsystem ping |
 
+## Auth (additive hardening)
+
+| Method | Path | Notes |
+|--------|------|--------|
+| POST | `/api/auth/signup` | Rate-limited |
+| POST | `/api/auth/login` | Rate-limited |
+| POST | `/api/auth/verify` | OTP rate-limited |
+| POST | `/api/auth/logout` | Additive ack — clients drop token |
+
+## Payments
+
+| Method | Path | Notes |
+|--------|------|--------|
+| POST | `/api/create-checkout-session` | Rate-limited; optional `Idempotency-Key` |
+| GET | `/api/payment-success` | Sandbox gated on Render |
+| POST | `/api/stripe/webhook` | Strict signature on Render |
+
 ## Admin & feedback
 
 | Method | Path | Auth |
 |--------|------|------|
 | POST | `/api/feedback` | Public (rate-limited) → admin store |
 | GET/POST | `/api/admin/*` | `X-Admin-Token` |
+| GET | `/api/admin/audit` | Security/payment audit trail |
+| POST | `/api/ops/cron/backup` | `X-Cron-Secret` or admin token |
 | GET | `/admin` | Admin portal UI |
 
 ## Edge / ops

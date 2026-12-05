@@ -327,5 +327,14 @@ async def save_user_lists(
         raise HTTPException(403, "Kein Zugriff auf fremde Listen.")
 
     payload = _normalize_payload(req.state if req.state is not None else req.lists_data)
+    try:
+        blob = json.dumps(payload, ensure_ascii=False)
+    except Exception:
+        raise HTTPException(400, "Listen-Daten ungültig.")
+    if len(blob.encode("utf-8")) > 750_000:
+        raise HTTPException(413, "Listen-Daten zu groß.")
+    lists = payload.get("lists") if isinstance(payload, dict) else None
+    if isinstance(lists, dict) and len(lists) > 80:
+        raise HTTPException(400, "Zu viele Listen.")
     _save_for(email, user_id, payload)
     return {"ok": True, "user_id": user_id, "state": payload}

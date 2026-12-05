@@ -35,4 +35,10 @@ def configure_logging() -> None:
         root.addHandler(handler)
     root.setLevel(level)
     logging.getLogger("sparlio").setLevel(level)
+    try:
+        from services.log_scrub import install_scrub_filter
+
+        install_scrub_filter()
+    except Exception:
+        pass
     root._sparlio_configured = True  # type: ignore[attr-defined]

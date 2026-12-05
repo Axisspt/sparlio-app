@@ -22,6 +22,7 @@ class EdgeMetrics:
         self.provider_fail: Dict[str, int] = defaultdict(int)
         self.latency_ms_sum = 0.0
         self.latency_ms_count = 0
+        self.counters: Dict[str, int] = defaultdict(int)
 
     def incr_request(self) -> None:
         with self._lock:
@@ -44,6 +45,10 @@ class EdgeMetrics:
         with self._lock:
             self.chat_rate_limited += 1
 
+    def incr(self, name: str, amount: int = 1) -> None:
+        with self._lock:
+            self.counters[name] += amount
+
     def snapshot(self) -> Dict[str, Any]:
         with self._lock:
             avg = (
@@ -60,6 +65,7 @@ class EdgeMetrics:
                 "chat_latency_ms_avg": avg,
                 "provider_success": dict(self.provider_success),
                 "provider_fail": dict(self.provider_fail),
+                "counters": dict(self.counters),
             }
 
 

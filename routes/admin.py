@@ -127,3 +127,14 @@ async def list_backups(
     from services.sqlite_backup import list_backups as _list
 
     return {"ok": True, "items": _list(limit)}
+
+
+@router.get("/audit")
+async def get_audit(
+    limit: int = Query(100, ge=1, le=500),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    _auth(x_admin_token)
+    from services.audit_log import audit_log
+
+    return {"ok": True, "items": audit_log.list_recent(limit)}

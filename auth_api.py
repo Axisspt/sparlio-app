@@ -345,13 +345,25 @@ class AddressReq(BaseModel):
     address: str
 
 
+def _clip(s: str, n: int) -> str:
+    return (s or "")[:n]
+
+
 @router.post("/signup")
 async def signup(req: SignupReq, request: Request):
+    from services.audit_log import audit_log
+    from services.auth_guard import enforce_signup
+    from services.edge_metrics import metrics
+
     email = req.email.strip().lower()
+    enforce_signup(request, email)
     if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
         raise HTTPException(400, "Ungültige E-Mail-Adresse.")
     if len(req.password) < 6:
         raise HTTPException(400, "Passwort muss mindestens 6 Zeichen lang sein.")
+    if len(req.password) > 200:
+        raise HTTPException(400, "Passwort zu lang.")
+    req.name = _clip(req.name.strip(), 120)
 
     code = f"{secrets.randbelow(900000) + 100000}"
     expires = int(time.time()) + 600
@@ -391,18 +403,29 @@ async def signup(req: SignupReq, request: Request):
             f"App öffnen: {links['url']}"
         ),
     )
+    metrics.incr("auth_signup")
+    audit_log.record("signup", actor=email, outcome="ok", meta={"delivery": channel})
     return {"ok": True, "delivery": channel, "dev_hint": code if channel == "console" else None}
 
 
 @router.post("/verify")
-async def verify_email(req: VerifyReq):
+async def verify_email(req: VerifyReq, request: Request):
+    from services.audit_log import audit_log
+    from services.auth_guard import enforce_otp
+    from services.edge_metrics import metrics
+
     email = req.email.strip().lower()
+    enforce_otp(request, email)
     user = db_exec("SELECT * FROM users WHERE email = ?", (email,), fetch="one")
     if not user:
+        metrics.incr("auth_otp_fail")
         raise HTTPException(404, "Konto nicht gefunden.")
     if user["otp_purpose"] != "verify" or user["otp_code"] != req.code.strip():
+        metrics.incr("auth_otp_fail")
+        audit_log.record("verify", actor=email, outcome="bad_code")
         raise HTTPException(400, "Falscher Bestätigungscode.")
     if int(time.time()) > int(user["otp_expires"]):
+        metrics.incr("auth_otp_fail")
         raise HTTPException(400, "Code abgelaufen. Bitte neu anfordern.")
 
     uid = (user.get("user_id") or "").strip() or (
@@ -414,14 +437,23 @@ async def verify_email(req: VerifyReq):
     )
     user["user_id"] = uid
     token = issue_session_token(user_id=uid, email=email)
+    metrics.incr("auth_verify_ok")
+    audit_log.record("verify", actor=email, outcome="ok")
     return {"ok": True, "user": user_public(user, token)}
 
 
 @router.post("/login")
-async def login(req: LoginReq):
+async def login(req: LoginReq, request: Request):
+    from services.audit_log import audit_log
+    from services.auth_guard import enforce_login
+    from services.edge_metrics import metrics
+
     email = req.email.strip().lower()
+    enforce_login(request, email)
     user = db_exec("SELECT * FROM users WHERE email = ?", (email,), fetch="one")
     if not user or not verify_password(req.password, user["pass_hash"]):
+        metrics.incr("auth_login_fail")
+        audit_log.record("login", actor=email, outcome="fail")
         raise HTTPException(401, "E-Mail oder Passwort falsch.")
     if int(user["verified"] or 0) != 1:
         raise HTTPException(403, "Bitte bestätige zuerst deine E-Mail-Adresse mit dem 6-stelligen Code.")
@@ -432,14 +464,24 @@ async def login(req: LoginReq):
         db_exec("UPDATE users SET user_id=? WHERE email=?", (uid, email))
         user["user_id"] = uid
     token = issue_session_token(user_id=uid, email=email)
+    metrics.incr("auth_login_ok")
+    audit_log.record("login", actor=email, outcome="ok")
     return {"ok": True, "user": user_public(user, token)}
 
 
 @router.post("/forgot-password")
 async def forgot_password(req: ForgotReq, request: Request):
+    from services.audit_log import audit_log
+    from services.auth_guard import enforce_forgot
+
     email = req.email.strip().lower()
+    enforce_forgot(request, email)
     user = db_exec("SELECT * FROM users WHERE email = ?", (email,), fetch="one")
     if not user:
+        # Optional uniform response to reduce email enumeration
+        if (os.getenv("AUTH_UNIFORM_ERRORS") or "").strip().lower() in ("1", "true", "yes", "on"):
+            audit_log.record("forgot", actor=email, outcome="unknown")
+            return {"ok": True, "delivery": "queued"}
         raise HTTPException(404, "Kein Konto mit dieser E-Mail gefunden.")
 
     code = f"{secrets.randbelow(900000) + 100000}"
@@ -468,11 +510,18 @@ async def forgot_password(req: ForgotReq, request: Request):
 
 @router.post("/reset-password")
 async def reset_password(req: ResetReq, request: Request):
+    from services.audit_log import audit_log
+    from services.auth_guard import enforce_otp
+
     email = req.email.strip().lower()
+    enforce_otp(request, email)
     if len(req.new_password) < 6:
         raise HTTPException(400, "Neues Passwort muss mindestens 6 Zeichen haben.")
+    if len(req.new_password) > 200:
+        raise HTTPException(400, "Passwort zu lang.")
     user = db_exec("SELECT * FROM users WHERE email = ?", (email,), fetch="one")
     if not user or user["otp_purpose"] != "reset" or user["otp_code"] != req.code.strip():
+        audit_log.record("reset", actor=email, outcome="bad_code")
         raise HTTPException(400, "Ungültiger Reset-Code.")
     if int(time.time()) > int(user["otp_expires"]):
         raise HTTPException(400, "Reset-Code ist abgelaufen.")
@@ -482,6 +531,7 @@ async def reset_password(req: ResetReq, request: Request):
         "UPDATE users SET pass_hash=?, verified=1, otp_code='', otp_expires=0, otp_purpose='' WHERE email=?",
         (p_hash, email),
     )
+    audit_log.record("reset", actor=email, outcome="ok")
 
     base = public_base_url(request)
     await send_email(
@@ -506,8 +556,24 @@ async def save_address(
     x_sparlio_token: Optional[str] = Header(None, alias="X-Sparlio-Token"),
 ):
     user = require_user(authorization=authorization, x_sparlio_token=x_sparlio_token)
-    db_exec("UPDATE users SET address=? WHERE email=?", (req.address.strip(), user["email"]))
+    addr = (req.address or "").strip()[:500]
+    db_exec("UPDATE users SET address=? WHERE email=?", (addr, user["email"]))
     return {"ok": True}
+
+
+@router.post("/logout")
+async def logout(
+    authorization: Optional[str] = Header(None),
+    x_sparlio_token: Optional[str] = Header(None, alias="X-Sparlio-Token"),
+):
+    """Additive logout acknowledgement — clients drop the token locally."""
+    from services.audit_log import audit_log
+
+    user = optional_user(authorization=authorization, x_sparlio_token=x_sparlio_token)
+    if user:
+        audit_log.record("logout", actor=user.get("email") or user.get("user_id") or "", outcome="ok")
+    return {"ok": True}
+
 
 
 @router.get("/me")

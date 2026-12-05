@@ -1,15 +1,17 @@
 import os
 import json
 import httpx
-from fastapi import APIRouter
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
 from typing import List, Optional
+
+from services.chat_guard import enforce_chat_rate_limit
 
 router = APIRouter(prefix="/api/recipes", tags=["recipes"])
 
 class RecipeSearchRequest(BaseModel):
-    query: str
-    servings: int = 2
+    query: str = Field(..., max_length=200)
+    servings: int = Field(2, ge=1, le=24)
     lang: str = "de"
 
 STRICT_CATALOG = {
@@ -177,8 +179,9 @@ async def fetch_fallback(query: str, lang: str) -> List[dict]:
     }]
 
 @router.post("/search")
-async def search_recipes(req: RecipeSearchRequest):
-    q = req.query.strip()
+async def search_recipes(req: RecipeSearchRequest, request: Request):
+    enforce_chat_rate_limit(request, bucket="recipes")
+    q = req.query.strip()[:200]
     lang = "en" if req.lang == "en" else "de"
     if not q:
         return {"recipes": [], "engine": "none"}
@@ -210,11 +213,11 @@ class StoreContext(BaseModel):
 
 
 class SubstituteRequest(BaseModel):
-    message: str
-    recipe_title: str = ""
-    ingredients: List[str] = []
+    message: str = Field(..., max_length=4000)
+    recipe_title: str = Field("", max_length=200)
+    ingredients: List[str] = Field(default_factory=list)
     lang: str = "de"
-    history: List[ChatTurn] = []
+    history: List[ChatTurn] = Field(default_factory=list)
     store: Optional[StoreContext] = None
 
 
@@ -366,7 +369,8 @@ async def fetch_substitute_groq(req: SubstituteRequest) -> Optional[dict]:
 
 
 @router.post("/substitute")
-async def substitute_ingredient(req: SubstituteRequest):
+async def substitute_ingredient(req: SubstituteRequest, request: Request):
+    enforce_chat_rate_limit(request, bucket="recipes")
     lang = "en" if req.lang == "en" else "de"
     msg = (req.message or "").strip()
     if not msg:

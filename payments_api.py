@@ -258,6 +258,8 @@ def _insert_pending_order(
 
 def _mark_order_paid(order_id: str, stripe_session_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
     """Mark paid. Returns (order_dict, newly_paid: bool). newly_paid is False if already paid."""
+    from services.payment_status import can_transition
+
     ensure_orders_table_local()
     row = _orders_exec(
         "SELECT * FROM orders WHERE order_id = ?",
@@ -270,6 +272,10 @@ def _mark_order_paid(order_id: str, stripe_session_id: Optional[str] = None) -> 
     # Avoid overwriting an existing session id with NULL
     sid = stripe_session_id or row.get("stripe_session_id")
     if not already_paid:
+        cur_status = (row.get("payment_status") or "pending").lower()
+        if not can_transition(cur_status, "paid"):
+            logger.warning("blocked status transition %s → paid for %s", cur_status, order_id)
+            return row
         _orders_exec(
             """
             UPDATE orders
@@ -480,7 +486,30 @@ async def create_checkout_session(
     request: Request,
     authorization: Optional[str] = Header(None),
     x_sparlio_token: Optional[str] = Header(None, alias="X-Sparlio-Token"),
+    x_idempotency_key: Optional[str] = Header(None, alias="Idempotency-Key"),
 ):
+    from services.audit_log import audit_log
+    from services.client_ip import client_ip
+    from services.edge_metrics import metrics
+    from services.idempotency import get_cached, put_cached
+    from services.rate_limit import public_write_limiter
+    from services.stripe_webhooks import sandbox_pay_allowed
+
+    allowed, retry_after = public_write_limiter.allow("checkout:" + client_ip(request))
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many checkout attempts. Please wait.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    idem_key = (x_idempotency_key or request.headers.get("x-idempotency-key") or "").strip()
+    if idem_key:
+        cached = get_cached(get_conn, idem_key, "create-checkout-session")
+        if cached:
+            metrics.incr("checkout_idempotent_hit")
+            return cached
+
     items, total = _validate_and_total(req)
     order_id = "SP-" + uuid.uuid4().hex[:10].upper()
     base = _public_base_url(request)
@@ -520,7 +549,7 @@ async def create_checkout_session(
             owner_user_id=owner_user_id,
             owner_email=owner_email,
         )
-        return {
+        out = {
             "ok": True,
             "mode": "stripe",
             "order_id": order_id,
@@ -530,6 +559,17 @@ async def create_checkout_session(
             "session_id": session["id"],
             "publishable_key": _stripe_publishable(),
         }
+        metrics.incr("checkout_created")
+        audit_log.record("checkout_create", actor=owner_email or owner_user_id, outcome="stripe", meta={"order_id": order_id})
+        if idem_key:
+            put_cached(get_conn, idem_key, "create-checkout-session", out)
+        return out
+
+    if not sandbox_pay_allowed():
+        raise HTTPException(
+            status_code=503,
+            detail="Stripe is not configured and sandbox checkout is disabled on this host.",
+        )
 
     # Safe sandbox fallback — no Stripe keys required for local E2E testing.
     _insert_pending_order(
@@ -542,7 +582,7 @@ async def create_checkout_session(
         owner_email=owner_email,
     )
     checkout_url = f"{base}/api/payment-success?order_id={order_id}&sandbox=1"
-    return {
+    out = {
         "ok": True,
         "mode": "sandbox",
         "order_id": order_id,
@@ -551,6 +591,11 @@ async def create_checkout_session(
         "checkout_url": checkout_url,
         "session_id": f"sandbox_{order_id}",
     }
+    metrics.incr("checkout_created")
+    audit_log.record("checkout_create", actor=owner_email or owner_user_id, outcome="sandbox", meta={"order_id": order_id})
+    if idem_key:
+        put_cached(get_conn, idem_key, "create-checkout-session", out)
+    return out
 
 
 @router.get("/payment-success")
@@ -559,9 +604,16 @@ async def payment_success(
     session_id: Optional[str] = Query(None),
     sandbox: Optional[str] = Query(None),
 ):
+    from services.audit_log import audit_log
+    from services.edge_metrics import metrics
+    from services.stripe_webhooks import sandbox_pay_allowed
+
     order_id = (order_id or "").strip()
     if not order_id:
         raise HTTPException(status_code=400, detail="Missing order_id")
+
+    if sandbox and not sandbox_pay_allowed():
+        raise HTTPException(status_code=403, detail="Sandbox payment completion disabled.")
 
     # Optional Stripe session verification when keys are present
     verified_session = None
@@ -586,37 +638,85 @@ async def payment_success(
         except Exception as exc:
             logger.warning("Stripe session verify failed: %s", exc)
 
+    # In Stripe mode without verified session, refuse free mark-paid
+    if stripe_configured() and not sandbox and not verified_session and not session_id:
+        return RedirectResponse(
+            url=f"/?payment=pending&order_id={order_id}",
+            status_code=303,
+        )
+
     row = _mark_order_paid(order_id, verified_session or session_id)
     if not row:
         raise HTTPException(status_code=404, detail="Order not found")
     if row.pop("_newly_paid", True):
         await _send_order_confirmation_email(row)
+        metrics.incr("checkout_paid")
+        audit_log.record("checkout_paid", actor=str(row.get("user_email_or_phone") or ""), outcome="ok", meta={"order_id": order_id})
     return RedirectResponse(
         url=f"/?payment=success&order_id={order_id}&total={row['total_amount']}",
         status_code=303,
     )
 
 
+def _webhook_event_seen(event_id: str) -> bool:
+    if not event_id:
+        return False
+    try:
+        ensure_orders_table_local()
+        from services.db_schema import ensure_core_schema
+
+        ensure_core_schema(get_conn)
+        row = _orders_exec(
+            "SELECT event_id FROM stripe_webhook_events WHERE event_id = ?",
+            (event_id,),
+            fetch="one",
+        )
+        return bool(row)
+    except Exception:
+        return False
+
+
+def _webhook_event_mark(event_id: str, event_type: str = "") -> None:
+    if not event_id:
+        return
+    try:
+        _orders_exec(
+            """
+            INSERT INTO stripe_webhook_events (event_id, processed_at, event_type)
+            VALUES (?, ?, ?)
+            """,
+            (event_id, _utc_now(), (event_type or "")[:80]),
+            fetch="none",
+        )
+    except Exception:
+        # Unique conflict = already processed
+        pass
+
+
 @router.post("/stripe/webhook")
 async def stripe_webhook(request: Request):
     """Optional Stripe webhook — marks orders paid + sends Brevo receipt."""
+    from services.audit_log import audit_log
+    from services.edge_metrics import metrics
+    from services.stripe_webhooks import parse_stripe_event
+
     payload = await request.body()
     sig = request.headers.get("stripe-signature", "")
     secret = _stripe_webhook_secret()
     if not stripe_configured():
         return {"ok": True, "ignored": True}
 
-    event = None
-    try:
-        import stripe  # type: ignore
+    event, event_id = parse_stripe_event(
+        payload=payload,
+        signature=sig,
+        webhook_secret=secret,
+        stripe_secret=_stripe_secret(),
+    )
+    metrics.incr("webhook_received")
 
-        stripe.api_key = _stripe_secret()
-        if secret:
-            event = stripe.Webhook.construct_event(payload, sig, secret)
-        else:
-            event = json.loads(payload.decode("utf-8"))
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Webhook error: {exc}") from exc
+    if event_id and _webhook_event_seen(event_id):
+        metrics.incr("webhook_deduped")
+        return {"ok": True, "deduped": True}
 
     etype = event.get("type") if isinstance(event, dict) else getattr(event, "type", None)
     data_obj = event["data"]["object"] if isinstance(event, dict) else event.data.object
@@ -633,6 +733,15 @@ async def stripe_webhook(request: Request):
             row = _mark_order_paid(str(oid), str(sid) if sid else None)
             if row and row.pop("_newly_paid", False):
                 await _send_order_confirmation_email(row)
+                metrics.incr("checkout_paid")
+                audit_log.record(
+                    "webhook_paid",
+                    actor=str(row.get("user_email_or_phone") or ""),
+                    outcome="ok",
+                    meta={"order_id": str(oid), "event_id": event_id},
+                )
+    if event_id:
+        _webhook_event_mark(event_id, str(etype or ""))
     return {"ok": True}
 
 

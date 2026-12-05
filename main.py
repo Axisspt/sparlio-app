@@ -17,6 +17,7 @@ from config.logging_setup import configure_logging
 from config.settings import settings
 from config.validate_env import warn_env
 from middleware.observability import ObservabilityMiddleware
+from middleware.request_limits import RequestSizeLimitMiddleware
 from middleware.security_headers import SecurityHeadersMiddleware
 from recipes_api import router as recipes_router
 from scan_api import router as scan_router
@@ -34,6 +35,8 @@ from routes.health import router as health_router
 from routes.realtime import router as realtime_router
 from routes.admin import router as admin_router
 from routes.public_feedback import router as public_feedback_router
+from routes.ops import router as ops_router
+from routes.legacy_bridge import mount_legacy_if_enabled
 
 configure_logging()
 app = FastAPI(title=settings.app_name)
@@ -57,14 +60,28 @@ app.add_middleware(
 app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(ObservabilityMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RequestSizeLimitMiddleware)
 
 
 @app.on_event("startup")
 async def _log_ai_config_status() -> None:
     import ai_manager
+    from services.db_schema import ensure_core_schema
     from services.http_pool import get_http_client
 
     warn_env()
+    try:
+        ensure_core_schema(get_conn)
+    except Exception as exc:
+        print(f"WARNING: db_schema ensure failed: {exc}")
+    if (os.getenv("SPARLIO_BACKUP_ON_START") or "").strip().lower() in ("1", "true", "yes", "on"):
+        try:
+            from services.sqlite_backup import create_snapshots
+
+            create_snapshots(label="startup")
+            print("Sparlio backup: startup snapshot created")
+        except Exception as exc:
+            print(f"WARNING: startup backup failed: {exc}")
     get_http_client()  # warm shared outbound pool
     slots = ai_manager.configured_slots()
     active = [k for k, v in slots.items() if v]
@@ -76,7 +93,9 @@ async def _log_ai_config_status() -> None:
             "(GEMINI_API_KEY / GEMINI_API_KEY_2 / GROQ_API_KEY / …). "
             "Add at least one in the Render Environment tab and redeploy."
         )
-    print("Sparlio edge: HTTP pool + observability + AI rate limit + security headers online")
+    print(
+        "Sparlio edge: HTTP pool + observability + rate limits + security headers + request size limits online"
+    )
 
 
 @app.on_event("shutdown")
@@ -102,6 +121,10 @@ app.include_router(edge_router)
 app.include_router(realtime_router)  # additive live public data fabric
 app.include_router(admin_router)  # Admin & Feedback Portal API
 app.include_router(public_feedback_router)  # public tester feedback → admin_store
+app.include_router(ops_router)  # cron/admin ops (backup)
+
+# Optional isolated legacy automation/routines (SPARLIO_LEGACY_ROUTINES=1)
+mount_legacy_if_enabled(app)
 
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
 _STATIC_DIR.mkdir(exist_ok=True)

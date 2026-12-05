@@ -1,7 +1,10 @@
 import re
 import httpx
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from typing import Optional
+
+from services.client_ip import client_ip
+from services.rate_limit import public_write_limiter
 
 router = APIRouter(prefix="/api/transit", tags=["transit"])
 
@@ -86,6 +89,7 @@ async def resolve_destination(client: httpx.AsyncClient, store: str, city: str, 
 
 @router.get("/advice")
 async def get_live_transit_advice(
+    request: Request,
     store: str = Query(..., description="Supermarket name"),
     origin: str = Query("", description="User address, district, or city"),
     lat: Optional[float] = Query(None),
@@ -95,6 +99,12 @@ async def get_live_transit_advice(
     dest_lon: Optional[float] = Query(None),
     lang: str = Query("de"),
 ):
+    allowed, _retry = public_write_limiter.allow("transit:" + client_ip(request))
+    if not allowed:
+        return ESTIMATE
+    store = (store or "")[:120]
+    origin = (origin or "")[:200]
+    city = (city or "")[:120]
     async with httpx.AsyncClient(timeout=8.0) as client:
         orig = await resolve_origin(client, origin, lat, lon)
         if not orig:

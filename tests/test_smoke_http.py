@@ -70,6 +70,28 @@ class SmokeHttpTests(unittest.TestCase):
         res = self.client.get("/health")
         self.assertEqual(res.headers.get("x-content-type-options"), "nosniff")
 
+    def test_ops_backup_requires_auth(self):
+        res = self.client.post("/api/ops/backup")
+        self.assertIn(res.status_code, (401, 503))
+
+    def test_admin_audit_with_token(self):
+        res = self.client.get(
+            "/api/admin/audit?limit=5",
+            headers={"X-Admin-Token": "test-admin-token-smoke"},
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("items", res.json())
+
+    def test_auth_logout_ok(self):
+        res = self.client.post("/api/auth/logout")
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.json().get("ok"))
+
+    def test_payments_config(self):
+        res = self.client.get("/api/payments/config")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("stripe_configured", res.json())
+
 
 if __name__ == "__main__":
     unittest.main()

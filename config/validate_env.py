@@ -36,6 +36,11 @@ def warn_env() -> None:
     if not any_ai:
         warnings.append("No AI provider keys — chat will use canned fallbacks")
 
+    stripe_sk = (os.getenv("STRIPE_SECRET_KEY") or "").strip()
+    stripe_wh = (os.getenv("STRIPE_WEBHOOK_SECRET") or "").strip()
+    if stripe_sk and not stripe_wh and render:
+        warnings.append("STRIPE_SECRET_KEY set without STRIPE_WEBHOOK_SECRET — webhooks will fail strict mode")
+
     for w in warnings:
         logger.warning("env: %s", w)
         print(f"WARNING (env): {w}")
