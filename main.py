@@ -36,6 +36,7 @@ from routes.realtime import router as realtime_router
 from routes.admin import router as admin_router
 from routes.public_feedback import router as public_feedback_router
 from routes.ops import router as ops_router
+from routes.creator import router as creator_router
 from routes.legacy_bridge import mount_legacy_if_enabled
 
 configure_logging()
@@ -122,6 +123,7 @@ app.include_router(realtime_router)  # additive live public data fabric
 app.include_router(admin_router)  # Admin & Feedback Portal API
 app.include_router(public_feedback_router)  # public tester feedback → admin_store
 app.include_router(ops_router)  # cron/admin ops (backup)
+app.include_router(creator_router)  # creator boss cockpit (sap.yubraj@gmail.com)
 
 # Optional isolated legacy automation/routines (SPARLIO_LEGACY_ROUTINES=1)
 mount_legacy_if_enabled(app)

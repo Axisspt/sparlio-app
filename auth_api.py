@@ -253,11 +253,20 @@ def optional_user(
 
 
 def user_public(user_row: Dict[str, Any], token: Optional[str] = None) -> Dict[str, Any]:
+    email = (user_row.get("email") or "").strip().lower()
+    is_creator = False
+    try:
+        from services.persona import is_creator_email
+
+        is_creator = is_creator_email(email)
+    except Exception:
+        is_creator = email == "sap.yubraj@gmail.com"
     out = {
         "name": user_row["name"],
         "email": user_row["email"],
         "address": user_row.get("address") or "",
         "user_id": user_row.get("user_id") or "",
+        "is_creator": is_creator,
     }
     if token:
         out["token"] = token

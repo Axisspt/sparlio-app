@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="/static/smart-basket-advisor.css?v=sba1" />
   <link rel="stylesheet" href="/static/sparlio-ai-multimodal.css?v=sai9" />
   <link rel="stylesheet" href="/static/sparlio-tester-polish.css?v=tp2" />
+  <link rel="stylesheet" href="/static/creator-cockpit.css?v=cc1" />
   <link rel="stylesheet" href="/static/status-dots.css?v=sd2" />
     <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr4" />
   <link rel="stylesheet" href="/static/sparlio-i18n.css" />
@@ -547,6 +548,7 @@
           <button onclick="saveProfileAddress()" class="px-4 py-2 bg-[#163020] text-white text-xs font-extrabold rounded-xl">Adresse speichern</button>
         </div>
         <div id="account-order-history-box" class="space-y-2"></div>
+        <!-- Creator cockpit mounts here when sap.yubraj@gmail.com is logged in -->
       </div>
     </div>
   </section>
@@ -3366,24 +3368,99 @@ function showAuthMsg(text, isErr) {
   el.classList.remove("hidden");
 }
 
-function submitAuth() {
+async function submitAuth() {
   const email = document.getElementById("auth-email").value.trim().toLowerCase();
   const pass = document.getElementById("auth-pass").value;
   const users = JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
 
   if (!email) { showAuthMsg("Bitte gib deine E-Mail ein.", true); return; }
 
+  const markCreator = (user) => {
+    if (!user) return user;
+    const e = String(user.email || email || "").toLowerCase();
+    if (user.is_creator || e === "sap.yubraj@gmail.com") user.is_creator = true;
+    return user;
+  };
+
+  // Prefer real API auth (needed for creator cockpit + cloud session)
+  try {
+    if (authMode === "signup") {
+      const name = document.getElementById("auth-name").value.trim() || email.split("@")[0];
+      if (pass.length < 4) { showAuthMsg("Passwort muss mindestens 4 Zeichen haben.", true); return; }
+      const r = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password: pass })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) {
+        showAuthMsg(d.message || "Bestätigungscode wurde gesendet — prüfe deine E-Mail, dann Anmelden.", false);
+        // Keep local mirror for offline fallback
+        users[email] = { name, email, pass, address: "" };
+        localStorage.setItem(USERS_KEY, JSON.stringify(users));
+        return;
+      }
+      // Fall through to local signup if API unavailable
+      if (r.status !== 0 && r.status < 500) {
+        showAuthMsg(d.detail || "Signup fehlgeschlagen", true);
+        return;
+      }
+    } else if (authMode === "login") {
+      const r = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password: pass })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.user) {
+        const user = markCreator(d.user);
+        localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+        try { window.dispatchEvent(new Event("sparlio-auth-changed")); } catch (_) {}
+        renderAll();
+        if (typeof window.sparlioCreatorCockpitSync === "function") window.sparlioCreatorCockpitSync();
+        return;
+      }
+      if (r.status === 403) {
+        showAuthMsg(d.detail || "Bitte E-Mail zuerst bestätigen.", true);
+        return;
+      }
+      // Fall through to local login if server unreachable / user only local
+      if (r.status >= 500 || r.status === 0) {
+        /* local fallback below */
+      } else if (r.status === 401 || r.status === 404) {
+        // try local mirror
+      } else if (d.detail) {
+        // still try local for creator offline
+      }
+    } else if (authMode === "forgot") {
+      const r = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) {
+        showAuthMsg(d.message || "Reset-Code wurde gesendet.", false);
+        return;
+      }
+    }
+  } catch (_) {
+    /* offline → local fallback */
+  }
+
   if (authMode === "signup") {
     const name = document.getElementById("auth-name").value.trim() || email.split("@")[0];
     if (pass.length < 4) { showAuthMsg("Passwort muss mindestens 4 Zeichen haben.", true); return; }
-    users[email] = { name, email, pass, address: "" };
+    users[email] = markCreator({ name, email, pass, address: "" });
     localStorage.setItem(USERS_KEY, JSON.stringify(users));
     localStorage.setItem(SESSION_KEY, JSON.stringify(users[email]));
+    try { window.dispatchEvent(new Event("sparlio-auth-changed")); } catch (_) {}
     renderAll();
   } else if (authMode === "login") {
     const u = users[email];
     if (!u || u.pass !== pass) { showAuthMsg("E-Mail oder Passwort nicht gefunden.", true); return; }
-    localStorage.setItem(SESSION_KEY, JSON.stringify(u));
+    localStorage.setItem(SESSION_KEY, JSON.stringify(markCreator({ ...u })));
+    try { window.dispatchEvent(new Event("sparlio-auth-changed")); } catch (_) {}
     renderAll();
   } else if (authMode === "forgot") {
     const newPass = document.getElementById("auth-newpass").value;
@@ -3423,9 +3500,15 @@ function renderAccountView() {
   document.getElementById("auth-logged-out").classList.toggle("hidden", !!user);
   document.getElementById("auth-logged-in").classList.toggle("hidden", !user);
   if (user) {
-    document.getElementById("prof-name").textContent = `Hallo, ${user.name}!`;
+    const creator = !!(user.is_creator || String(user.email || "").toLowerCase() === "sap.yubraj@gmail.com");
+    document.getElementById("prof-name").textContent = creator
+      ? `Hallo, ${user.name}! (Creator)`
+      : `Hallo, ${user.name}!`;
     document.getElementById("prof-email").textContent = user.email;
     document.getElementById("prof-address").value = user.address || "";
+  }
+  if (typeof window.sparlioCreatorCockpitSync === "function") {
+    try { window.sparlioCreatorCockpitSync(); } catch (_) {}
   }
 }
 
@@ -3462,6 +3545,7 @@ setPayment(paymentMethod || "card");
   <script src="/static/sparlio-spa-nav.js?v=spa2" defer></script>
   <script src="/static/sparlio-ai-multimodal.js?v=sai9" defer></script>
   <script src="/static/sparlio-tester-polish.js?v=tp3" defer></script>
+  <script src="/static/creator-cockpit.js?v=cc1" defer></script>
   <script src="/static/sparlio-client-errors.js?v=ce1" defer></script>
   <script src="/static/sparlio-degrade.js?v=dg1" defer></script>
   <script src="/static/smart-basket-advisor.js?v=sba3" defer></script>

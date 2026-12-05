@@ -22,7 +22,7 @@ from services.ai_intelligence import (
 )
 from services.edge_metrics import metrics
 from services.gemini_chat import fallback_ai_reply
-from services.persona import enrich_context_for_persona, is_creator_request
+from services.persona import enrich_context_for_persona, is_creator_request, resolve_assistant_lane
 from services.rate_limit import chat_limiter
 
 logger = logging.getLogger("sparlio.routes.chat")
@@ -134,6 +134,8 @@ async def chat(
     if req.ingredients:
         ctx["ingredients"] = list(req.ingredients)
     ctx = enrich_context_for_persona(ctx, creator_mode=creator_mode)
+    if creator_mode:
+        ctx["assistant_lane"] = resolve_assistant_lane(msg)
 
     t0 = time.perf_counter()
     try:

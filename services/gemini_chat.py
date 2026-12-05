@@ -193,7 +193,10 @@ def build_system_instruction(
         from services.persona import persona_overlay
         from services.persona_memory import persona_memory
 
-        persona_block = "\n\n" + persona_overlay(creator_mode=creator_mode, mode=mode_key)
+        lane = str(ctx.get("assistant_lane") or ctx.get("assistant") or "both")
+        persona_block = "\n\n" + persona_overlay(
+            creator_mode=creator_mode, mode=mode_key, assistant=lane
+        )
         memory_block = persona_memory.notes_for_prompt(creator_mode=creator_mode)
     except Exception:
         pass
