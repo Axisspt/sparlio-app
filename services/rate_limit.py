@@ -22,6 +22,10 @@ def _env_int(name: str, default: int) -> int:
 # Defaults sized for shared tester demos; override via env on Render if needed.
 CHAT_LIMIT = _env_int("AI_CHAT_RATE_LIMIT", 30)  # requests
 CHAT_WINDOW_SEC = _env_int("AI_CHAT_RATE_WINDOW_SEC", 60)
+PUBLIC_WRITE_LIMIT = _env_int("PUBLIC_WRITE_RATE_LIMIT", 12)
+PUBLIC_WRITE_WINDOW_SEC = _env_int("PUBLIC_WRITE_RATE_WINDOW_SEC", 60)
+CLIENT_EVENT_LIMIT = _env_int("CLIENT_EVENT_RATE_LIMIT", 40)
+CLIENT_EVENT_WINDOW_SEC = _env_int("CLIENT_EVENT_RATE_WINDOW_SEC", 60)
 
 
 class SlidingWindowLimiter:
@@ -49,3 +53,9 @@ class SlidingWindowLimiter:
 
 
 chat_limiter = SlidingWindowLimiter()
+public_write_limiter = SlidingWindowLimiter(
+    limit=PUBLIC_WRITE_LIMIT, window_sec=PUBLIC_WRITE_WINDOW_SEC
+)
+client_event_limiter = SlidingWindowLimiter(
+    limit=CLIENT_EVENT_LIMIT, window_sec=CLIENT_EVENT_WINDOW_SEC
+)

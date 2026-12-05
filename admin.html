@@ -44,7 +44,8 @@
     </section>
 
     <section class="card">
-      <h2>Tester feedback (public write)</h2>
+      <h2>Tester feedback (public write → admin store)</h2>
+      <p class="muted">Posts to <code>POST /api/feedback</code> (no admin token). Same path as the in-app 💬 FAB.</p>
       <label for="fb-msg">Message</label>
       <textarea id="fb-msg" placeholder="What worked / what broke for testers?"></textarea>
       <label for="fb-rating">Rating (1–5)</label>
@@ -115,14 +116,21 @@
           page: $("fb-page").value.trim(),
         };
         if (!body.message) throw new Error("Message required");
-        const res = await fetch("/api/admin/feedback", {
+        const res = await fetch("/api/feedback", {
           method: "POST",
-          headers: headers(true),
-          body: JSON.stringify(body),
+          headers: headers(false),
+          body: JSON.stringify({
+            message: body.message,
+            rating: body.rating,
+            page: body.page,
+            kind: "feedback",
+            honeypot: "",
+            meta: { source: "admin-ui" },
+          }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.detail || res.statusText);
-        $("fb-status").textContent = "Saved";
+        $("fb-status").textContent = "Saved to admin store";
         $("fb-msg").value = "";
       } catch (e) {
         $("fb-status").innerHTML = `<span class="err">${e.message || e}</span>`;

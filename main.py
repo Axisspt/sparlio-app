@@ -13,8 +13,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel
 
+from config.logging_setup import configure_logging
 from config.settings import settings
+from config.validate_env import warn_env
 from middleware.observability import ObservabilityMiddleware
+from middleware.security_headers import SecurityHeadersMiddleware
 from recipes_api import router as recipes_router
 from scan_api import router as scan_router
 from auth_api import get_conn, optional_user, router as auth_router
@@ -30,7 +33,9 @@ from routes.edge import router as edge_router
 from routes.health import router as health_router
 from routes.realtime import router as realtime_router
 from routes.admin import router as admin_router
+from routes.public_feedback import router as public_feedback_router
 
+configure_logging()
 app = FastAPI(title=settings.app_name)
 
 # CORS: allow configured origins, plus the live Render host(s) for mobile browsers.
@@ -51,6 +56,7 @@ app.add_middleware(
 # Additive edge middleware (does not change JSON contracts)
 app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(ObservabilityMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
 
 
 @app.on_event("startup")
@@ -58,6 +64,7 @@ async def _log_ai_config_status() -> None:
     import ai_manager
     from services.http_pool import get_http_client
 
+    warn_env()
     get_http_client()  # warm shared outbound pool
     slots = ai_manager.configured_slots()
     active = [k for k, v in slots.items() if v]
@@ -69,7 +76,7 @@ async def _log_ai_config_status() -> None:
             "(GEMINI_API_KEY / GEMINI_API_KEY_2 / GROQ_API_KEY / …). "
             "Add at least one in the Render Environment tab and redeploy."
         )
-    print("Sparlio edge: HTTP pool + observability + AI rate limit online")
+    print("Sparlio edge: HTTP pool + observability + AI rate limit + security headers online")
 
 
 @app.on_event("shutdown")
@@ -94,6 +101,7 @@ app.include_router(chat_stream_router)  # additive SSE — old /api/chat unchang
 app.include_router(edge_router)
 app.include_router(realtime_router)  # additive live public data fabric
 app.include_router(admin_router)  # Admin & Feedback Portal API
+app.include_router(public_feedback_router)  # public tester feedback → admin_store
 
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
 _STATIC_DIR.mkdir(exist_ok=True)

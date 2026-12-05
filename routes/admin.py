@@ -107,3 +107,23 @@ async def get_logs(
 ):
     _auth(x_admin_token)
     return {"ok": True, "items": admin_store.list_logs(limit, kind=kind)}
+
+
+@router.post("/backup")
+async def create_backup(x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token")):
+    """Snapshot admin/auth sqlite files into data/backups/ (additive ops)."""
+    _auth(x_admin_token)
+    from services.sqlite_backup import create_snapshots
+
+    return create_snapshots(label="admin")
+
+
+@router.get("/backups")
+async def list_backups(
+    limit: int = Query(20, ge=1, le=100),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    _auth(x_admin_token)
+    from services.sqlite_backup import list_backups as _list
+
+    return {"ok": True, "items": _list(limit)}

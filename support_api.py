@@ -15,7 +15,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 import env_bootstrap  # noqa: F401
@@ -27,6 +27,9 @@ from auth_api import (
     send_email,
 )
 import ai_manager
+from services.chat_guard import enforce_chat_rate_limit
+from services.client_ip import client_ip
+from services.rate_limit import public_write_limiter
 from sparlio_chat_core import (
     SPARLIO_SUPPORT_KNOWLEDGE,  # noqa: F401 — re-export for any external imports
     fallback_ai_reply as _fallback_ai_reply,
@@ -159,12 +162,24 @@ class DeleteAccountReq(BaseModel):
 
 
 
+def _enforce_public_write(request: Request, bucket: str) -> None:
+    allowed, retry_after = public_write_limiter.allow(f"{bucket}:" + client_ip(request))
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many requests. Please wait a moment.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+
 @router.post("/contact")
 async def support_contact(
     req: ContactReq,
+    request: Request,
     authorization: Optional[str] = Header(None),
     x_sparlio_token: Optional[str] = Header(None, alias="X-Sparlio-Token"),
 ):
+    _enforce_public_write(request, "support-contact")
     ensure_support_tables()
     email = (req.email or "").strip().lower()
     if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
@@ -217,8 +232,9 @@ async def support_contact(
 
 
 @router.post("/ai-chat")
-async def support_ai_chat(req: AiChatReq):
-    """Conversational Sparlio AI Hilfsdienst — Gemini multi-turn with history."""
+async def support_ai_chat(req: AiChatReq, request: Request):
+    """Legacy Hilfsdienst path — prefer POST /api/chat. Same limiter as chat."""
+    enforce_chat_rate_limit(request, bucket="chat")
     msg = (req.message or "").strip()
     if not msg:
         raise HTTPException(400, "Bitte eine Nachricht eingeben.")
@@ -246,9 +262,11 @@ async def support_ai_chat(req: AiChatReq):
 @router.post("/rating")
 async def support_rating(
     req: RatingReq,
+    request: Request,
     authorization: Optional[str] = Header(None),
     x_sparlio_token: Optional[str] = Header(None, alias="X-Sparlio-Token"),
 ):
+    _enforce_public_write(request, "support-rating")
     ensure_support_tables()
     stars = int(req.stars or 0)
     if stars < 1 or stars > 5:
@@ -268,9 +286,11 @@ async def support_rating(
 @router.post("/exit-survey")
 async def support_exit_survey(
     req: ExitSurveyReq,
+    request: Request,
     authorization: Optional[str] = Header(None),
     x_sparlio_token: Optional[str] = Header(None, alias="X-Sparlio-Token"),
 ):
+    _enforce_public_write(request, "support-exit")
     ensure_support_tables()
     user = optional_user(authorization=authorization, x_sparlio_token=x_sparlio_token)
     sid = "ex_" + uuid.uuid4().hex[:12]

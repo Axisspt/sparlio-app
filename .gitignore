@@ -9,7 +9,9 @@ __pycache__/
 *.db
 data/*.sqlite3
 data/*.db
+data/backups/*.sqlite3
 !data/.gitkeep
+!data/backups/.gitkeep
 node_modules/
 dist/
 build/

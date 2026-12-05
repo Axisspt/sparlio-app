@@ -289,21 +289,36 @@
       statusEl.textContent = "";
       statusEl.className = "sp-fb-status";
       var typeLabel = selectedType === "idea" ? "idea" : selectedType === "other" ? "other" : "bug";
-      var comment =
-        "[" + typeLabel + " · " + currentPage() + "] " + note;
+      var noteBody = note.slice(0, 3900);
       try {
-        var res = await apiFetch("/api/support/rating", {
+        // Primary: public admin_store feedback (visible in /admin)
+        var res = await apiFetch("/api/feedback", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            stars: selectedStars,
-            comment: comment.slice(0, 2000),
+            message: noteBody,
+            rating: selectedStars,
+            page: currentPage(),
+            kind: typeLabel,
+            honeypot: "",
+            meta: { source: "fab" },
           }),
         });
         var data = await res.json().catch(function () {
           return {};
         });
         if (!res.ok) throw new Error(data.detail || "fail");
+        // Best-effort dual-write into legacy support ratings (unchanged path)
+        try {
+          await apiFetch("/api/support/rating", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              stars: selectedStars,
+              comment: ("[" + typeLabel + " · " + currentPage() + "] " + noteBody).slice(0, 2000),
+            }),
+          });
+        } catch (_) {}
         statusEl.textContent = t("ok");
         statusEl.className = "sp-fb-status is-ok";
         msgEl.value = "";

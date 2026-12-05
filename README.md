@@ -82,7 +82,7 @@ Start the server as shown above.
 ## Tests (optional)
 
 ```bash
-python -m unittest tests.test_ai_creator_guard tests.test_ai_safety_guard tests.test_smart_basket -q
+python -m unittest tests.test_ai_creator_guard tests.test_ai_safety_guard tests.test_smart_basket tests.test_smoke_http -q
 ```
 
 ---
@@ -128,6 +128,7 @@ Or apply the included Blueprint: [`render.yaml`](render.yaml) (same build/start)
 | `CORS_ORIGINS` | No | `*` (default) or comma-separated origins |
 | `SESSION_SECRET` | Recommended | Long random string |
 | `PUBLIC_BASE_URL` | Recommended | e.g. `https://your-service.onrender.com` |
+| `ADMIN_TOKEN` | Recommended for testers | Protects `/admin` APIs (`X-Admin-Token`); gates `/api/edge/metrics` |
 | `DATABASE_URL` | Optional | Postgres for auth/lists in production |
 | Other keys | Optional | See `.env.example` |
 
@@ -146,7 +147,9 @@ Never commit real keys. Locally they stay in `.env`; on Render they live in the 
 - `POST /api/chat` — multi-turn Gemini chat (`message`, `history[]` capped at **12**, `lang`)  
 - `GET /api/public-config` — safe `{ apiBase }` for the frontend  
 - `GET /health` — app health for load balancers  
+- `GET /ready` — readiness checks (admin store / secrets / AI slots)  
+- `POST /api/feedback` — public tester feedback → admin store (also used by 💬 FAB)  
 
-Help page uses `static/sparlio-api.js` so fetches honor `SPARLIO_API_BASE` locally and online.
+See [`docs/API.md`](docs/API.md) for the wider route catalog. Help page uses `static/sparlio-api.js` so fetches honor `SPARLIO_API_BASE` locally and online.
 
 Enjoy Sparlio!
