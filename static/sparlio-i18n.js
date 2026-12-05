@@ -205,7 +205,7 @@
   };
 
   const ID_MAP = {
-    "sp-nav-home": "nav.list",
+    "sp-nav-home": "nav.home",
     "sp-nav-about": "nav.about",
     "sp-nav-help": "nav.help",
     "hdr-konto": "nav.login",
