@@ -25,7 +25,14 @@ async def edge_capabilities():
             "request_id_headers": True,
             "ai_intelligence": True,
             "sse_chat_stream": True,
+            "realtime_public_data_fabric": True,
         },
+        "realtime_endpoints": [
+            "/api/realtime/status",
+            "/api/realtime/pulse",
+            "/api/realtime/shops",
+            "/api/realtime/weather",
+        ],
         "providers": ai_manager.configured_slots(),
     }
 
