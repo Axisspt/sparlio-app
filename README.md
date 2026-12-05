@@ -101,12 +101,20 @@ Sparlio is a **FastAPI** app (Python + `uvicorn`). Host it as a long-running web
 
 ### 2. Create a Render Web Service
 
-- **Runtime:** Python  
-- **Build:** `pip install -r requirements.txt`  
-- **Start:** `python server.py` (binds `0.0.0.0` + `$PORT`)  
-- **Health check:** `/health`  
+Sparlio serves the **UI + API from one FastAPI process** (static HTML/JS under `/` and `/static` — no separate React build step).
 
-Or apply the included Blueprint: [`render.yaml`](render.yaml).
+- **Runtime:** Python 3.12  
+- **Build command:** `pip install -r requirements.txt`  
+- **Start command (copy-paste for Render):**
+
+```bash
+uvicorn main:app --host 0.0.0.0 --port $PORT
+```
+
+  Equivalent local/production helper: `python server.py` (also binds `0.0.0.0` and reads `$PORT`).
+- **Health check path:** `/health`  
+
+Or apply the included Blueprint: [`render.yaml`](render.yaml) (same build/start).
 
 ### 3. Set environment variables in the Render dashboard
 
