@@ -7,8 +7,8 @@
   --li-muted: #64748b;
   --li-line: #e8e6de;
   --li-danger: #b91c1c;
-  /* Keep Bestellen above bottom nav on mobile */
-  padding-bottom: 9.5rem;
+  /* Space for bottom nav only — order box is in-flow at end of list */
+  padding-bottom: 5.5rem;
 }
 
 .li-market-card {
@@ -626,21 +626,21 @@
 }
 .li-chip:hover { border-color: var(--li-ink); background: #f0fdf4; }
 
-/* Checkout / order action card — docked above bottom nav (does not overlap list rows) */
+/* Checkout / order action card — sits at end of list content (not floating) */
 .li-sticky-footer {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(48rem, calc(100vw - 2rem));
-  max-width: calc(100vw - 2rem);
-  bottom: calc(4.35rem + env(safe-area-inset-bottom, 0px));
-  z-index: 45;
-  margin: 0;
+  position: static;
+  left: auto;
+  transform: none;
+  width: 100%;
+  max-width: 100%;
+  bottom: auto;
+  z-index: auto;
+  margin: 12px 0 0;
   padding: 12px;
   border-radius: 18px;
   background: var(--li-ink);
   color: #fff;
-  box-shadow: 0 10px 28px rgba(22, 48, 32, 0.28);
+  box-shadow: 0 4px 14px rgba(22, 48, 32, 0.16);
   box-sizing: border-box;
 }
 .li-sticky-footer.hidden { display: none !important; }
@@ -798,11 +798,8 @@
 .liste-iso-root .sp-stock-badge { display: none !important; }
 
 @media (min-width: 640px) {
-  /* Clearance under list so last rows aren't covered by the fixed checkout card */
-  .liste-iso-root { padding-bottom: 11rem; }
   .li-sticky-footer {
-    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
-    width: min(46rem, calc(100vw - 2rem));
+    width: 100%;
   }
 }
 
