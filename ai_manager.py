@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import httpx
 
+from services.ai_intelligence import ensure_ingredients_block
 from services.gemini_chat import (
     build_system_instruction,
     normalize_history,
@@ -368,7 +369,7 @@ class AIManager:
 
             if text:
                 logger.info("AI reply via %s (%s)", slot.slot_id, slot.label)
-                return text, slot.label
+                return self._apply_intelligence(text, mode), slot.label
 
             last_err = f"{slot.slot_id}:status={status}:detail={detail}"
             if status is None and detail == "timeout":
@@ -385,6 +386,24 @@ class AIManager:
 
         logger.error("All AI providers failed; last_err=%s", last_err)
         return transient_ai_reply(lang_code), "error"
+
+    @staticmethod
+    def _apply_intelligence(text: str, mode: str) -> str:
+        """
+        Restore Sparlio recipe/shopping intelligence if a backup model omitted tokens.
+        Keeps [[INGREDIENTS]] in the reply so /api/chat + frontend Add-to-list still work.
+        """
+        display, ings = ensure_ingredients_block(text, mode=mode)
+        if (mode or "").strip().lower() == "recipe" and ings and "[[INGREDIENTS]]" not in (text or ""):
+            block = "\n".join(ings)
+            return (
+                display.rstrip()
+                + "\n\n[[INGREDIENTS]]\n"
+                + block
+                + "\n[[/INGREDIENTS]]"
+            )
+        return text
+
 
 
 # Process-wide singleton used by routes

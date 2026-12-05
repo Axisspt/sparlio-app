@@ -7,40 +7,21 @@ Provider failover lives in ai_manager — this file stays thin.
 from __future__ import annotations
 
 import logging
-import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 import ai_manager
 from config.settings import settings
+from services.ai_intelligence import (
+    detect_hilfsdienst_redirect,
+    extract_ingredients_block,
+)
 from services.gemini_chat import fallback_ai_reply
 
 logger = logging.getLogger("sparlio.routes.chat")
 router = APIRouter(prefix="/api", tags=["chat"])
-
-_ING_BLOCK_RE = re.compile(
-    r"\[\[INGREDIENTS\]\]\s*([\s\S]*?)\s*\[\[/INGREDIENTS\]\]",
-    re.IGNORECASE,
-)
-
-
-def _extract_ingredients_block(text: str) -> Tuple[str, List[str]]:
-    """Strip [[INGREDIENTS]]…[[/INGREDIENTS]] and return (clean_reply, names)."""
-    raw = text or ""
-    found: List[str] = []
-    match = _ING_BLOCK_RE.search(raw)
-    if match:
-        body = match.group(1) or ""
-        for line in body.splitlines():
-            name = line.strip().lstrip("-*•").strip()
-            name = re.sub(r"^\d+[.)]\s*", "", name).strip()
-            if name and name.lower() not in {x.lower() for x in found}:
-                found.append(name)
-        clean = (_ING_BLOCK_RE.sub("", raw)).strip()
-        return clean, found
-    return raw, found
 
 
 class ChatTurn(BaseModel):
@@ -130,18 +111,18 @@ async def chat(req: ChatRequest):
         logger.exception("Unexpected chat failure: %s", exc)
         reply, engine = fallback_ai_reply(msg, lang), "error"
 
-    redirect = False
-    if reply and "[[OPEN_HILFSDIENST]]" in reply:
-        redirect = True
-        reply = reply.replace("[[OPEN_HILFSDIENST]]", "").strip()
+    reply = reply or fallback_ai_reply(msg, lang)
+    reply, redirect = detect_hilfsdienst_redirect(reply)
+    # Prefer explicit block; if missing in recipe mode, recover from bullet lists
+    reply, list_ingredients = extract_ingredients_block(reply)
+    if mode == "recipe" and not list_ingredients:
+        from services.ai_intelligence import heuristic_ingredients_from_reply
 
-    list_ingredients: List[str] = []
-    if reply and "[[INGREDIENTS]]" in reply:
-        reply, list_ingredients = _extract_ingredients_block(reply)
+        list_ingredients = heuristic_ingredients_from_reply(reply)
 
     return {
         "ok": True,
-        "reply": reply or fallback_ai_reply(msg, lang),
+        "reply": reply,
         "engine": engine,
         "mode": mode,
         "conversational": True,

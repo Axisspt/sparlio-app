@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import httpx
 
 from config.settings import settings
+from knowledge.format_contract import FORMAT_CONTRACT
 from knowledge.recipe_system_prompt import RECIPE_SYSTEM_INSTRUCTION
 from knowledge.system_prompt import SPARLIO_SYSTEM_INSTRUCTION
 
@@ -187,6 +188,8 @@ def build_system_instruction(
     return (
         base
         + extra
+        + "\n\n"
+        + FORMAT_CONTRACT
         + f"\n\n# Session\nUI language hint: {lang_name} ({lang_code}). "
         "CRITICAL: Always answer in the same language as the user's latest message "
         "(ignore the UI hint when the user writes in another language). "
