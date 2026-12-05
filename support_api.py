@@ -200,6 +200,25 @@ async def support_contact(
         """,
         (ticket_id, name, email, category, message, user_id, _utc_now()),
     )
+    # Funnel into admin/creator inquiry feed (email kept in meta for creator reply)
+    try:
+        from services.admin_store import admin_store
+
+        admin_store.add_feedback(
+            message=message,
+            rating=None,
+            page="help_contact",
+            meta={
+                "kind": "contact",
+                "ticket_id": ticket_id,
+                "email": email,
+                "name": name,
+                "category": category,
+                "user_id": user_id,
+            },
+        )
+    except Exception:
+        pass
 
     staff_html = (
         f"<h2>Neues sparlio. Support-Ticket {ticket_id}</h2>"

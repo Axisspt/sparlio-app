@@ -123,7 +123,7 @@ app.include_router(realtime_router)  # additive live public data fabric
 app.include_router(admin_router)  # Admin & Feedback Portal API
 app.include_router(public_feedback_router)  # public tester feedback → admin_store
 app.include_router(ops_router)  # cron/admin ops (backup)
-app.include_router(creator_router)  # creator boss cockpit (sap.yubraj@gmail.com)
+app.include_router(creator_router)  # creator boss cockpit (CREATOR_EMAILS env)
 
 # Optional isolated legacy automation/routines (SPARLIO_LEGACY_ROUTINES=1)
 mount_legacy_if_enabled(app)

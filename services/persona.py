@@ -9,7 +9,6 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from knowledge.creator_assistants import (
     BOSS_PROTOCOL,
-    DEFAULT_CREATOR_EMAIL,
     OPS_ASSISTANT,
     PRODUCT_ASSISTANT,
 )
@@ -28,16 +27,11 @@ def _split_emails(raw: str) -> List[str]:
 
 
 def creator_emails() -> List[str]:
-    """Always includes the built-in creator email; env can add more."""
-    built_in = [DEFAULT_CREATOR_EMAIL.lower()]
-    extra = _split_emails(os.getenv("CREATOR_EMAILS") or os.getenv("SPARLIO_CREATOR_EMAILS") or "")
-    seen = set()
-    out: List[str] = []
-    for e in built_in + extra:
-        if e and e not in seen:
-            seen.add(e)
-            out.append(e)
-    return out
+    """
+    Creator identities — env only (never hardcode personal emails in source).
+    Set CREATOR_EMAILS / SPARLIO_CREATOR_EMAILS in .env or Render (comma-separated).
+    """
+    return _split_emails(os.getenv("CREATOR_EMAILS") or os.getenv("SPARLIO_CREATOR_EMAILS") or "")
 
 
 def creator_token() -> str:
@@ -46,7 +40,8 @@ def creator_token() -> str:
 
 def is_creator_email(email: Optional[str]) -> bool:
     e = (email or "").strip().lower()
-    return bool(e) and e in creator_emails()
+    emails = creator_emails()
+    return bool(e) and bool(emails) and e in emails
 
 
 def is_creator_request(
@@ -57,7 +52,7 @@ def is_creator_request(
     """
     Verified creator only via:
     - X-Sparlio-Creator-Token matching CREATOR_TOKEN, or
-    - logged-in email in creator_emails() (includes sap.yubraj@gmail.com)
+    - logged-in email listed in CREATOR_EMAILS (server env — not in git)
     """
     expected = creator_token()
     got = (header_token or "").strip()

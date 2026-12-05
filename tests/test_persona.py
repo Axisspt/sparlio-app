@@ -29,11 +29,31 @@ class PersonaTests(unittest.TestCase):
         self.assertIn("boss", text.lower())
         self.assertIn("ops", text.lower())
 
-    def test_builtin_creator_email(self):
-        self.assertIn("sap.yubraj@gmail.com", creator_emails())
-        self.assertTrue(is_creator_email("sap.yubraj@gmail.com"))
-        self.assertTrue(is_creator_request(user_email="sap.yubraj@gmail.com"))
-        self.assertFalse(is_creator_request(user_email="random@example.com"))
+    def test_creator_emails_from_env_only(self):
+        os.environ.pop("CREATOR_EMAILS", None)
+        os.environ.pop("SPARLIO_CREATOR_EMAILS", None)
+        self.assertEqual(creator_emails(), [])
+        self.assertFalse(is_creator_email("anyone@example.com"))
+        os.environ["CREATOR_EMAILS"] = "boss@example.com, other@example.com"
+        try:
+            self.assertIn("boss@example.com", creator_emails())
+            self.assertTrue(is_creator_request(user_email="boss@example.com"))
+            self.assertFalse(is_creator_request(user_email="random@example.com"))
+        finally:
+            os.environ.pop("CREATOR_EMAILS", None)
+
+    def test_no_hardcoded_creator_email_constant(self):
+        # Guard: creator identity must come from env, not a DEFAULT_* email in source
+        import pathlib
+
+        root = pathlib.Path(ROOT)
+        assistants = (root / "knowledge" / "creator_assistants.py").read_text(encoding="utf-8")
+        self.assertNotIn("DEFAULT_CREATOR_EMAIL", assistants)
+        persona = (root / "services" / "persona.py").read_text(encoding="utf-8")
+        self.assertIn("CREATOR_EMAILS", persona)
+        self.assertNotIn("built_in", persona)
+        example = (root / ".env.example").read_text(encoding="utf-8")
+        self.assertIn("NEVER commit", example)
 
     def test_assistant_lane(self):
         self.assertEqual(resolve_assistant_lane("@ops status"), "ops")

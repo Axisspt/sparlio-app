@@ -11,14 +11,17 @@ if ROOT not in sys.path:
 
 from fastapi.testclient import TestClient
 
-from knowledge.creator_assistants import DEFAULT_CREATOR_EMAIL
 from services.persona import is_creator_email, persona_overlay
 
 
 class CreatorUnitTests(unittest.TestCase):
-    def test_default_email(self):
-        self.assertEqual(DEFAULT_CREATOR_EMAIL, "sap.yubraj@gmail.com")
-        self.assertTrue(is_creator_email(DEFAULT_CREATOR_EMAIL))
+    def test_env_creator_email(self):
+        os.environ["CREATOR_EMAILS"] = "owner@example.com"
+        try:
+            self.assertTrue(is_creator_email("owner@example.com"))
+            self.assertFalse(is_creator_email("other@example.com"))
+        finally:
+            os.environ.pop("CREATOR_EMAILS", None)
 
     def test_dual_overlay(self):
         text = persona_overlay(creator_mode=True, assistant="both")
@@ -41,6 +44,10 @@ class CreatorApiTests(unittest.TestCase):
 
     def test_creator_status_requires_auth(self):
         r = self.client.get("/api/creator/status")
+        self.assertIn(r.status_code, (401, 403, 422))
+
+    def test_creator_inquiries_requires_auth(self):
+        r = self.client.get("/api/creator/inquiries")
         self.assertIn(r.status_code, (401, 403, 422))
 
     def test_creator_inbox_requires_auth(self):

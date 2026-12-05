@@ -174,3 +174,14 @@
   font-weight: 700;
   margin-top: 0.35rem;
 }
+.sp-cc-reply-btn {
+  border: 1px solid #c9d7cc;
+  background: #163020;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.65rem;
+  cursor: pointer;
+}
+.sp-cc-reply-btn:hover { filter: brightness(1.08); }

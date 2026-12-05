@@ -260,7 +260,7 @@ def user_public(user_row: Dict[str, Any], token: Optional[str] = None) -> Dict[s
 
         is_creator = is_creator_email(email)
     except Exception:
-        is_creator = email == "sap.yubraj@gmail.com"
+        is_creator = False
     out = {
         "name": user_row["name"],
         "email": user_row["email"],

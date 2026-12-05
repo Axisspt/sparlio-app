@@ -1,6 +1,6 @@
 """
-Creator cockpit APIs — only for verified creator login (sap.yubraj@gmail.com + CREATOR_EMAILS).
-Funnel: feedback inbox, dual-assistant briefing, boss commands, memory notes.
+Creator cockpit APIs — only for verified creator login (CREATOR_EMAILS / CREATOR_TOKEN env).
+Funnel: inquiries, dual-assistant briefing, boss commands, email replies to users.
 """
 from __future__ import annotations
 
@@ -47,18 +47,25 @@ class NoteIn(BaseModel):
     tag: str = "preference"
 
 
+class InquiryReplyIn(BaseModel):
+    message: str = Field(..., min_length=2, max_length=4000)
+    subject: str = ""
+
+
 @router.get("/status")
 async def creator_status(user: Dict[str, Any] = Depends(require_creator)):
     return {
         "ok": True,
         "is_creator": True,
-        "email": user.get("email"),
         "name": user.get("name"),
+        # email omitted from public-ish payload shape; client already has session
         "assistants": [
             {"id": "ops", "name": "Sparlio Ops", "role": "operations"},
             {"id": "product", "name": "Sparlio Product", "role": "experience"},
+            {"id": "support", "name": "Sparlio Support Desk", "role": "inquiries"},
         ],
         "boss_protocol": True,
+        "ultimate_access": True,
     }
 
 
@@ -163,7 +170,7 @@ async def creator_briefing(user: Dict[str, Any] = Depends(require_creator)):
     return {
         "ok": True,
         "generated_at": time.time(),
-        "boss": {"email": user.get("email"), "name": user.get("name")},
+        "boss": {"name": user.get("name")},
         "joint": joint,
         "ops": ops,
         "product": product,
@@ -188,7 +195,6 @@ async def creator_inbox(
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Inbox unavailable: {exc}") from exc
 
-    # Scrub any accidental secrets in messages
     def _scrub(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         out = []
         for it in items:
@@ -207,6 +213,52 @@ async def creator_inbox(
         "logs": _scrub(logs),
         "counts": {"feedback": len(feedback), "logs": len(logs)},
     }
+
+
+@router.get("/inquiries")
+async def creator_inquiries(
+    user: Dict[str, Any] = Depends(require_creator),
+    limit: int = 60,
+):
+    """Ultimate inquiry feed: contact, ratings, suggestions, exit surveys."""
+    from services.creator_inquiries import unified_inquiries
+
+    items = unified_inquiries(max(1, min(int(limit or 60), 150)))
+    open_n = sum(1 for x in items if (x.get("status") or "open") == "open")
+    return {
+        "ok": True,
+        "items": items,
+        "counts": {"total": len(items), "open": open_n},
+    }
+
+
+@router.post("/inquiries/{inquiry_id}/reply")
+async def creator_inquiry_reply(
+    inquiry_id: str,
+    body: InquiryReplyIn,
+    user: Dict[str, Any] = Depends(require_creator),
+):
+    """Reply to a user inquiry — email lands on their contact address."""
+    from services.creator_inquiries import reply_to_inquiry, store_outbound_reply_note
+
+    try:
+        result = await reply_to_inquiry(
+            inquiry_id,
+            reply_text=body.message,
+            subject=body.subject or "",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("inquiry reply failed: %s", exc)
+        raise HTTPException(status_code=500, detail="Reply delivery failed.") from exc
+
+    store_outbound_reply_note(
+        result.get("id") or inquiry_id,
+        result.get("to") or "",
+        body.message,
+    )
+    return result
 
 
 @router.post("/command")
@@ -238,24 +290,30 @@ async def creator_command(
         }
 
     ctx = enrich_context_for_persona(
-        {"assistant": lane, "boss_email": user.get("email"), "creator_command": True},
+        {"assistant": lane, "creator_command": True},
         creator_mode=True,
     )
-    # Inject lane into persona via context for gemini_chat overlay
     try:
-        from services.gemini_chat import build_system_instruction  # type: ignore
-    except Exception:
-        pass
+        from services.creator_inquiries import inquiries_prompt_digest
 
-    # Prefer speed_first; overlay lane by prefixing message for persona resolve
+        ctx["inquiries_digest"] = inquiries_prompt_digest(18)
+    except Exception:
+        ctx["inquiries_digest"] = ""
+
     prefixed = msg
     if lane == "ops" and "@ops" not in msg.lower():
         prefixed = f"@ops {msg}"
     elif lane == "product" and "@product" not in msg.lower():
         prefixed = f"@product {msg}"
 
-    # Stash lane for prompt builder
     ctx["assistant_lane"] = lane
+    if ctx.get("inquiries_digest"):
+        prefixed = (
+            "[Creator inquiry feed — who sent what]\n"
+            + ctx["inquiries_digest"]
+            + "\n\n[Boss command]\n"
+            + prefixed
+        )
 
     history = list(body.history or [])[-12:]
     try:

@@ -16,16 +16,16 @@ True LLM weight training needs GPUs, datasets, and money. Here Sparlio **behaves
 Commander + helper + assistant + light CEO energy: clear next steps, warm, decisive, concise.
 
 ## Creator voice (boss + two assistants)
-Verified via:
-1. Env `CREATOR_TOKEN` + request header `X-Sparlio-Creator-Token`, **or**
-2. Logged-in email in `CREATOR_EMAILS` **plus built-in** `sap.yubraj@gmail.com`
+Verified via **server env only** (never hardcode personal emails in git):
+1. `CREATOR_TOKEN` + header `X-Sparlio-Creator-Token`, **or**
+2. Logged-in email listed in `CREATOR_EMAILS` (Render / `.env`, gitignored)
 
-When that account is logged in:
-- Konto shows **Creator Cockpit** (Ops + Product dual report, command bar, feedback inbox)
-- Chat/Help AI flips to **creator mode** (boss protocol)
-- APIs: `GET /api/creator/briefing`, `GET /api/creator/inbox`, `POST /api/creator/command`
+When that account is logged in on any device:
+- Konto shows **Creator Cockpit** (public UI unchanged for everyone else)
+- Dedicated creator AI: Ops + Product, inquiry monitor, email replies to users
+- APIs: `/api/creator/briefing`, `/inbox`, `/inquiries`, `/inquiries/{id}/reply`, `/command`
 
-Sparlio Ops + Sparlio Product report to you; public users never see this layer. Still never leaks secrets/keys/code dumps.
+Set on Render: `CREATOR_EMAILS=…` (same privacy as API keys).
 
 ## Teach Sparlio (self-improve memory)
 With admin token:
