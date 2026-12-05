@@ -46,15 +46,17 @@ app.add_middleware(
 
 @app.on_event("startup")
 async def _log_ai_config_status() -> None:
-    from services.gemini_chat import gemini_configured
+    import ai_manager
 
-    if gemini_configured():
-        print("Sparlio AI: GEMINI_API_KEY loaded — /api/chat will call Gemini.")
+    slots = ai_manager.configured_slots()
+    active = [k for k, v in slots.items() if v]
+    if active:
+        print(f"Sparlio AI: provider slots ready → {', '.join(active)}")
     else:
         print(
-            "WARNING: GEMINI_API_KEY is not set in this process. "
-            "Set it in the Render Environment tab and redeploy, "
-            "or AI chat will stay offline on mobile."
+            "WARNING: No AI provider keys set "
+            "(GEMINI_API_KEY / GEMINI_API_KEY_2 / GROQ_API_KEY / …). "
+            "Add at least one in the Render Environment tab and redeploy."
         )
 app.include_router(health_router)
 app.include_router(recipes_router)

@@ -14,12 +14,22 @@ services:
         value: "3.12.8"
       - key: HOST
         value: "0.0.0.0"
-      # REQUIRED for live AI on mobile — set the value in Render Dashboard → Environment
-      # (Blueprint leaves it blank on purpose; never commit a real key)
+      # AI keys — set in Render Dashboard (never commit real values).
+      # ai_manager tries them in order; blank slots are skipped; 429 → 60s cooldown.
       - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY_2
         sync: false
       - key: GEMINI_MODEL
         value: gemini-2.0-flash
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: XAI_API_KEY
+        sync: false
       - key: CHAT_HISTORY_LIMIT
         value: "12"
       - key: CORS_ORIGINS

@@ -26,10 +26,10 @@ from auth_api import (
     require_user,
     send_email,
 )
+import ai_manager
 from sparlio_chat_core import (
     SPARLIO_SUPPORT_KNOWLEDGE,  # noqa: F401 — re-export for any external imports
     fallback_ai_reply as _fallback_ai_reply,
-    generate_chat_reply as _llm_support_reply,
     normalize_history as _normalize_history,
 )
 
@@ -229,7 +229,9 @@ async def support_ai_chat(req: AiChatReq):
     if len(history) > 24:
         history = history[-24:]
     try:
-        reply, engine = await _llm_support_reply(msg, history, lang=lang)
+        reply, engine = await ai_manager.generate_reply(
+            msg, history=history, lang=lang, mode="help"
+        )
     except Exception as exc:
         logger.warning("AI support failed, using fallback: %s", exc)
         reply, engine = _fallback_ai_reply(msg, lang), "error"

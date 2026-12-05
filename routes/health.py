@@ -5,7 +5,7 @@ import os
 
 from fastapi import APIRouter
 
-from services.gemini_chat import gemini_configured
+import ai_manager
 
 router = APIRouter(tags=["health"])
 
@@ -13,12 +13,14 @@ router = APIRouter(tags=["health"])
 @router.get("/health")
 async def health():
     """Primary cloud health check (Render healthCheckPath)."""
-    configured = bool((os.getenv("GEMINI_API_KEY") or "").strip()) or gemini_configured()
+    providers = ai_manager.configured_slots()
+    configured = bool((os.getenv("GEMINI_API_KEY") or "").strip()) or ai_manager.gemini_configured()
     return {
         "status": "ok",
-        "ok": True,  # kept for older probes / dashboards
+        "ok": True,
         "service": "sparlio",
         "gemini_configured": configured,
+        "providers": providers,
     }
 
 

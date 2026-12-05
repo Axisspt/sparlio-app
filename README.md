@@ -120,8 +120,10 @@ Or apply the included Blueprint: [`render.yaml`](render.yaml) (same build/start)
 
 | Variable | Required | Notes |
 |----------|----------|--------|
-| `GEMINI_API_KEY` | **Yes — required for live AI** | From [Google AI Studio](https://aistudio.google.com/apikey). Without this, `/health` shows `gemini_configured: false` and chat cannot call Gemini on mobile. |
-| `GEMINI_MODEL` | No | Default `gemini-2.0-flash` (server also tries other Flash models if needed) |
+| `GEMINI_API_KEY` | **Yes — primary AI** | From [Google AI Studio](https://aistudio.google.com/apikey). Without any provider key, `/health` shows `gemini_configured: false`. |
+| `GEMINI_API_KEY_2` | Recommended for 50–100 testers | Second Gemini key; `ai_manager` fails over here on 429/quota (60s cooldown on the limited key). |
+| `GROQ_API_KEY` / `OPENROUTER_API_KEY` / `MISTRAL_API_KEY` / `XAI_API_KEY` | Optional backups | Tried in that order after Gemini slots; blank vars are skipped. |
+| `GEMINI_MODEL` | No | Default `gemini-2.0-flash` |
 | `SPARLIO_API_BASE` | No | Leave empty when UI is served by this app; set full backend URL for split frontends |
 | `CORS_ORIGINS` | No | `*` (default) or comma-separated origins |
 | `SESSION_SECRET` | Recommended | Long random string |

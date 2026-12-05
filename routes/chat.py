@@ -1,6 +1,8 @@
 """
 Conversational AI routes — POST /api/chat with multi-turn history.
 Modes: help (Sparlio AI Hilfsdienst) | recipe (Rezept AI)
+
+Provider failover lives in ai_manager — this file stays thin.
 """
 from __future__ import annotations
 
@@ -11,12 +13,9 @@ from typing import Any, Dict, List, Optional, Tuple
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+import ai_manager
 from config.settings import settings
-from services.gemini_chat import (
-    fallback_ai_reply,
-    gemini_configured,
-    generate_chat_reply,
-)
+from services.gemini_chat import fallback_ai_reply
 
 logger = logging.getLogger("sparlio.routes.chat")
 router = APIRouter(prefix="/api", tags=["chat"])
@@ -53,19 +52,13 @@ class ChatRequest(BaseModel):
     message: str
     history: List[ChatTurn] = Field(default_factory=list)
     lang: str = "de"
-    # "help" = Sparlio AI Hilfsdienst · "recipe" = Rezept AI
     mode: str = "help"
-    # Optional recipe context (title + ingredients) for recipe mode
     recipe_title: str = ""
     ingredients: List[str] = Field(default_factory=list)
     context: Optional[Dict[str, Any]] = None
 
 
 def _safe_api_base() -> str:
-    """
-    Same-origin by default. Never ship localhost bases to mobile browsers.
-    Only allow an absolute https base when explicitly configured for split deploys.
-    """
     raw = (settings.public_api_base or "").strip().rstrip("/")
     if not raw:
         return ""
@@ -81,8 +74,10 @@ def _safe_api_base() -> str:
 async def chat_health():
     return {
         "ok": True,
+        "status": "ok",
         "service": "sparlio-chat",
-        "gemini_configured": gemini_configured(),
+        "gemini_configured": ai_manager.gemini_configured(),
+        "providers": ai_manager.configured_slots(),
         "conversational": True,
         "history_limit": settings.chat_history_limit,
         "modes": ["help", "recipe"],
@@ -91,32 +86,20 @@ async def chat_health():
 
 @router.get("/public-config")
 async def public_config():
-    """
-    Safe client config (no secrets).
-    Empty apiBase → browser uses same-origin relative `/api/...` (correct on Render).
-    """
     return {
         "ok": True,
         "apiBase": _safe_api_base(),
         "chatPath": "/api/chat",
         "historyLimit": settings.chat_history_limit,
         "modes": ["help", "recipe"],
-        "geminiConfigured": gemini_configured(),
+        "geminiConfigured": ai_manager.gemini_configured(),
+        "providersConfigured": ai_manager.any_provider_configured(),
     }
 
 
 @router.post("/chat")
 async def chat(req: ChatRequest):
-    """
-    Multi-turn Gemini chat.
-    Body: {
-      message, history: [{role, content}], lang,
-      mode: "help"|"recipe",
-      recipe_title?, ingredients?
-    }
-    History is capped server-side (default last 12 messages).
-    Language of the reply follows the user's message (enforced in system instruction).
-    """
+    """Multi-turn chat via ai_manager (Gemini → backups on 429/timeout/quota)."""
     msg = (req.message or "").strip()
     if not msg:
         raise HTTPException(status_code=400, detail="Bitte eine Nachricht eingeben.")
@@ -140,32 +123,30 @@ async def chat(req: ChatRequest):
         ctx["ingredients"] = list(req.ingredients)
 
     try:
-        reply, engine = await generate_chat_reply(
-            msg, history, lang=lang, mode=mode, context=ctx or None
+        reply, engine = await ai_manager.generate_reply(
+            msg, history=history, lang=lang, mode=mode, context=ctx or None
         )
     except Exception as exc:
         logger.exception("Unexpected chat failure: %s", exc)
         reply, engine = fallback_ai_reply(msg, lang), "error"
 
-    # Detect optional Hilfsdienst redirect token from recipe mode
     redirect = False
     if reply and "[[OPEN_HILFSDIENST]]" in reply:
         redirect = True
         reply = reply.replace("[[OPEN_HILFSDIENST]]", "").strip()
 
-    # Optional machine-readable shopping ingredients for Rezept AI "Add to list"
     list_ingredients: List[str] = []
     if reply and "[[INGREDIENTS]]" in reply:
         reply, list_ingredients = _extract_ingredients_block(reply)
 
-    configured = gemini_configured()
     return {
         "ok": True,
         "reply": reply or fallback_ai_reply(msg, lang),
         "engine": engine,
         "mode": mode,
         "conversational": True,
-        "gemini_configured": configured,
+        "gemini_configured": ai_manager.gemini_configured(),
+        "providers": ai_manager.configured_slots(),
         "redirect_hilfsdienst": redirect,
         "list_ingredients": list_ingredients,
     }

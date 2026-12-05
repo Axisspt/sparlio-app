@@ -67,7 +67,11 @@ def _live_gemini_api_key() -> str:
 
 
 def gemini_configured() -> bool:
-    return bool((os.getenv("GEMINI_API_KEY") or "").strip()) or bool(_live_gemini_api_key())
+    return bool(
+        (os.getenv("GEMINI_API_KEY") or "").strip()
+        or (os.getenv("GEMINI_API_KEY_2") or "").strip()
+        or _live_gemini_api_key()
+    )
 
 
 def _model_candidates() -> List[str]:
@@ -142,8 +146,15 @@ def transient_ai_reply(lang: str = "de") -> str:
 
 # Back-compat name used by routes — never return keyword FAQ menus.
 def fallback_ai_reply(message: str, lang: str = "de") -> str:
-    if not gemini_configured():
-        return unconfigured_ai_reply(lang)
+    # Prefer any AI provider slot (Gemini backups, Groq, …) before "unconfigured"
+    try:
+        import ai_manager
+
+        if not ai_manager.any_provider_configured():
+            return unconfigured_ai_reply(lang)
+    except Exception:
+        if not gemini_configured():
+            return unconfigured_ai_reply(lang)
     return transient_ai_reply(lang)
 
 
@@ -230,91 +241,11 @@ async def generate_chat_reply(
     context: Optional[Dict[str, Any]] = None,
 ) -> Tuple[str, str]:
     """
+    Back-compat wrapper — real multi-provider failover lives in ai_manager.
     Return (reply_text, engine).
-    engine: "gemini" | "groq" | "unconfigured" | "error"
     """
-    turns = normalize_history(history)
-    user_msg = (message or "").strip()
-    lang_code = (lang or "de").strip().lower()[:2] or "de"
-    if not user_msg:
-        return fallback_ai_reply("", lang_code), "unconfigured" if not gemini_configured() else "error"
+    import ai_manager
 
-    system = build_system_instruction(lang_code, mode=mode, context=context)
-    api_key = _live_gemini_api_key()
-
-    if not api_key:
-        logger.error(
-            "GEMINI_API_KEY missing in process environment — AI will not call Gemini. "
-            "Set it in the Render dashboard Environment tab and redeploy."
-        )
-        return unconfigured_ai_reply(lang_code), "unconfigured"
-
-    contents: List[Dict[str, Any]] = []
-    for turn in turns:
-        contents.append(
-            {
-                "role": "user" if turn["role"] == "user" else "model",
-                "parts": [{"text": turn["content"]}],
-            }
-        )
-    contents.append({"role": "user", "parts": [{"text": user_msg}]})
-
-    last_err = ""
-    for model in _model_candidates():
-        try:
-            text, status, detail = await _gemini_generate(api_key, model, system, contents)
-            if text:
-                if model != (settings.gemini_model or ""):
-                    logger.info("Gemini ok via fallback model %s", model)
-                return text, "gemini"
-            last_err = f"model={model} status={status} detail={detail}"
-            # 404 / NOT_FOUND → try next model; other errors may still retry
-            if status in (404, 400) or (detail and "NOT_FOUND" in detail):
-                logger.warning("Gemini model unavailable (%s): %s", model, detail)
-                continue
-            logger.warning("Gemini HTTP %s for %s: %s", status, model, detail)
-        except httpx.TimeoutException:
-            last_err = f"timeout model={model}"
-            logger.warning("Gemini timed out (%s)", model)
-        except httpx.HTTPError as exc:
-            last_err = f"http {exc}"
-            logger.warning("Gemini HTTP error (%s): %s", model, exc)
-        except Exception as exc:
-            last_err = str(exc)
-            logger.warning("Gemini chat failed (%s): %s", model, exc)
-
-    # Optional Groq backup if configured
-    groq = (os.getenv("GROQ_API_KEY") or settings.groq_api_key or "").strip()
-    if groq:
-        try:
-            msgs: List[Dict[str, str]] = [{"role": "system", "content": system}]
-            for turn in turns:
-                msgs.append({"role": turn["role"], "content": turn["content"]})
-            msgs.append({"role": "user", "content": user_msg})
-            async with httpx.AsyncClient(timeout=45.0) as client:
-                res = await client.post(
-                    "https://api.groq.com/openai/v1/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {groq}",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "model": "llama-3.3-70b-versatile",
-                        "messages": msgs,
-                        "temperature": 0.55,
-                    },
-                )
-                if res.status_code == 200:
-                    text = (
-                        res.json()
-                        .get("choices", [{}])[0]
-                        .get("message", {})
-                        .get("content", "")
-                    )
-                    if text and str(text).strip():
-                        return str(text).strip(), "groq"
-        except Exception as exc:
-            logger.warning("Groq chat failed: %s", exc)
-
-    logger.error("All Gemini models failed; last_err=%s", last_err)
-    return transient_ai_reply(lang_code), "error"
+    return await ai_manager.generate_reply(
+        message, history=history, lang=lang, mode=mode, context=context
+    )
