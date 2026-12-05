@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "cooldown_sec": 60,
+  "gemini_model_fallbacks": [
+    "gemini-2.0-flash",
+    "gemini-2.5-flash",
+    "gemini-flash-latest",
+    "gemini-3.5-flash-lite",
+    "gemini-1.5-flash"
+  ],
+  "providers": [
+    {
+      "id": "gemini_1",
+      "env": "GEMINI_API_KEY",
+      "kind": "gemini",
+      "label": "gemini",
+      "model": "gemini-2.0-flash",
+      "enabled": true
+    },
+    {
+      "id": "gemini_2",
+      "env": "GEMINI_API_KEY_2",
+      "kind": "gemini",
+      "label": "gemini",
+      "model": "gemini-2.0-flash",
+      "enabled": true
+    },
+    {
+      "id": "groq",
+      "env": "GROQ_API_KEY",
+      "kind": "openai_compat",
+      "label": "groq",
+      "api_url": "https://api.groq.com/openai/v1/chat/completions",
+      "model": "llama-3.3-70b-versatile",
+      "enabled": true
+    },
+    {
+      "id": "openrouter",
+      "env": "OPENROUTER_API_KEY",
+      "kind": "openai_compat",
+      "label": "openrouter",
+      "api_url": "https://openrouter.ai/api/v1/chat/completions",
+      "model": "google/gemini-2.0-flash-001",
+      "enabled": true
+    },
+    {
+      "id": "mistral",
+      "env": "MISTRAL_API_KEY",
+      "kind": "openai_compat",
+      "label": "mistral",
+      "api_url": "https://api.mistral.ai/v1/chat/completions",
+      "model": "mistral-small-latest",
+      "enabled": true
+    },
+    {
+      "id": "xai",
+      "env": "XAI_API_KEY",
+      "kind": "openai_compat",
+      "label": "xai",
+      "api_url": "https://api.x.ai/v1/chat/completions",
+      "model": "grok-2-latest",
+      "enabled": true
+    }
+  ]
+}

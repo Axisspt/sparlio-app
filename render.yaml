@@ -30,6 +30,8 @@ services:
         sync: false
       - key: XAI_API_KEY
         sync: false
+      - key: ADMIN_TOKEN
+        sync: false
       - key: CHAT_HISTORY_LIMIT
         value: "12"
       - key: CORS_ORIGINS

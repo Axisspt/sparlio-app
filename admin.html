@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sparlio. Admin & Feedback</title>
+  <style>
+    :root { --ink:#163020; --lime:#bef264; --bg:#f6f5f0; --card:#fff; --line:#e2e0d8; --muted:#64748b; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, Segoe UI, sans-serif; background:var(--bg); color:var(--ink); }
+    header { background:var(--ink); color:#fff; padding:1rem 1.25rem; display:flex; gap:1rem; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+    header a { color:var(--lime); text-decoration:none; font-weight:700; }
+    main { max-width: 960px; margin: 0 auto; padding: 1.25rem; display:grid; gap:1rem; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:1rem; }
+    h1 { margin:0; font-size:1.15rem; }
+    h2 { margin:0 0 .75rem; font-size:1rem; }
+    label { display:block; font-size:.8rem; font-weight:700; margin:.5rem 0 .25rem; }
+    input, textarea, select { width:100%; border:1px solid var(--line); border-radius:10px; padding:.65rem .75rem; font:inherit; }
+    textarea { min-height: 90px; resize: vertical; }
+    button { border:0; border-radius:12px; padding:.7rem 1rem; font-weight:800; cursor:pointer; background:var(--lime); color:var(--ink); }
+    button.secondary { background:var(--ink); color:#fff; }
+    .row { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+    .muted { color:var(--muted); font-size:.85rem; }
+    .log { font-family: ui-monospace, Consolas, monospace; font-size:.78rem; white-space:pre-wrap; background:#0f172a; color:#e2e8f0; border-radius:12px; padding:.75rem; max-height: 360px; overflow:auto; }
+    .pill { display:inline-block; padding:.15rem .55rem; border-radius:999px; background:#ecfccb; font-size:.72rem; font-weight:800; }
+    .err { color:#b91c1c; font-weight:700; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>sparlio. Admin & Feedback</h1>
+    <a href="/">← App</a>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Admin access</h2>
+      <p class="muted">Set the same value as Render env <code>ADMIN_TOKEN</code>. Sent as <code>X-Admin-Token</code> (never stored in this page’s repo).</p>
+      <label for="token">X-Admin-Token</label>
+      <input id="token" type="password" autocomplete="off" placeholder="Paste admin token" />
+      <div class="row" style="margin-top:.75rem">
+        <button type="button" id="btn-refresh" class="secondary">Refresh dashboard</button>
+        <span id="auth-status" class="muted"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Tester feedback (public write)</h2>
+      <label for="fb-msg">Message</label>
+      <textarea id="fb-msg" placeholder="What worked / what broke for testers?"></textarea>
+      <label for="fb-rating">Rating (1–5)</label>
+      <select id="fb-rating">
+        <option value="">—</option>
+        <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+      </select>
+      <label for="fb-page">Page</label>
+      <input id="fb-page" placeholder="liste / help / recipe-ai" />
+      <div class="row" style="margin-top:.75rem">
+        <button type="button" id="btn-feedback">Send feedback</button>
+        <span id="fb-status" class="muted"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>AI Tech Radar</h2>
+      <div id="radar" class="muted">Load dashboard to see provider slots from <code>ai_config.json</code>.</div>
+    </section>
+
+    <section class="card">
+      <h2>Recent feedback</h2>
+      <div id="feedback-list" class="log">Auth required</div>
+    </section>
+
+    <section class="card">
+      <h2>Recent logs</h2>
+      <div id="logs-list" class="log">Auth required</div>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    function token() { return ($("token").value || "").trim(); }
+    function headers(auth) {
+      const h = { "Content-Type": "application/json" };
+      if (auth && token()) h["X-Admin-Token"] = token();
+      return h;
+    }
+    async function refresh() {
+      $("auth-status").textContent = "Loading…";
+      try {
+        const res = await fetch("/api/admin/status", { headers: headers(true) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || res.statusText);
+        $("auth-status").textContent = "OK · " + (data.store && data.store.backend);
+        const radar = data.ai_radar || {};
+        const providers = (radar.providers || []).map(p => {
+          const on = p.configured ? "on" : "off";
+          return `<span class="pill">${p.id}: ${on} · ${p.model || p.kind}</span>`;
+        }).join(" ");
+        $("radar").innerHTML = providers || "No providers in ai_config.json";
+
+        const fb = await fetch("/api/admin/feedback?limit=50", { headers: headers(true) }).then(r => r.json());
+        $("feedback-list").textContent = JSON.stringify(fb.items || [], null, 2);
+        const lg = await fetch("/api/admin/logs?limit=50", { headers: headers(true) }).then(r => r.json());
+        $("logs-list").textContent = JSON.stringify(lg.items || [], null, 2);
+      } catch (e) {
+        $("auth-status").innerHTML = `<span class="err">${e.message || e}</span>`;
+      }
+    }
+    $("btn-refresh").onclick = refresh;
+    $("btn-feedback").onclick = async () => {
+      $("fb-status").textContent = "Sending…";
+      try {
+        const body = {
+          message: $("fb-msg").value.trim(),
+          rating: $("fb-rating").value ? Number($("fb-rating").value) : null,
+          page: $("fb-page").value.trim(),
+        };
+        if (!body.message) throw new Error("Message required");
+        const res = await fetch("/api/admin/feedback", {
+          method: "POST",
+          headers: headers(true),
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || res.statusText);
+        $("fb-status").textContent = "Saved";
+        $("fb-msg").value = "";
+      } catch (e) {
+        $("fb-status").innerHTML = `<span class="err">${e.message || e}</span>`;
+      }
+    };
+  </script>
+</body>
+</html>

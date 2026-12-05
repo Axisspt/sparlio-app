@@ -1,0 +1,109 @@
+"""
+Admin & Feedback Portal API — protected by X-Admin-Token.
+"""
+from __future__ import annotations
+
+import os
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter, Header, HTTPException, Query
+from pydantic import BaseModel, Field
+
+import ai_manager
+from services.admin_store import (
+    admin_store,
+    admin_token_configured,
+    require_admin_token,
+)
+from services.edge_metrics import metrics
+
+router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+
+def _auth(x_admin_token: Optional[str]) -> None:
+    if not admin_token_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="ADMIN_TOKEN is not set on this server.",
+        )
+    if not require_admin_token(x_admin_token):
+        raise HTTPException(status_code=401, detail="Invalid or missing X-Admin-Token.")
+
+
+class FeedbackIn(BaseModel):
+    message: str = Field(..., min_length=1, max_length=4000)
+    rating: Optional[int] = Field(None, ge=1, le=5)
+    page: str = ""
+    query: str = ""
+    meta: Dict[str, Any] = Field(default_factory=dict)
+
+
+class LogIn(BaseModel):
+    message: str = Field(..., min_length=1, max_length=4000)
+    level: str = "info"
+    kind: str = "app"
+    meta: Dict[str, Any] = Field(default_factory=dict)
+
+
+@router.get("/status")
+async def admin_status(x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token")):
+    _auth(x_admin_token)
+    return {
+        "ok": True,
+        "store": admin_store.stats(),
+        "providers": ai_manager.configured_slots(),
+        "ai_radar": ai_manager.radar_summary(),
+        "metrics": metrics.snapshot(),
+    }
+
+
+@router.post("/feedback")
+async def post_feedback(
+    body: FeedbackIn,
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    _auth(x_admin_token)
+    meta = dict(body.meta or {})
+    if body.query:
+        meta["query"] = body.query[:1000]
+    row = admin_store.add_feedback(
+        message=body.message,
+        rating=body.rating,
+        page=body.page,
+        meta=meta,
+    )
+    return {"ok": True, "feedback": row}
+
+
+@router.get("/feedback")
+async def get_feedback(
+    limit: int = Query(100, ge=1, le=500),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    _auth(x_admin_token)
+    return {"ok": True, "items": admin_store.list_feedback(limit)}
+
+
+@router.post("/logs")
+async def post_log(
+    body: LogIn,
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    _auth(x_admin_token)
+    row = admin_store.add_log(
+        message=body.message,
+        level=body.level,
+        kind=body.kind,
+        meta=body.meta,
+    )
+    return {"ok": True, "log": row}
+
+
+@router.get("/logs")
+async def get_logs(
+    limit: int = Query(100, ge=1, le=500),
+    kind: str = Query(""),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    _auth(x_admin_token)
+    return {"ok": True, "items": admin_store.list_logs(limit, kind=kind)}

@@ -29,6 +29,7 @@ from routes.chat_stream import router as chat_stream_router
 from routes.edge import router as edge_router
 from routes.health import router as health_router
 from routes.realtime import router as realtime_router
+from routes.admin import router as admin_router
 
 app = FastAPI(title=settings.app_name)
 
@@ -92,6 +93,7 @@ app.include_router(chat_router)
 app.include_router(chat_stream_router)  # additive SSE — old /api/chat unchanged
 app.include_router(edge_router)
 app.include_router(realtime_router)  # additive live public data fabric
+app.include_router(admin_router)  # Admin & Feedback Portal API
 
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
 _STATIC_DIR.mkdir(exist_ok=True)
@@ -124,6 +126,11 @@ async def home():
 @app.get("/help.html")
 async def serve_help():
     return FileResponse(str(Path(__file__).resolve().parent / "help.html"), media_type="text/html")
+
+@app.get("/admin")
+@app.get("/admin.html")
+async def serve_admin():
+    return FileResponse(str(Path(__file__).resolve().parent / "admin.html"), media_type="text/html")
 
 @app.get("/manifest.json")
 async def serve_manifest():

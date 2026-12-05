@@ -1,15 +1,17 @@
 """
 Sparlio AI provider manager — sequential failover across multiple API keys.
 
-Used by /api/chat so routes stay thin. Never logs or returns secret values.
-Configured via Render / process environment variables only.
+Provider catalog is loaded from ai_config.json (Tech Radar) so models/endpoints
+can be swapped without rewriting Python. Secrets stay in env vars only.
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import httpx
@@ -25,6 +27,7 @@ from services.gemini_chat import (
 logger = logging.getLogger("sparlio.ai_manager")
 
 COOLDOWN_SEC = 60.0
+_CONFIG_PATH = Path(__file__).resolve().parent / "ai_config.json"
 
 
 @dataclass(frozen=True)
@@ -40,63 +43,93 @@ class ProviderSlot:
     model: str = ""
 
 
-# Order = failover order. Blank env vars are skipped automatically.
-PROVIDER_SLOTS: Tuple[ProviderSlot, ...] = (
+# Built-in fallback if ai_config.json is missing/corrupt
+_DEFAULT_SLOTS: Tuple[ProviderSlot, ...] = (
+    ProviderSlot("gemini_1", "GEMINI_API_KEY", "gemini", "gemini", model="gemini-2.0-flash"),
+    ProviderSlot("gemini_2", "GEMINI_API_KEY_2", "gemini", "gemini", model="gemini-2.0-flash"),
     ProviderSlot(
-        slot_id="gemini_1",
-        env_name="GEMINI_API_KEY",
-        kind="gemini",
-        label="gemini",
-        model="gemini-2.0-flash",
-    ),
-    ProviderSlot(
-        slot_id="gemini_2",
-        env_name="GEMINI_API_KEY_2",
-        kind="gemini",
-        label="gemini",
-        model="gemini-2.0-flash",
-    ),
-    ProviderSlot(
-        slot_id="groq",
-        env_name="GROQ_API_KEY",
-        kind="openai_compat",
-        label="groq",
+        "groq",
+        "GROQ_API_KEY",
+        "openai_compat",
+        "groq",
         api_url="https://api.groq.com/openai/v1/chat/completions",
         model="llama-3.3-70b-versatile",
     ),
     ProviderSlot(
-        slot_id="openrouter",
-        env_name="OPENROUTER_API_KEY",
-        kind="openai_compat",
-        label="openrouter",
+        "openrouter",
+        "OPENROUTER_API_KEY",
+        "openai_compat",
+        "openrouter",
         api_url="https://openrouter.ai/api/v1/chat/completions",
         model="google/gemini-2.0-flash-001",
     ),
     ProviderSlot(
-        slot_id="mistral",
-        env_name="MISTRAL_API_KEY",
-        kind="openai_compat",
-        label="mistral",
+        "mistral",
+        "MISTRAL_API_KEY",
+        "openai_compat",
+        "mistral",
         api_url="https://api.mistral.ai/v1/chat/completions",
         model="mistral-small-latest",
     ),
     ProviderSlot(
-        slot_id="xai",
-        env_name="XAI_API_KEY",
-        kind="openai_compat",
-        label="xai",
+        "xai",
+        "XAI_API_KEY",
+        "openai_compat",
+        "xai",
         api_url="https://api.x.ai/v1/chat/completions",
         model="grok-2-latest",
     ),
 )
 
-_GEMINI_MODELS = (
+_DEFAULT_GEMINI_MODELS = (
     "gemini-2.0-flash",
     "gemini-2.5-flash",
     "gemini-flash-latest",
     "gemini-3.5-flash-lite",
     "gemini-1.5-flash",
 )
+
+
+def load_ai_config(path: Optional[Path] = None) -> Dict[str, Any]:
+    """Load dynamic AI Tech Radar config (models + endpoints)."""
+    cfg_path = path or _CONFIG_PATH
+    try:
+        raw = json.loads(cfg_path.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            return raw
+    except Exception as exc:
+        logger.warning("ai_config.json not loaded (%s) — using built-in defaults", exc)
+    return {
+        "cooldown_sec": COOLDOWN_SEC,
+        "gemini_model_fallbacks": list(_DEFAULT_GEMINI_MODELS),
+        "providers": [],
+    }
+
+
+def slots_from_config(cfg: Dict[str, Any]) -> Tuple[ProviderSlot, ...]:
+    rows = cfg.get("providers") or []
+    out: List[ProviderSlot] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        if row.get("enabled") is False:
+            continue
+        slot_id = str(row.get("id") or "").strip()
+        env_name = str(row.get("env") or "").strip()
+        kind = str(row.get("kind") or "openai_compat").strip()
+        if not slot_id or not env_name:
+            continue
+        out.append(
+            ProviderSlot(
+                slot_id=slot_id,
+                env_name=env_name,
+                kind=kind,
+                label=str(row.get("label") or slot_id).strip(),
+                api_url=str(row.get("api_url") or "").strip(),
+                model=str(row.get("model") or "").strip(),
+            )
+        )
+    return tuple(out) if out else _DEFAULT_SLOTS
 
 
 def _env_key(name: str) -> str:
@@ -126,9 +159,27 @@ class AIManager:
     """
 
     def __init__(self, cooldown_sec: float = COOLDOWN_SEC) -> None:
-        self.cooldown_sec = float(cooldown_sec)
-        # slot_id -> unix timestamp until which the slot is cooling down
         self._cooldown_until: Dict[str, float] = {}
+        self.reload_config()
+        if cooldown_sec != COOLDOWN_SEC:
+            self.cooldown_sec = float(cooldown_sec)
+
+    def reload_config(self) -> None:
+        """Hot-reload ai_config.json (models / endpoints / order)."""
+        self.config = load_ai_config()
+        self.slots: Tuple[ProviderSlot, ...] = slots_from_config(self.config)
+        self.gemini_fallbacks: Tuple[str, ...] = tuple(
+            str(x) for x in (self.config.get("gemini_model_fallbacks") or _DEFAULT_GEMINI_MODELS) if x
+        ) or _DEFAULT_GEMINI_MODELS
+        try:
+            self.cooldown_sec = float(self.config.get("cooldown_sec") or COOLDOWN_SEC)
+        except (TypeError, ValueError):
+            self.cooldown_sec = COOLDOWN_SEC
+        logger.info(
+            "AI Tech Radar loaded: %d provider slots, cooldown=%ss",
+            len(self.slots),
+            self.cooldown_sec,
+        )
 
     # --- config / health (never expose secrets) ---
 
@@ -136,7 +187,7 @@ class AIManager:
         return bool(_env_key(slot.env_name))
 
     def configured_slots(self) -> Dict[str, bool]:
-        return {s.slot_id: self.slot_configured(s) for s in PROVIDER_SLOTS}
+        return {s.slot_id: self.slot_configured(s) for s in self.slots}
 
     def any_configured(self) -> bool:
         return any(self.configured_slots().values())
@@ -144,11 +195,31 @@ class AIManager:
     def gemini_configured(self) -> bool:
         return bool(_env_key("GEMINI_API_KEY") or _env_key("GEMINI_API_KEY_2"))
 
+    def radar_summary(self) -> Dict[str, Any]:
+        """Safe capability radar for /admin and /health — no secrets."""
+        return {
+            "config_version": self.config.get("version"),
+            "cooldown_sec": self.cooldown_sec,
+            "gemini_model_fallbacks": list(self.gemini_fallbacks),
+            "providers": [
+                {
+                    "id": s.slot_id,
+                    "kind": s.kind,
+                    "label": s.label,
+                    "model": s.model,
+                    "api_url": s.api_url,
+                    "env": s.env_name,
+                    "configured": self.slot_configured(s),
+                }
+                for s in self.slots
+            ],
+        }
+
     def provider_status(self) -> Dict[str, Any]:
         """Safe summary for /health — booleans only, plus cooldown flags."""
         now = time.time()
         slots = {}
-        for s in PROVIDER_SLOTS:
+        for s in self.slots:
             configured = self.slot_configured(s)
             cooling = configured and self._cooldown_until.get(s.slot_id, 0) > now
             slots[s.slot_id] = configured
@@ -169,7 +240,7 @@ class AIManager:
     def _usable_slots(self) -> List[ProviderSlot]:
         now = time.time()
         out: List[ProviderSlot] = []
-        for s in PROVIDER_SLOTS:
+        for s in self.slots:
             if not self.slot_configured(s):
                 continue
             if self._cooldown_until.get(s.slot_id, 0) > now:
@@ -199,7 +270,7 @@ class AIManager:
 
         models: List[str] = []
         env_model = (os.getenv("GEMINI_MODEL") or "").strip()
-        for m in [preferred_model, env_model, *_GEMINI_MODELS]:
+        for m in [preferred_model, env_model, *self.gemini_fallbacks]:
             if m and m not in models:
                 models.append(m)
 
@@ -344,7 +415,7 @@ class AIManager:
         slots = self._usable_slots()
         if not slots:
             # All configured keys are in cooldown — try again ignoring cooldown as last resort
-            slots = [s for s in PROVIDER_SLOTS if self.slot_configured(s)]
+            slots = [s for s in self.slots if self.slot_configured(s)]
             logger.warning("All AI slots cooling down; forcing sequential retry of configured slots")
 
         last_err = ""
@@ -436,3 +507,12 @@ def any_provider_configured() -> bool:
 
 def gemini_configured() -> bool:
     return ai_manager.gemini_configured()
+
+
+def radar_summary() -> Dict[str, Any]:
+    return ai_manager.radar_summary()
+
+
+def reload_ai_config() -> Dict[str, Any]:
+    ai_manager.reload_config()
+    return ai_manager.radar_summary()
