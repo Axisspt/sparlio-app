@@ -1,0 +1,145 @@
+/* Compact Fachmarkt teaser inside Start market card + dedicated Fachmärkte page */
+.fmt-teaser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(250, 246, 241, 0.95);
+  border: 1px solid rgba(139, 90, 43, 0.35);
+  min-height: 40px;
+}
+.fmt-teaser-text {
+  min-width: 0;
+  flex: 1;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #5c3a18;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fmt-teaser-btn {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  background: #8b5a2b;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fmt-teaser-btn:hover {
+  background: #6f461f;
+}
+
+#view-fachmaerkte .fmt-page-card {
+  background: #fff;
+  border-radius: 1.5rem;
+  border: 1px solid #f1f5f9;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  padding: 1.15rem 1.25rem;
+}
+#view-fachmaerkte .fmt-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid #e8e6de;
+  background: #faf6f1;
+  color: #5c3a18;
+  font-size: 0.78rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+#view-fachmaerkte .fmt-title {
+  margin: 0.75rem 0 0.15rem;
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #163020;
+}
+#view-fachmaerkte .fmt-sub {
+  margin: 0 0 1rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+}
+.fmt-shop {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid #e8e6de;
+  background: #faf6f1;
+  margin-bottom: 0.65rem;
+}
+.fmt-shop-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+.fmt-shop-name {
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: #163020;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: #d2b48c;
+  text-underline-offset: 2px;
+}
+.fmt-shop-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+  align-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+}
+.fmt-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.fmt-item-pill {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #e8dcc8;
+  color: #5c3a18;
+}
+.fmt-compare {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 0;
+  background: #b8f34d;
+  color: #163020;
+  font-size: 0.7rem;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fmt-empty {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #94a3b8;
+  padding: 1rem 0.25rem;
+}

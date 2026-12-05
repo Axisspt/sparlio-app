@@ -5,14 +5,21 @@
     return JSON.parse(localStorage.getItem(ADDR_KEY) || "null") || {
       street: "",
       zip: "",
-      city: "Berlin",
+      city: "",
       floor: "",
       phone: ""
     };
   }
 
   function saveStructuredAddress(obj) {
-    localStorage.setItem(ADDR_KEY, JSON.stringify(obj));
+    let prev = {};
+    try { prev = JSON.parse(localStorage.getItem(ADDR_KEY) || "null") || {}; } catch (e) {}
+    const merged = { ...prev };
+    Object.keys(obj).forEach(k => {
+      if (obj[k]) merged[k] = obj[k];
+    });
+    localStorage.setItem(ADDR_KEY, JSON.stringify(merged));
+    obj = merged;
     const singleLine = [obj.street, `${obj.zip} ${obj.city}`.trim(), obj.floor, obj.phone ? `Tel: ${obj.phone}` : ""].filter(Boolean).join(", ");
     const hiddenInp = document.getElementById("order-address");
     if (hiddenInp) hiddenInp.value = singleLine;
@@ -71,7 +78,7 @@
           const a = d.address || {};
           document.getElementById("addr-street").value = [a.road, a.house_number].filter(Boolean).join(" ");
           document.getElementById("addr-zip").value = a.postcode || "";
-          document.getElementById("addr-city").value = a.city || a.town || a.village || "Berlin";
+          document.getElementById("addr-city").value = a.city || a.town || a.village || a.municipality || a.county || "";
           syncFields();
           btn.textContent = "✓ Standort übernommen";
         } catch {

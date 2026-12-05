@@ -1,4 +1,5 @@
-﻿import httpx
+import re
+import httpx
 from fastapi import APIRouter, Query
 from typing import Optional
 
@@ -7,8 +8,11 @@ router = APIRouter(prefix="/api/transit", tags=["transit"])
 BVG_BASE = "https://v6.bvg.transport.rest"
 VBB_BASE = "https://v6.vbb.transport.rest"
 TRANSITOUS_BASE = "https://api.transitous.org/api"
+NOMINATIM = "https://nominatim.openstreetmap.org/search"
+UA = {"User-Agent": "sparlio-app/1.0 (transit-advice)"}
+ESTIMATE = {"source": "estimate", "walk_only": False, "minutes": 12, "lines": [], "first_stop": "", "nearby_stop": "", "next_departure": "", "delay_min": 0}
 
-# Representative Berlin store coordinates (used when GPS/address is active)
+# Representative Berlin store coordinates — only used when the trip itself is in Berlin.
 BERLIN_STORES = {
     "aldi": {"name": "Aldi Nord · Berlin", "lat": 52.5219, "lon": 13.4132},
     "lidl": {"name": "Lidl · Berlin", "lat": 52.5170, "lon": 13.3889},
@@ -16,19 +20,43 @@ BERLIN_STORES = {
     "edeka": {"name": "EDEKA · Berlin", "lat": 52.5326, "lon": 13.3846},
 }
 
-def match_store_coords(store_name: str):
+def in_berlin_region(lat: Optional[float], lon: Optional[float]) -> bool:
+    if lat is None or lon is None:
+        return False
+    return 52.3 <= lat <= 52.7 and 13.0 <= lon <= 13.8
+
+def match_store_coords(store_name: str, origin_lat: Optional[float], origin_lon: Optional[float]):
+    if not in_berlin_region(origin_lat, origin_lon):
+        return None
     low = store_name.lower()
     for key, val in BERLIN_STORES.items():
         if key in low:
             return val
-    return {"name": store_name, "lat": 52.5200, "lon": 13.4050}
+    return None
+
+async def geocode(client: httpx.AsyncClient, query: str):
+    q = (query or "").strip()
+    if len(q) < 2:
+        return None
+    try:
+        r = await client.get(NOMINATIM, params={"format": "json", "limit": 1, "q": q}, headers=UA)
+        if r.status_code == 200:
+            arr = r.json()
+            if arr:
+                return {"latitude": float(arr[0]["lat"]), "longitude": float(arr[0]["lon"]), "address": arr[0].get("display_name") or q}
+    except Exception:
+        return None
+    return None
 
 async def resolve_origin(client: httpx.AsyncClient, origin_text: str, lat: Optional[float], lon: Optional[float]):
     if lat is not None and lon is not None:
         return {"latitude": lat, "longitude": lon, "address": origin_text or "Mein Standort"}
-    q = (origin_text or "Berlin Alexanderplatz").strip()
-    if "berlin" not in q.lower():
-        q = f"{q}, Berlin"
+    q = (origin_text or "").strip()
+    if not q:
+        return None
+    hit = await geocode(client, q)
+    if hit:
+        return hit
     for base in (BVG_BASE, VBB_BASE):
         try:
             r = await client.get(f"{base}/locations", params={"query": q, "results": 1, "stops": True, "addresses": True, "poi": True})
@@ -39,23 +67,48 @@ async def resolve_origin(client: httpx.AsyncClient, origin_text: str, lat: Optio
                     return {"latitude": loc["latitude"], "longitude": loc["longitude"], "address": arr[0].get("name") or q}
         except Exception:
             continue
-    return {"latitude": 52.5219, "longitude": 13.4132, "address": "Berlin Alexanderplatz"}
+    return None
+
+async def resolve_destination(client: httpx.AsyncClient, store: str, city: str, dest_lat: Optional[float], dest_lon: Optional[float], origin: dict):
+    if dest_lat is not None and dest_lon is not None:
+        return {"name": store, "lat": dest_lat, "lon": dest_lon}
+    known = match_store_coords(store, origin.get("latitude"), origin.get("longitude"))
+    if known:
+        return known
+    short = re.sub(r"\([^)]*\)", "", store.split("·")[0]).strip()
+    query = short
+    if city and city.lower() not in short.lower():
+        query = f"{short}, {city}"
+    hit = await geocode(client, query)
+    if hit:
+        return {"name": store, "lat": hit["latitude"], "lon": hit["longitude"]}
+    return None
 
 @router.get("/advice")
 async def get_live_transit_advice(
     store: str = Query(..., description="Supermarket name"),
-    origin: str = Query("Berlin", description="User address or district"),
+    origin: str = Query("", description="User address, district, or city"),
     lat: Optional[float] = Query(None),
     lon: Optional[float] = Query(None),
+    city: str = Query("", description="Active city for the selected location"),
+    dest_lat: Optional[float] = Query(None),
+    dest_lon: Optional[float] = Query(None),
     lang: str = Query("de"),
 ):
-    dest = match_store_coords(store)
-
     async with httpx.AsyncClient(timeout=8.0) as client:
         orig = await resolve_origin(client, origin, lat, lon)
+        if not orig:
+            return ESTIMATE
+        dest = await resolve_destination(client, store, city, dest_lat, dest_lon, orig)
+        if not dest:
+            return ESTIMATE
 
-        # 1. Try live BVG / VBB journey planner for real S-Bahn, U-Bahn, Bus, Tram, RB/RE legs
-        for provider_name, base in (("BVG Live", BVG_BASE), ("VBB Live", VBB_BASE)):
+        use_bvg = in_berlin_region(orig["latitude"], orig["longitude"]) and in_berlin_region(dest["lat"], dest["lon"])
+
+        # 1. Live BVG / VBB only when both ends are in the Berlin region.
+        #    Everywhere else goes to Transitous so a Berlin coordinate is never substituted.
+        providers = (("BVG Live", BVG_BASE), ("VBB Live", VBB_BASE)) if use_bvg else ()
+        for provider_name, base in providers:
             try:
                 params = {
                     "from.latitude": orig["latitude"],
@@ -155,4 +208,4 @@ async def get_live_transit_advice(
         except Exception:
             pass
 
-    return {"source": "estimate", "walk_only": False, "minutes": 12, "lines": [], "first_stop": "", "nearby_stop": "", "next_departure": "", "delay_min": 0}
+    return ESTIMATE

@@ -1,4 +1,4 @@
-﻿import secrets
+import secrets
 from datetime import datetime, timedelta
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse

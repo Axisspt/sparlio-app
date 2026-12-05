@@ -1,11 +1,25 @@
-﻿from fastapi import FastAPI
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Optional
+
+# Load .env before auth/lists/payments read DATABASE_URL
+import env_bootstrap  # noqa: F401
+
+from fastapi import FastAPI, Header
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 from recipes_api import router as recipes_router
 from scan_api import router as scan_router
-from auth_api import router as auth_router
+from auth_api import get_conn, optional_user, router as auth_router
 from transit_api import router as transit_router
 from user_lists_api import router as user_lists_router
+from payments_api import router as payments_router
+from payment_api import router as checkout_demo_router
+from support_api import router as support_router
+from cheaper_api import router as cheaper_router
 
 app = FastAPI(title="Sparlio")
 app.add_middleware(
@@ -19,10 +33,42 @@ app.include_router(scan_router)
 app.include_router(auth_router)
 app.include_router(transit_router)
 app.include_router(user_lists_router)
+app.include_router(payments_router)
+app.include_router(checkout_demo_router)
+app.include_router(support_router)
+app.include_router(cheaper_router)
+
+_STATIC_DIR = Path(__file__).resolve().parent / "static"
+_STATIC_DIR.mkdir(exist_ok=True)
+app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
+
+# Ensure local orders table exists when DATABASE_URL is not Postgres (Supabase uses SQL Editor).
+try:
+    from payments_api import ensure_orders_table_local
+
+    ensure_orders_table_local()
+except Exception:
+    pass
+try:
+    from payment_api import ensure_demo_orders_table
+
+    ensure_demo_orders_table()
+except Exception:
+    pass
+try:
+    from support_api import ensure_support_tables
+
+    ensure_support_tables()
+except Exception:
+    pass
 
 @app.get("/")
 async def home():
-    return FileResponse("index.html", media_type="text/html")
+    return FileResponse(str(Path(__file__).resolve().parent / "index.html"), media_type="text/html")
+
+@app.get("/help.html")
+async def serve_help():
+    return FileResponse(str(Path(__file__).resolve().parent / "help.html"), media_type="text/html")
 
 @app.get("/manifest.json")
 async def serve_manifest():
@@ -77,3 +123,172 @@ def _serve_datenschutz_html():
 @app.get("/nutzungsbedingungen.html")
 def _serve_nutzungsbedingungen_html():
     return _SparlioFileResponse(_SPARLIO_BASE_DIR / "nutzungsbedingungen.html")
+
+# --- Per-user location persistence (no shared global row across concurrent users) ---
+def _ensure_user_locations_table():
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            CREATE TABLE IF NOT EXISTS user_locations (
+                user_id TEXT PRIMARY KEY,
+                label TEXT NOT NULL DEFAULT '',
+                city TEXT NOT NULL DEFAULT '',
+                country_code TEXT NOT NULL DEFAULT '',
+                lat DOUBLE PRECISION NOT NULL,
+                lon DOUBLE PRECISION NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.commit()
+        cur.close()
+    finally:
+        conn.close()
+
+
+try:
+    _ensure_user_locations_table()
+except Exception:
+    pass
+
+
+class LocationIn(BaseModel):
+    label: str = ""
+    city: str = ""
+    countryCode: str = ""
+    lat: float
+    lon: float
+
+
+def _location_payload(row):
+    if row is None:
+        return {"label": None, "city": None, "countryCode": None, "lat": None, "lon": None}
+    if isinstance(row, dict):
+        return {
+            "label": row.get("label"),
+            "city": row.get("city"),
+            "countryCode": row.get("country_code"),
+            "lat": row.get("lat"),
+            "lon": row.get("lon"),
+        }
+    return {
+        "label": row["label"],
+        "city": row["city"],
+        "countryCode": row["country_code"],
+        "lat": row["lat"],
+        "lon": row["lon"],
+    }
+
+
+@app.get("/api/location")
+def get_saved_location(
+    authorization: Optional[str] = Header(None),
+    x_sparlio_token: Optional[str] = Header(None, alias="X-Sparlio-Token"),
+):
+    """Return only the authenticated user's location — never a shared global row."""
+    user = optional_user(authorization=authorization, x_sparlio_token=x_sparlio_token)
+    if not user:
+        return _location_payload(None)
+    _ensure_user_locations_table()
+    is_pg = (os.getenv("DATABASE_URL") or "").startswith("postgres")
+    q = "SELECT * FROM user_locations WHERE user_id = ?"
+    if is_pg:
+        q = q.replace("?", "%s")
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(q, (user["user_id"],))
+        row = cur.fetchone()
+        if row is not None and not isinstance(row, dict):
+            cols = [d[0] for d in cur.description]
+            row = dict(zip(cols, row))
+        cur.close()
+        return _location_payload(row)
+    finally:
+        conn.close()
+
+
+@app.post("/api/location")
+def save_saved_location(
+    body: LocationIn,
+    authorization: Optional[str] = Header(None),
+    x_sparlio_token: Optional[str] = Header(None, alias="X-Sparlio-Token"),
+):
+    """Persist location only for the authenticated user (guest locations stay in localStorage)."""
+    user = optional_user(authorization=authorization, x_sparlio_token=x_sparlio_token)
+    if not user:
+        # No shared write — clients keep guest location in localStorage only
+        return {
+            "label": body.label.strip(),
+            "city": body.city.strip(),
+            "countryCode": (body.countryCode or "").strip().lower(),
+            "lat": body.lat,
+            "lon": body.lon,
+        }
+    _ensure_user_locations_table()
+    is_pg = (os.getenv("DATABASE_URL") or "").startswith("postgres")
+    now = datetime.now(timezone.utc).isoformat()
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        if is_pg:
+            cur.execute(
+                """
+                INSERT INTO user_locations (user_id, label, city, country_code, lat, lon, updated_at)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (user_id) DO UPDATE SET
+                    label = EXCLUDED.label,
+                    city = EXCLUDED.city,
+                    country_code = EXCLUDED.country_code,
+                    lat = EXCLUDED.lat,
+                    lon = EXCLUDED.lon,
+                    updated_at = EXCLUDED.updated_at
+                """,
+                (
+                    user["user_id"],
+                    body.label.strip(),
+                    body.city.strip(),
+                    (body.countryCode or "").strip().lower(),
+                    body.lat,
+                    body.lon,
+                    now,
+                ),
+            )
+        else:
+            cur.execute(
+                """
+                INSERT INTO user_locations (user_id, label, city, country_code, lat, lon, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    label = excluded.label,
+                    city = excluded.city,
+                    country_code = excluded.country_code,
+                    lat = excluded.lat,
+                    lon = excluded.lon,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    user["user_id"],
+                    body.label.strip(),
+                    body.city.strip(),
+                    (body.countryCode or "").strip().lower(),
+                    body.lat,
+                    body.lon,
+                    now,
+                ),
+            )
+        conn.commit()
+        q = "SELECT * FROM user_locations WHERE user_id = ?"
+        if is_pg:
+            q = q.replace("?", "%s")
+        cur.execute(q, (user["user_id"],))
+        row = cur.fetchone()
+        if row is not None and not isinstance(row, dict):
+            cols = [d[0] for d in cur.description]
+            row = dict(zip(cols, row))
+        cur.close()
+        return _location_payload(row)
+    finally:
+        conn.close()

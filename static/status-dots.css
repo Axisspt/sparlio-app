@@ -1,0 +1,82 @@
+/* Status dots — reuse existing emerald / amber / rose tones only */
+.status-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  margin-right: 0.35rem;
+  vertical-align: 0.05em;
+  flex-shrink: 0;
+}
+.status-dot-ok,
+.status-dot-available {
+  background: #047857; /* emerald-700 — matches Da / Verfügbar text */
+}
+.status-dot-deal,
+.status-dot-low {
+  background: #b45309; /* amber-700 — matches Angebot / Wenig */
+}
+.status-dot-fehlt,
+.status-dot-none {
+  background: #be123c; /* rose-700 — matches Fehlt / Nicht vorhanden */
+}
+
+#item-status-filters [data-item-filter] {
+  gap: 0;
+}
+
+.li-status-word .status-dot {
+  margin-right: 0.3rem;
+}
+
+.li-cheaper-tag {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0;
+  margin-top: 4px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #ecfdf5; /* emerald-50 */
+  color: #047857; /* emerald-700 */
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.3;
+  max-width: 100%;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.li-cheaper-tag:hover,
+.li-cheaper-tag:focus-visible {
+  background: #d1fae5;
+  outline: none;
+}
+.li-cheaper-main {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.li-cheaper-walk {
+  font-weight: 700;
+  color: #047857;
+  flex-shrink: 0;
+}
+.li-cheaper-closed {
+  font-weight: 700;
+  color: #94a3b8; /* muted */
+  flex-shrink: 0;
+}
+.li-cheaper-note {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+.li-cheaper-note[hidden],
+.li-cheaper-note.hidden {
+  display: none !important;
+}

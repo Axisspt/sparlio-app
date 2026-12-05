@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sparlio. – Hilfe & Kontakt</title>
+  <meta name="theme-color" content="#16331c" />
+  <link rel="stylesheet" href="/static/sparlio-header.css" />
+  <link rel="stylesheet" href="/static/sparlio-i18n.css" />
+  <link rel="stylesheet" href="/static/help-center.css" />
+  <link rel="stylesheet" href="/static/sparlio-ai-multimodal.css?v=sai5" />
+</head>
+<body class="hc-body">
+  <div class="hc-container">
+    <header class="sp-site-header" role="banner" data-sp-hdr="wide" data-sp-page="other">
+      <div class="sp-header-row1">
+        <a class="sp-brand" href="/" aria-label="sparlio. Home">
+          <span class="sp-brand-mark" aria-hidden="true">🛍️</span>
+          <span class="sp-brand-name">sparlio<span class="sp-brand-dot">.</span></span>
+        </a>
+        <div class="sp-hdr-slot-inline">
+          <div class="sp-header-nav">
+            <nav class="sp-nav-center" aria-label="Hauptnavigation">
+              <a class="sp-nav-link" href="/" data-i18n="nav.home">Home</a>
+              <a class="sp-nav-link" href="/about.html" data-i18n="nav.about">About</a>
+              <a class="sp-nav-link is-active" href="/help.html" aria-current="page" data-i18n="nav.help">Hilfe</a>
+            </nav>
+          </div>
+          <div class="sp-header-loc">
+            <span id="sp-static-location" class="sp-ctrl-location" data-i18n="loc.choose">📍 Standort wählen</span>
+          </div>
+        </div>
+        <div class="sp-header-right">
+          <a class="sp-ctrl-login sp-hdr-pill" href="/#view-konto" data-i18n="nav.login">👤 Login</a>
+        </div>
+      </div>
+      <div class="sp-hdr-slot-nav"></div>
+      <div class="sp-hdr-slot-loc"></div>
+    </header>
+
+    <div class="hc-back-row">
+      <button type="button" id="hc-back" class="hc-pill" data-sparlio-back data-i18n="top.back">← Zurück</button>
+    </div>
+
+    <section class="hc-hero">
+      <span class="hc-badge" data-i18n="hero.badge">Hilfe · Support · Konto</span>
+      <h1 data-i18n="hero.title">Hilfe & Kontakt</h1>
+      <p data-i18n="hero.sub">Support, FAQ, Bewertung und Datenschutz — klar, sicher und in deiner Sprache.</p>
+      <p class="hc-ai-note" data-i18n="hero.aiNote">Andere Sprache / Any Language (AI): Der Assistent versteht und antwortet in jeder Sprache, die du tippst.</p>
+    </section>
+
+    <!-- 1 Kontakt -->
+    <details class="hc-section" open>
+      <summary data-i18n="sec.contact">1. Kontakt & Support</summary>
+      <div class="hc-section-body">
+        <p class="hc-muted" data-i18n="contact.intro">Schreib uns — wir leiten deine Anfrage per E-Mail weiter und senden dir eine Empfangsbestätigung.</p>
+        <form id="hc-contact-form">
+          <label class="hc-label" for="hc-contact-name" data-i18n="contact.name">Name</label>
+          <input class="hc-field" id="hc-contact-name" name="name" autocomplete="name" data-i18n-placeholder="contact.namePh" placeholder="Dein Name" />
+          <label class="hc-label" for="hc-contact-email" data-i18n="contact.email">E-Mail</label>
+          <input class="hc-field" id="hc-contact-email" name="email" type="email" required autocomplete="email" data-i18n-placeholder="contact.emailPh" placeholder="name@email.com" />
+          <label class="hc-label" for="hc-contact-category" data-i18n="contact.category">Anliegen / Kategorie</label>
+          <select class="hc-select" id="hc-contact-category">
+            <option data-i18n="cat.general">Allgemein</option>
+            <option data-i18n="cat.lists">Listen & Sync</option>
+            <option data-i18n="cat.markets">Märkte & Preise</option>
+            <option data-i18n="cat.recipes">Rezepte</option>
+            <option data-i18n="cat.payment">Zahlung / Bestellen</option>
+            <option data-i18n="cat.account">Konto & Datenschutz</option>
+            <option data-i18n="cat.tech">Technisches Problem</option>
+          </select>
+          <label class="hc-label" for="hc-contact-message" data-i18n="contact.message">Nachricht</label>
+          <textarea class="hc-area" id="hc-contact-message" required data-i18n-placeholder="contact.messagePh" placeholder="Wie können wir helfen?"></textarea>
+          <button type="submit" class="hc-btn" id="hc-contact-submit" data-i18n="contact.submit">Nachricht senden</button>
+          <div id="hc-contact-alert" class="hc-alert"></div>
+        </form>
+      </div>
+    </details>
+
+    <!-- 2 AI -->
+    <details class="hc-section" id="sparlio-ai-hilfsdienst">
+      <summary data-i18n="sec.ai">2. Sparlio AI Hilfsdienst</summary>
+      <div class="hc-section-body">
+        <p class="hc-muted" data-i18n="ai.intro">Lebendiger Chat — antwortet automatisch in der Sprache, in der du schreibst.</p>
+        <div class="hc-chat" id="hc-chat-log" aria-live="polite"></div>
+        <div class="hc-chat-row">
+          <div id="hc-chat-attach-preview" class="hc-attach-preview sai-hidden"></div>
+          <div class="hc-chat-tools">
+            <input type="file" id="hc-chat-file" class="sai-hidden" accept="image/*,.pdf,.txt,.doc,.docx,application/pdf,text/plain" multiple />
+            <button type="button" class="sai-icon-btn hc-sai-btn" id="hc-chat-attach" title="Foto / Datei" aria-label="Foto oder Datei anhängen">+</button>
+            <input class="hc-field" id="hc-chat-input" data-i18n-placeholder="ai.ph" placeholder="Frag z. B.: Wie synchronisieren sich Listen?" autocomplete="off" />
+            <button type="button" class="sai-icon-btn hc-sai-btn" id="hc-chat-mic" title="Spracheingabe" aria-label="Spracheingabe" aria-pressed="false">🎙️</button>
+            <button type="button" class="sai-icon-btn hc-sai-btn" id="hc-chat-speak" title="Antwort vorlesen" aria-label="Antwort vorlesen" aria-pressed="false">🔊</button>
+            <button type="button" class="hc-btn" id="hc-chat-send" data-i18n="ai.send">Senden</button>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 3 FAQ -->
+    <details class="hc-section">
+      <summary data-i18n="sec.faq">3. Häufigste Fragen (FAQ)</summary>
+      <div class="hc-section-body hc-faq">
+        <details>
+          <summary data-i18n="faq.q1">Wie funktioniert der Marktpreis-Vergleich?</summary>
+          <div class="hc-faq-body" data-i18n="faq.a1">Hake Artikel in deiner Liste an und starte den Vergleich unter Start oder Märkte. Sparlio zeigt Filialen mit Gesamtpreis, Bestandsampel und ÖPNV-Dauer — so findest du den passenden Markt in deiner Nähe.</div>
+        </details>
+        <details>
+          <summary data-i18n="faq.q2">Wie synchronisieren sich Listen über Geräte?</summary>
+          <div class="hc-faq-body" data-i18n="faq.a2">Ohne Login bleiben Listen im Browser. Nach dem Anmelden werden sie unter deiner user_id in Supabase gespeichert. Gast-Listen werden beim Login/Registrieren automatisch mit deinem Konto zusammengeführt.</div>
+        </details>
+        <details>
+          <summary data-i18n="faq.q3">Wie sicher ist die Zahlung?</summary>
+          <div class="hc-faq-body" data-i18n="faq.a3">Unter Bestellen nutzt du den Checkout (Karte, Google Pay, Klarna, SEPA/PayPal) plus E-Mail-Sicherheitscode. Sparlio speichert keine Rohdaten von Karte oder IBAN — nur sichere Metadaten und Bestellstatus.</div>
+        </details>
+        <details>
+          <summary data-i18n="faq.q4">Was passiert mit meinen Konto-Daten?</summary>
+          <div class="hc-faq-body" data-i18n="faq.a4">Aktive Konten halten Listen, Bestellungen und Standort strikt getrennt je user_id. Du kannst dein Konto hier unter „Konto löschen“ unwiderruflich entfernen; eine spätere Registrierung mit derselben E-Mail startet leer.</div>
+        </details>
+        <details>
+          <summary data-i18n="faq.q5">Wie funktionieren Rezepte & Portionen?</summary>
+          <div class="hc-faq-body" data-i18n="faq.a5">Im Rezept-Bereich bekommst du KI-Ideen, passt Portionen an und übernimmst Zutaten in deine Liste — inkl. Ersatzvorschlägen passend zu Märkten.</div>
+        </details>
+      </div>
+    </details>
+
+    <!-- 4 Delete -->
+    <details class="hc-section">
+      <summary data-i18n="sec.delete">4. Konto löschen & Datenverwaltung</summary>
+      <div class="hc-section-body">
+        <p class="hc-muted" data-i18n="delete.intro">
+          Mit aktivem Konto bleiben deine persönlichen Listen, gespeicherten Rezepte und Bestellungen
+          sicher isoliert unter deiner user_id in Supabase — geräteübergreifend.
+        </p>
+        <div id="hc-delete-guest">
+          <p class="hc-muted" data-i18n="delete.guest">Bitte melde dich zuerst unter Konto an, um die Löschung auszuführen.</p>
+        </div>
+        <div id="hc-delete-authed" style="display:none">
+          <p><span data-i18n="delete.signedIn">Angemeldet als</span> <strong id="hc-delete-who"></strong></p>
+          <button type="button" class="hc-btn hc-btn-danger" id="hc-delete-start" data-i18n="delete.start">Konto endgültig löschen</button>
+
+          <div class="hc-panel" id="hc-delete-step1">
+            <h3 style="margin:0 0 8px;font-size:1rem;color:var(--hc-forest)" data-i18n="delete.feedbackTitle">Optionales Feedback</h3>
+            <p class="hc-muted" data-i18n="delete.feedbackIntro">Warum möchtest du gehen & was können wir verbessern?</p>
+            <label class="hc-label" for="hc-exit-reason" data-i18n="delete.reason">Grund</label>
+            <textarea class="hc-area" id="hc-exit-reason" data-i18n-placeholder="delete.reasonPh" placeholder="z. B. zu wenig Märkte in meiner Region…"></textarea>
+            <label class="hc-label" for="hc-exit-improve" data-i18n="delete.improve">Verbesserungsvorschlag</label>
+            <textarea class="hc-area" id="hc-exit-improve" data-i18n-placeholder="delete.improvePh" placeholder="Was sollten wir besser machen?"></textarea>
+            <button type="button" class="hc-btn" id="hc-exit-continue" data-i18n="delete.continue">Weiter zur Bestätigung</button>
+            <button type="button" class="hc-btn hc-btn-ghost" id="hc-exit-skip" data-i18n="delete.skip">Überspringen</button>
+          </div>
+
+          <div class="hc-panel" id="hc-delete-step2">
+            <h3 style="margin:0 0 8px;font-size:1rem;color:#7f1d1d" data-i18n="delete.sureTitle">Bist du sicher?</h3>
+            <p class="hc-muted" data-i18n="delete.sureBody">
+              Alle deine gespeicherten Listen, Rezepte und Kontodaten werden unwiderruflich gelöscht.
+              Tippe zur Bestätigung LÖSCHEN.
+            </p>
+            <label class="hc-label" for="hc-delete-confirm-text" data-i18n="delete.confirmLabel">Bestätigungstext</label>
+            <input class="hc-field" id="hc-delete-confirm-text" data-i18n-placeholder="delete.confirmPh" placeholder="LÖSCHEN" autocomplete="off" />
+            <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:0.9rem">
+              <input type="checkbox" id="hc-delete-confirm-check" style="margin-top:4px" />
+              <span data-i18n="delete.confirmCheck">Ich verstehe, dass diese Aktion nicht rückgängig gemacht werden kann.</span>
+            </label>
+            <button type="button" class="hc-btn hc-btn-danger" id="hc-delete-final" data-i18n="delete.final">Endgültig löschen</button>
+            <div id="hc-delete-alert" class="hc-alert"></div>
+          </div>
+
+          <div class="hc-panel" id="hc-delete-step3">
+            <div id="hc-delete-done-alert" class="hc-alert is-ok" data-i18n="delete.done">Konto gelöscht.</div>
+            <a class="hc-btn" href="/" data-i18n="delete.home">Zur Startseite</a>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 5 Rating -->
+    <details class="hc-section">
+      <summary data-i18n="sec.rating">5. App bewerten</summary>
+      <div class="hc-section-body">
+        <p class="hc-muted" data-i18n="rating.intro">Wie gefällt dir sparlio.? Deine Sterne und Hinweise helfen uns, besser zu werden.</p>
+        <form id="hc-rating-form">
+          <div class="hc-stars" id="hc-stars" role="group" data-i18n-aria="rating.aria" aria-label="Sternebewertung">
+            <button type="button" class="hc-star" data-star="1" data-i18n-aria="rating.star1" aria-label="1 Stern">★</button>
+            <button type="button" class="hc-star" data-star="2" data-i18n-aria="rating.starN" aria-label="2 Sterne">★</button>
+            <button type="button" class="hc-star" data-star="3" data-i18n-aria="rating.starN" aria-label="3 Sterne">★</button>
+            <button type="button" class="hc-star" data-star="4" data-i18n-aria="rating.starN" aria-label="4 Sterne">★</button>
+            <button type="button" class="hc-star" data-star="5" data-i18n-aria="rating.starN" aria-label="5 Sterne">★</button>
+          </div>
+          <label class="hc-label" for="hc-rating-comment" data-i18n="rating.comment">Verbesserungsvorschlag (optional)</label>
+          <textarea class="hc-area" id="hc-rating-comment" data-i18n-placeholder="rating.commentPh" placeholder="Was können wir verbessern?"></textarea>
+          <button type="submit" class="hc-btn" id="hc-rating-submit" data-i18n="rating.submit">Bewertung senden</button>
+          <div id="hc-rating-alert" class="hc-alert"></div>
+        </form>
+      </div>
+    </details>
+
+    <div class="hc-legal-row">
+      <a href="/about.html" data-i18n="legal.about">About / Kurz erklärt</a>
+      <a href="/impressum.html" data-i18n="legal.impressum">Impressum</a>
+      <a href="/datenschutz.html" data-i18n="legal.privacy">Datenschutz</a>
+      <a href="/nutzungsbedingungen.html" data-i18n="legal.terms">Nutzungsbedingungen / AGB</a>
+    </div>
+  </div>
+
+  <script src="/location_picker.js" defer></script>
+  <script src="/static/sparlio-nav-history.js" defer></script>
+  <script src="/static/sparlio-i18n.js" defer></script>
+  <script src="/static/sparlio-header.js?v=hdrfix1" defer></script>
+  <script src="/static/help-i18n.js?v=hi2" defer></script>
+  <script src="/static/sparlio-ai-multimodal.js?v=sai5" defer></script>
+  <script src="/static/help-center.js?v=hc4" defer></script>
+</body>
+</html>

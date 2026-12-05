@@ -21,7 +21,7 @@
           </div>
           <div class="space-y-2 pt-2 border-t border-slate-100">
             <label class="text-xs font-bold text-slate-600">Standard-Lieferadresse</label>
-            <input id="ma-address" type="text" value="${user.address || ""}" placeholder="Straße, Hausnummer, PLZ Berlin" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+            <input id="ma-address" type="text" value="${user.address || ""}" placeholder="Straße, Hausnummer, PLZ, Stadt" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
             <button id="ma-save-addr" class="px-4 py-2 bg-[#163020] text-white text-xs font-extrabold rounded-xl">Adresse speichern</button>
           </div>
         </div>
@@ -33,9 +33,14 @@
       };
       document.getElementById("ma-save-addr").onclick = async () => {
         const addr = document.getElementById("ma-address").value.trim();
+        const headers = { "Content-Type": "application/json" };
+        if (user.token) {
+          headers["Authorization"] = "Bearer " + user.token;
+          headers["X-Sparlio-Token"] = user.token;
+        }
         await fetch("/api/auth/address", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({ email: user.email, address: addr })
         });
         user.address = addr;
@@ -91,13 +96,17 @@
           if (!r.ok) return showMsg(d.detail || "Fehler", true);
           mode = "verify";
           renderAuthModule();
-          showMsg(d.dev_hint ? `Code gesendet! (Test-Hinweis ohne E-Mail-Key: ${d.dev_hint})` : "6-stelliger Bestätigungscode wurde an deine E-Mail gesendet!");
+          showMsg("6-stelliger Bestätigungscode wurde an deine E-Mail gesendet!");
         } else if (mode === "verify") {
           const code = document.getElementById("ma-code").value.trim();
           const r = await fetch("/api/auth/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, code }) });
           const d = await r.json();
           if (!r.ok) return showMsg(d.detail || "Code ungültig", true);
           localStorage.setItem(SESSION_KEY, JSON.stringify(d.user));
+          try { window.dispatchEvent(new Event("sparlio-auth-changed")); } catch (_) {}
+          if (typeof window.sparlioMergeGuestLists === "function") {
+            try { await window.sparlioMergeGuestLists(); } catch (_) {}
+          }
           renderAuthModule();
           if (window.renderAll) window.renderAll();
         } else if (mode === "login") {
@@ -109,6 +118,10 @@
             return showMsg(d.detail || "Login fehlgeschlagen", true);
           }
           localStorage.setItem(SESSION_KEY, JSON.stringify(d.user));
+          try { window.dispatchEvent(new Event("sparlio-auth-changed")); } catch (_) {}
+          if (typeof window.sparlioMergeGuestLists === "function") {
+            try { await window.sparlioMergeGuestLists(); } catch (_) {}
+          }
           renderAuthModule();
           if (window.renderAll) window.renderAll();
         } else if (mode === "forgot") {
@@ -117,7 +130,7 @@
           if (!r.ok) return showMsg(d.detail || "Fehler", true);
           mode = "reset";
           renderAuthModule();
-          showMsg(d.dev_hint ? `Reset-Code gesendet! (Test-Hinweis: ${d.dev_hint})` : "Reset-Code wurde an deine E-Mail gesendet!");
+          showMsg("Reset-Code wurde an deine E-Mail gesendet!");
         } else if (mode === "reset") {
           const code = document.getElementById("ma-code").value.trim();
           const new_password = document.getElementById("ma-newpass").value;
@@ -133,6 +146,24 @@
       }
     };
   }
+
+  // Deep-link support: /?auth=verify|reset|login&email=... (works on localhost + Render)
+  try {
+    const params = new URLSearchParams(window.location.search || "");
+    const authMode = (params.get("auth") || "").toLowerCase();
+    const emailParam = (params.get("email") || "").trim().toLowerCase();
+    if (authMode === "verify" || authMode === "reset" || authMode === "login") {
+      mode = authMode === "login" ? "login" : authMode;
+      if (emailParam) pendingEmail = emailParam;
+      const url = new URL(window.location.href);
+      url.searchParams.delete("auth");
+      url.searchParams.delete("email");
+      window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+      if (typeof switchTab === "function") {
+        try { switchTab("konto"); } catch (_) {}
+      }
+    }
+  } catch (_) {}
 
   window.addEventListener("DOMContentLoaded", renderAuthModule);
   setTimeout(renderAuthModule, 400);

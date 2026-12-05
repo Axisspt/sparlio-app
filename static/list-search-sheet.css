@@ -1,0 +1,316 @@
+/* Shared list search sheet — List / Start only; does not touch header/nav theme tokens */
+.lss-root {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+.lss-root[hidden] { display: none !important; }
+.lss-root.is-open { pointer-events: auto; }
+.lss-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+}
+.lss-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 28rem;
+  max-height: min(88vh, 40rem);
+  overflow: auto;
+  background: #fff;
+  border-radius: 1.25rem 1.25rem 0 0;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.2);
+  transform: translateY(110%);
+  transition: transform 0.22s ease;
+}
+.lss-root.is-open .lss-sheet { transform: translateY(0); }
+.lss-handle {
+  width: 2.5rem;
+  height: 0.3rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+  margin: 0 auto 0.75rem;
+}
+.lss-title {
+  font-size: 1rem;
+  font-weight: 900;
+  color: #163020;
+  margin: 0 0 0.75rem;
+}
+.lss-ta {
+  width: 100%;
+  min-height: 4.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  padding: 0.75rem;
+  font-size: 0.875rem;
+  resize: vertical;
+}
+.lss-ta:focus {
+  outline: none;
+  border-color: #059669;
+}
+.lss-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+.lss-btn {
+  min-height: 44px;
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #163020;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.lss-btn-primary {
+  width: 100%;
+  margin-top: 0.75rem;
+  min-height: 48px;
+  border: 0;
+  border-radius: 0.85rem;
+  background: #163020;
+  color: #fff;
+  font-weight: 900;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.lss-btn-accent {
+  background: #bef264;
+  color: #163020;
+  border-color: #bef264;
+  font-weight: 900;
+}
+.lss-review-count {
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: #163020;
+  margin: 0.5rem 0;
+}
+.lss-review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 14rem;
+  overflow: auto;
+}
+.lss-review-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+}
+.lss-review-row input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.65rem;
+  padding: 0 0.65rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #163020;
+}
+.lss-dialog {
+  margin-top: 0.75rem;
+  padding: 0.85rem;
+  border-radius: 1rem;
+  background: #f6f5f0;
+  border: 1px solid #e8e6de;
+}
+.lss-dialog p {
+  margin: 0 0 0.65rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #163020;
+  line-height: 1.35;
+}
+.lss-dialog-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.lss-dialog-btns button {
+  min-height: 44px;
+  border-radius: 0.75rem;
+  font-weight: 800;
+  font-size: 0.8rem;
+  cursor: pointer;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #163020;
+}
+.lss-dontask {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+  cursor: pointer;
+}
+.lss-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 5.5rem;
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 48px;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.85rem;
+  background: #1e293b;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35);
+  max-width: calc(100vw - 1.5rem);
+}
+.lss-toast[hidden] { display: none !important; }
+.lss-toast button {
+  border: 0;
+  background: #bef264;
+  color: #163020;
+  font-weight: 900;
+  border-radius: 0.65rem;
+  min-height: 36px;
+  padding: 0 0.75rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lss-all-sheet .lss-all-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 48px;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+.lss-all-row-name {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: #163020;
+  cursor: pointer;
+}
+.lss-all-count {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #64748b;
+  background: #f6f5f0;
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+}
+
+.li-list-chip-more-lists,
+.li-list-chip-more-ticked {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #163020;
+  background: #fff;
+  color: #163020;
+  font-weight: 900;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.li-list-chip-more-ticked {
+  border-style: dashed;
+  background: #f8fafc;
+}
+
+.lss-all-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+.lss-all-toolbar .lss-btn {
+  min-height: 40px;
+  padding: 0 0.85rem;
+}
+.lss-all-search {
+  flex: 1;
+  min-width: 8rem;
+  min-height: 40px;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  padding: 0 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #163020;
+}
+.lss-all-empty {
+  padding: 1rem 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #64748b;
+  text-align: center;
+}
+
+/* Alle Listen: bottom sheet on mobile, dropdown panel on desktop */
+@media (min-width: 768px) {
+  .lss-root.is-all-lists {
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+  .lss-root.is-all-lists .lss-backdrop {
+    background: rgba(15, 23, 42, 0.25);
+  }
+  .lss-root.is-all-lists .lss-sheet {
+    position: fixed;
+    max-width: 22.5rem;
+    max-height: min(70vh, 28rem);
+    border-radius: 1rem;
+    transform: none;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.22);
+  }
+  .lss-root.is-all-lists .lss-handle {
+    display: none;
+  }
+}
+
+.konto-search-pref {
+  margin-top: 1rem;
+  padding: 0.85rem;
+  border-radius: 1rem;
+  border: 1px solid #e8e6de;
+  background: #f6f5f0;
+}
+.konto-search-pref h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: #163020;
+}
+.konto-search-pref label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+}

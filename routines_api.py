@@ -1,4 +1,4 @@
-﻿import calendar
+import calendar
 import secrets
 from datetime import datetime, timedelta
 from fastapi import APIRouter

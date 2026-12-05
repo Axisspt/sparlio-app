@@ -1,0 +1,195 @@
+/* Sparlio KI-Berater — collapsible advisor on Märkte page only */
+.sba-card {
+  border: 1px solid #e8e6de;
+  border-radius: 1rem;
+  background: linear-gradient(180deg, #faf6f1 0%, #fff 48%);
+  overflow: hidden;
+}
+.sba-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.65rem 0.9rem;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.sba-head-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  min-width: 0;
+}
+.sba-title {
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: #163020;
+  margin: 0;
+}
+.sba-chevron {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 900;
+  color: #64748b;
+}
+.sba-body {
+  padding: 0 0.9rem 0.9rem;
+  border-top: 1px solid #f1efe8;
+}
+.sba-card.is-collapsed .sba-body {
+  display: none;
+}
+.sba-disclaimer {
+  margin: 0.65rem 0 0.75rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.65rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 0.68rem;
+  font-weight: 650;
+  color: #64748b;
+  line-height: 1.35;
+}
+.sba-summary {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #163020;
+  margin: 0 0 0.65rem;
+}
+.sba-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+  margin-bottom: 0.75rem;
+}
+.sba-store {
+  border: 1px solid #e8e6de;
+  border-radius: 0.85rem;
+  background: #fff;
+  padding: 0.65rem 0.75rem;
+  margin-bottom: 0.55rem;
+}
+.sba-store-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+.sba-store-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: #163020;
+  cursor: pointer;
+}
+.sba-store-label input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: #163020;
+}
+.sba-store-sub {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #64748b;
+}
+.sba-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.sba-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+}
+.sba-item input {
+  width: 0.95rem;
+  height: 0.95rem;
+  accent-color: #163020;
+  flex-shrink: 0;
+}
+.sba-item.is-off {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.sba-uncovered {
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #be123c;
+}
+.sba-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.sba-btn-apply {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: #163020;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+.sba-btn-reset {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+  color: #163020;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sba-empty {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #94a3b8;
+  margin: 0.25rem 0 0;
+}
+.sba-applied {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.65rem;
+  font-weight: 800;
+}
+
+/* Liste page store assignment tag */
+.li-store-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: #faf6f1;
+  border: 1px solid #e8dcc8;
+  color: #5c3a18;
+  font-size: 0.62rem;
+  font-weight: 800;
+  vertical-align: middle;
+}

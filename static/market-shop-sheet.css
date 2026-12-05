@@ -1,0 +1,241 @@
+/* Märkte shop sheet — bottom sheet mobile, side panel desktop */
+.mss-root {
+  position: fixed;
+  inset: 0;
+  z-index: 92;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+.mss-root[hidden] { display: none !important; }
+.mss-root.is-open { pointer-events: auto; }
+.mss-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.4);
+}
+.mss-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 28rem;
+  max-height: min(92vh, 46rem);
+  overflow: auto;
+  background: #fff;
+  border-radius: 1.25rem 1.25rem 0 0;
+  padding: 0.85rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.18);
+  transform: translateY(110%);
+  transition: transform 0.22s ease;
+}
+.mss-root.is-open .mss-sheet { transform: translateY(0); }
+
+.mss-top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fff;
+  padding-bottom: 0.35rem;
+}
+.mss-close {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+  color: #163020;
+  font-weight: 900;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.mss-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #163020;
+  margin: 0;
+  line-height: 1.25;
+}
+.mss-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748b;
+}
+.mss-type-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.65rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.mss-closed-muted {
+  color: #94a3b8;
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+.mss-hours {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b;
+  margin: 0 0 0.65rem;
+}
+.mss-route {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #163020;
+  background: #fff;
+  color: #163020;
+  font-weight: 900;
+  font-size: 0.78rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mss-section {
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #f1f5f9;
+}
+.mss-section h3 {
+  margin: 0 0 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: #163020;
+}
+.mss-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.35rem 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #334155;
+}
+.mss-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  margin-top: 0.35rem;
+  flex-shrink: 0;
+}
+.mss-dot-ok { background: #10b981; }
+.mss-dot-miss { background: #f43f5e; }
+.mss-dot-guess { background: #94a3b8; }
+.mss-miss-alt {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.1rem;
+  border: 0;
+  background: transparent;
+  color: #047857;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.mss-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #475569;
+}
+.mss-typical {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.mss-typical span {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.65rem;
+  background: #f6f5f0;
+  color: #163020;
+  border: 1px solid #e8e6de;
+}
+.mss-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.mss-btn-primary {
+  min-height: 48px;
+  border: 0;
+  border-radius: 0.85rem;
+  background: #163020;
+  color: #fff;
+  font-weight: 900;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.mss-btn-back {
+  min-height: 44px;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.85rem;
+  background: #f8fafc;
+  color: #163020;
+  font-weight: 800;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.mss-note {
+  margin-top: 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+.mss-empty {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #94a3b8;
+}
+.mss-presume {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+@media (min-width: 768px) {
+  .mss-root {
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+  .mss-sheet {
+    width: min(26rem, 42vw);
+    max-width: 26rem;
+    max-height: 100vh;
+    height: 100%;
+    border-radius: 0;
+    transform: translateX(105%);
+    box-shadow: -12px 0 40px rgba(15, 23, 42, 0.15);
+    transition: transform 0.22s ease;
+  }
+  .mss-root.is-open .mss-sheet {
+    transform: translateX(0);
+  }
+}
