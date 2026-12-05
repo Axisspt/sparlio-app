@@ -50,6 +50,11 @@ services:
         sync: false
       - key: ADMIN_TOKEN
         sync: false
+      # Creator Desk (secret — set value in Render Dashboard; never commit the address)
+      - key: CREATOR_EMAILS
+        sync: false
+      - key: CREATOR_TOKEN
+        sync: false
       - key: CHAT_HISTORY_LIMIT
         value: "12"
       - key: CORS_ORIGINS
