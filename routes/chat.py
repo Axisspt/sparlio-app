@@ -7,9 +7,10 @@ Provider failover lives in ai_manager — this file stays thin.
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 import ai_manager
@@ -18,10 +19,17 @@ from services.ai_intelligence import (
     detect_hilfsdienst_redirect,
     extract_ingredients_block,
 )
+from services.edge_metrics import metrics
 from services.gemini_chat import fallback_ai_reply
+from services.rate_limit import chat_limiter
 
 logger = logging.getLogger("sparlio.routes.chat")
 router = APIRouter(prefix="/api", tags=["chat"])
+
+
+def _client_key(request: Request) -> str:
+    fwd = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    return fwd or (request.client.host if request.client else "anon")
 
 
 class ChatTurn(BaseModel):
@@ -79,13 +87,22 @@ async def public_config():
 
 
 @router.post("/chat")
-async def chat(req: ChatRequest):
+async def chat(req: ChatRequest, request: Request):
     """Multi-turn chat via ai_manager (Gemini → backups on 429/timeout/quota)."""
     msg = (req.message or "").strip()
     if not msg:
         raise HTTPException(status_code=400, detail="Bitte eine Nachricht eingeben.")
     if len(msg) > 4000:
         msg = msg[:4000]
+
+    allowed, retry_after = chat_limiter.allow("chat:" + _client_key(request))
+    if not allowed:
+        metrics.incr_rate_limited()
+        raise HTTPException(
+            status_code=429,
+            detail="Too many AI requests — please wait a moment.",
+            headers={"Retry-After": str(retry_after)},
+        )
 
     mode = (req.mode or "help").strip().lower()
     if mode not in ("help", "recipe"):
@@ -103,13 +120,18 @@ async def chat(req: ChatRequest):
     if req.ingredients:
         ctx["ingredients"] = list(req.ingredients)
 
+    t0 = time.perf_counter()
     try:
         reply, engine = await ai_manager.generate_reply(
             msg, history=history, lang=lang, mode=mode, context=ctx or None
         )
+        ok = engine not in ("error", "unconfigured")
     except Exception as exc:
         logger.exception("Unexpected chat failure: %s", exc)
-        reply, engine = fallback_ai_reply(msg, lang), "error"
+        reply, engine, ok = fallback_ai_reply(msg, lang), "error", False
+    metrics.record_chat(
+        ok=ok, engine=engine, latency_ms=(time.perf_counter() - t0) * 1000.0
+    )
 
     reply = reply or fallback_ai_reply(msg, lang)
     reply, redirect = detect_hilfsdienst_redirect(reply)

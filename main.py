@@ -10,9 +10,11 @@ from fastapi import FastAPI, Header
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel
 
 from config.settings import settings
+from middleware.observability import ObservabilityMiddleware
 from recipes_api import router as recipes_router
 from scan_api import router as scan_router
 from auth_api import get_conn, optional_user, router as auth_router
@@ -23,6 +25,8 @@ from payment_api import router as checkout_demo_router
 from support_api import router as support_router
 from cheaper_api import router as cheaper_router
 from routes.chat import router as chat_router
+from routes.chat_stream import router as chat_stream_router
+from routes.edge import router as edge_router
 from routes.health import router as health_router
 
 app = FastAPI(title=settings.app_name)
@@ -42,12 +46,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# Additive edge middleware (does not change JSON contracts)
+app.add_middleware(GZipMiddleware, minimum_size=500)
+app.add_middleware(ObservabilityMiddleware)
 
 
 @app.on_event("startup")
 async def _log_ai_config_status() -> None:
     import ai_manager
+    from services.http_pool import get_http_client
 
+    get_http_client()  # warm shared outbound pool
     slots = ai_manager.configured_slots()
     active = [k for k, v in slots.items() if v]
     if active:
@@ -58,6 +67,16 @@ async def _log_ai_config_status() -> None:
             "(GEMINI_API_KEY / GEMINI_API_KEY_2 / GROQ_API_KEY / …). "
             "Add at least one in the Render Environment tab and redeploy."
         )
+    print("Sparlio edge: HTTP pool + observability + AI rate limit online")
+
+
+@app.on_event("shutdown")
+async def _close_http_pool() -> None:
+    from services.http_pool import close_http_client
+
+    await close_http_client()
+
+
 app.include_router(health_router)
 app.include_router(recipes_router)
 app.include_router(scan_router)
@@ -69,6 +88,8 @@ app.include_router(checkout_demo_router)
 app.include_router(support_router)
 app.include_router(cheaper_router)
 app.include_router(chat_router)
+app.include_router(chat_stream_router)  # additive SSE — old /api/chat unchanged
+app.include_router(edge_router)
 
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
 _STATIC_DIR.mkdir(exist_ok=True)

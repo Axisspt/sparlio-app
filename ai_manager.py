@@ -205,54 +205,55 @@ class AIManager:
 
         last_status: Optional[int] = None
         last_detail = ""
-        async with httpx.AsyncClient(timeout=45.0) as client:
-            for model in models:
-                url = (
-                    "https://generativelanguage.googleapis.com/v1beta/models/"
-                    f"{model}:generateContent?key={api_key}"
-                )
-                try:
-                    res = await client.post(
-                        url,
-                        json={
-                            "systemInstruction": {"parts": [{"text": system}]},
-                            "contents": contents,
-                            "generationConfig": {
-                                "temperature": 0.55,
-                                "maxOutputTokens": 1200,
-                            },
+        from services.http_pool import get_http_client
+
+        client = get_http_client()
+        for model in models:
+            url = (
+                "https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{model}:generateContent?key={api_key}"
+            )
+            try:
+                res = await client.post(
+                    url,
+                    json={
+                        "systemInstruction": {"parts": [{"text": system}]},
+                        "contents": contents,
+                        "generationConfig": {
+                            "temperature": 0.55,
+                            "maxOutputTokens": 1200,
                         },
+                    },
+                )
+                last_status = res.status_code
+                body = res.text or ""
+                if res.status_code == 200:
+                    data = res.json()
+                    parts = (
+                        data.get("candidates", [{}])[0]
+                        .get("content", {})
+                        .get("parts", [])
                     )
-                    last_status = res.status_code
-                    body = res.text or ""
-                    if res.status_code == 200:
-                        data = res.json()
-                        parts = (
-                            data.get("candidates", [{}])[0]
-                            .get("content", {})
-                            .get("parts", [])
-                        )
-                        text = "".join(
-                            str(p.get("text") or "")
-                            for p in parts
-                            if isinstance(p, dict)
-                        )
-                        if text.strip():
-                            return text.strip(), 200, ""
-                        last_detail = "empty_candidates"
-                        continue
-                    last_detail = body[:240]
-                    if _is_rate_or_quota(res.status_code, body):
-                        return None, res.status_code, last_detail
-                    if res.status_code in (404, 400) and "NOT_FOUND" in body:
-                        continue
-                    # Non-retryable for this key? still allow next model; other errors → next provider
-                    if res.status_code >= 500:
-                        return None, res.status_code, last_detail
-                except httpx.TimeoutException:
-                    return None, None, "timeout"
-                except httpx.HTTPError as exc:
-                    return None, None, f"http:{exc}"
+                    text = "".join(
+                        str(p.get("text") or "")
+                        for p in parts
+                        if isinstance(p, dict)
+                    )
+                    if text.strip():
+                        return text.strip(), 200, ""
+                    last_detail = "empty_candidates"
+                    continue
+                last_detail = body[:240]
+                if _is_rate_or_quota(res.status_code, body):
+                    return None, res.status_code, last_detail
+                if res.status_code in (404, 400) and "NOT_FOUND" in body:
+                    continue
+                if res.status_code >= 500:
+                    return None, res.status_code, last_detail
+            except httpx.TimeoutException:
+                return None, None, "timeout"
+            except httpx.HTTPError as exc:
+                return None, None, f"http:{exc}"
         return None, last_status, last_detail
 
     async def _call_openai_compat(
@@ -281,28 +282,30 @@ class AIManager:
             headers["X-Title"] = "Sparlio"
 
         try:
-            async with httpx.AsyncClient(timeout=45.0) as client:
-                res = await client.post(
-                    slot.api_url,
-                    headers=headers,
-                    json={
-                        "model": slot.model,
-                        "messages": msgs,
-                        "temperature": 0.55,
-                    },
+            from services.http_pool import get_http_client
+
+            client = get_http_client()
+            res = await client.post(
+                slot.api_url,
+                headers=headers,
+                json={
+                    "model": slot.model,
+                    "messages": msgs,
+                    "temperature": 0.55,
+                },
+            )
+            body = res.text or ""
+            if res.status_code == 200:
+                text = (
+                    res.json()
+                    .get("choices", [{}])[0]
+                    .get("message", {})
+                    .get("content", "")
                 )
-                body = res.text or ""
-                if res.status_code == 200:
-                    text = (
-                        res.json()
-                        .get("choices", [{}])[0]
-                        .get("message", {})
-                        .get("content", "")
-                    )
-                    if text and str(text).strip():
-                        return str(text).strip(), 200, ""
-                    return None, 200, "empty_content"
-                return None, res.status_code, body[:240]
+                if text and str(text).strip():
+                    return str(text).strip(), 200, ""
+                return None, 200, "empty_content"
+            return None, res.status_code, body[:240]
         except httpx.TimeoutException:
             return None, None, "timeout"
         except httpx.HTTPError as exc:
