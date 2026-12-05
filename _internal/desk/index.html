@@ -4,33 +4,30 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex,nofollow" />
-  <title>sparlio. J.A.R.V.I.S.</title>
-  <link rel="stylesheet" href="/static/creator-desk.css?v=cd2" />
+  <title>sparlio. ops</title>
+  <link rel="stylesheet" href="./a/desk.css?v=1" />
 </head>
 <body class="sp-cd-body">
   <div class="sp-cd-shell">
     <div class="sp-cd-top">
-      <h1>J.A.R.V.I.S. <span style="font-weight:600;font-size:0.75rem;color:#4b6354">Creator systems</span></h1>
-      <a href="/">← Normal app UI</a>
+      <h1>Ops console</h1>
+      <a href="/">← App</a>
     </div>
 
     <div id="sp-cd-gate" class="sp-cd-gate">
-      <p class="sp-cd-muted">
-        Your personal JARVIS desk — isolated from shoppers. Log in with the account in
-        Render <code>CREATOR_EMAILS</code>.
-      </p>
+      <p class="sp-cd-muted">Authorized operators only.</p>
       <label for="sp-cd-email">Email</label>
       <input id="sp-cd-email" type="email" autocomplete="username" />
       <label for="sp-cd-pass">Password</label>
       <input id="sp-cd-pass" type="password" autocomplete="current-password" />
-      <button type="button" id="sp-cd-login">Engage JARVIS</button>
+      <button type="button" id="sp-cd-login">Continue</button>
       <div id="sp-cd-gate-err" class="sp-cd-err" hidden></div>
     </div>
 
     <div id="sp-creator-root"></div>
   </div>
 
-  <script src="/static/creator-desk.js?v=cd2"></script>
+  <script src="./a/desk.js?v=1"></script>
   <script>
     (function () {
       var SESSION_KEY = "sparlio_active_user_v1";
@@ -61,7 +58,7 @@
         }
         if (gate) gate.hidden = false;
         if (u && u.token && u.is_creator !== true) {
-          showErr("This account is not creator. Use the normal app at /");
+          showErr("Not authorized for this console.");
         }
       }
 
@@ -81,7 +78,7 @@
           var user = d.user || {};
           localStorage.setItem(SESSION_KEY, JSON.stringify(user));
           if (user.is_creator !== true) {
-            showErr("Logged in, but not a creator account. Desk stays closed.");
+            showErr("Not authorized for this console.");
             return;
           }
           openDesk();

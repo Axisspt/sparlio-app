@@ -257,7 +257,7 @@
         }
       });
     }
-    pushBubble("ai", "Booting JARVIS…", "system");
+    pushBubble("ai", "Systems online.", "system");
     runCommand("systems", { silentBoss: true });
     refreshMail();
     return true;
