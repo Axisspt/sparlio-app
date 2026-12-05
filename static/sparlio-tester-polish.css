@@ -1,0 +1,205 @@
+/* Tester polish: floating feedback + chat error/retry + recipe copy */
+.sp-fb-root {
+  position: fixed;
+  right: 14px;
+  bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  z-index: 85;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+.sp-fb-fab {
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: 999px;
+  border: 1px solid #cfe3d4;
+  background: #163020;
+  color: #ecfccb;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(22, 48, 32, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sp-fb-fab:hover { background: #1d3f28; }
+.sp-fb-fab:focus-visible {
+  outline: 3px solid #a3e635;
+  outline-offset: 2px;
+}
+.sp-fb-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(18.5rem, calc(100vw - 1.75rem));
+  padding: 0.85rem 0.9rem 0.95rem;
+  border-radius: 16px;
+  border: 1px solid #d9e4db;
+  background: #fbfaf6;
+  color: #163020;
+  box-shadow: 0 14px 34px rgba(22, 48, 32, 0.18);
+  display: none;
+}
+.sp-fb-panel.is-open { display: block; }
+.sp-fb-title {
+  margin: 0 0 0.2rem;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.sp-fb-sub {
+  margin: 0 0 0.65rem;
+  font-size: 0.72rem;
+  color: #5b6b60;
+  line-height: 1.35;
+}
+.sp-fb-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 0.55rem;
+}
+.sp-fb-type {
+  border: 1px solid #d5ddd7;
+  background: #fff;
+  color: #163020;
+  border-radius: 999px;
+  padding: 0.28rem 0.6rem;
+  font-size: 0.68rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.sp-fb-type.is-on {
+  background: #163020;
+  border-color: #163020;
+  color: #ecfccb;
+}
+.sp-fb-panel textarea {
+  width: 100%;
+  min-height: 4.6rem;
+  resize: vertical;
+  border: 1px solid #d5ddd7;
+  border-radius: 12px;
+  padding: 0.55rem 0.65rem;
+  font: inherit;
+  font-size: 0.8rem;
+  background: #fff;
+  color: #163020;
+}
+.sp-fb-stars {
+  display: flex;
+  gap: 0.2rem;
+  margin: 0.5rem 0 0.65rem;
+}
+.sp-fb-star {
+  border: 0;
+  background: transparent;
+  color: #b7c0b9;
+  font-size: 1.05rem;
+  cursor: pointer;
+  padding: 0.1rem;
+  line-height: 1;
+}
+.sp-fb-star.is-on { color: #ca8a04; }
+.sp-fb-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.sp-fb-send {
+  border: 0;
+  border-radius: 999px;
+  background: #163020;
+  color: #ecfccb;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+}
+.sp-fb-send:disabled { opacity: 0.55; cursor: wait; }
+.sp-fb-status {
+  font-size: 0.68rem;
+  color: #5b6b60;
+  min-height: 1em;
+}
+.sp-fb-status.is-err { color: #b91c1c; }
+.sp-fb-status.is-ok { color: #166534; }
+
+.sai-bubble-copy,
+.sp-recipe-copy-btn {
+  flex-shrink: 0;
+  min-height: 1.7rem;
+  border-radius: 999px;
+  border: 1px solid #e8e6de;
+  background: #faf6f1;
+  color: #163020;
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.55rem;
+  gap: 0.2rem;
+}
+.sai-bubble-copy {
+  width: auto;
+  height: 1.7rem;
+}
+.sai-bubble-copy:hover,
+.sp-recipe-copy-btn:hover {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+.sai-bubble-copy.is-copied,
+.sp-recipe-copy-btn.is-copied {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+}
+.sp-recipe-copy-btn {
+  min-height: 1.55rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.62rem;
+}
+
+.sp-ai-error {
+  margin-top: 0.35rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 12px;
+  border: 1px solid #fecaca;
+  background: #fff7f7;
+  color: #7f1d1d;
+}
+.sp-ai-error-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  margin: 0 0 0.15rem;
+}
+.sp-ai-error-msg {
+  font-size: 0.68rem;
+  line-height: 1.35;
+  margin: 0 0 0.45rem;
+  color: #9f1239;
+}
+.sp-ai-retry {
+  border: 0;
+  border-radius: 999px;
+  background: #163020;
+  color: #ecfccb;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 0.4rem 0.85rem;
+  cursor: pointer;
+}
+.sp-ai-retry:hover { background: #1d3f28; }
+.hc-bubble.hc-bubble-error {
+  border-color: #fecaca;
+  background: #fff7f7;
+}
+@media (min-width: 720px) {
+  .sp-fb-root {
+    bottom: 1.25rem;
+  }
+}

@@ -215,40 +215,50 @@
     });
   }
 
-  async function sendChat() {
+  async function sendChat(opts) {
+    opts = opts || {};
     const input = $("hc-chat-input");
     const btn = $("hc-chat-send");
-    if (!input || !btn) return;
-    const typed = (input.value || "").trim();
-    const pendingAtts = helpAiMulti && typeof helpAiMulti.getAttachments === "function"
-      ? helpAiMulti.getAttachments()
-      : [];
-    if (!typed && !(pendingAtts && pendingAtts.length)) return;
+    if (!input || !btn || btn.disabled) return;
 
-    const attachments = helpAiMulti && typeof helpAiMulti.takeAttachments === "function"
-      ? helpAiMulti.takeAttachments()
-      : [];
-    let msg = typed;
-    if (window.SparlioAiMulti && attachments.length) {
-      const enriched = await window.SparlioAiMulti.enrichMessageWithAttachments(typed, attachments, {
-        lang: helpLang(),
-        scanImages: true,
-      });
-      msg = enriched.message || typed;
-    }
-    if (!msg) {
-      const en = String(helpLang() || "").toLowerCase().indexOf("en") === 0;
-      msg = en
-        ? "Please review my attachment and help me with Sparlio."
-        : "Bitte schau dir meinen Anhang an und hilf mir mit Sparlio.";
+    let msg = opts.retryMessage || "";
+    if (!opts.retryMessage) {
+      const typed = (input.value || "").trim();
+      const pendingAtts = helpAiMulti && typeof helpAiMulti.getAttachments === "function"
+        ? helpAiMulti.getAttachments()
+        : [];
+      if (!typed && !(pendingAtts && pendingAtts.length)) return;
+
+      const attachments = helpAiMulti && typeof helpAiMulti.takeAttachments === "function"
+        ? helpAiMulti.takeAttachments()
+        : [];
+      msg = typed;
+      if (window.SparlioAiMulti && attachments.length) {
+        const enriched = await window.SparlioAiMulti.enrichMessageWithAttachments(typed, attachments, {
+          lang: helpLang(),
+          scanImages: true,
+        });
+        msg = enriched.message || typed;
+      }
+      if (!msg) {
+        const en = String(helpLang() || "").toLowerCase().indexOf("en") === 0;
+        msg = en
+          ? "Please review my attachment and help me with Sparlio."
+          : "Bitte schau dir meinen Anhang an und hilf mir mit Sparlio.";
+      }
+
+      const displayUser = typed || ("📎 " + attachments.map(function (a) { return a.name; }).join(", "));
+      appendBubble("user", displayUser);
+      chatHistory.push({ role: "user", content: msg });
+      if (chatHistory.length > 32) chatHistory.splice(0, chatHistory.length - 32);
+      input.value = "";
+    } else {
+      const last = chatHistory[chatHistory.length - 1];
+      if (!last || last.role !== "user") {
+        chatHistory.push({ role: "user", content: msg });
+      }
     }
 
-    const displayUser = typed || ("📎 " + attachments.map(function (a) { return a.name; }).join(", "));
-    appendBubble("user", displayUser);
-    // Keep API-enriched text in history so multi-turn context stays accurate
-    chatHistory.push({ role: "user", content: msg });
-    if (chatHistory.length > 32) chatHistory.splice(0, chatHistory.length - 32);
-    input.value = "";
     btn.disabled = true;
 
     const pending = appendBubble("bot", "…");
@@ -262,7 +272,12 @@
         lang: helpLang(),
         mode: "help",
       };
-      const res = await apiFetch("/api/chat", {
+      const polish = window.SparlioTesterPolish;
+      const timedFetch =
+        polish && typeof polish.fetchWithTimeout === "function"
+          ? (path, o) => polish.fetchWithTimeout(path, o, polish.chatTimeoutMs || 45000)
+          : apiFetch;
+      const res = await timedFetch("/api/chat", {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify(payload),
@@ -272,9 +287,12 @@
       const reply = data.reply || "";
       if (pending && pending.isConnected) {
         pending.classList.remove("hc-bubble-pending");
-        const body = pending.querySelector(".hc-bubble-text");
-        if (body) body.textContent = reply;
-        else pending.textContent = reply;
+        pending.classList.remove("hc-bubble-error");
+        pending.innerHTML = "";
+        const body = document.createElement("div");
+        body.className = "hc-bubble-text";
+        body.textContent = reply;
+        pending.appendChild(body);
         if (window.SparlioAiMulti && typeof window.SparlioAiMulti.attachSpeakButton === "function") {
           window.SparlioAiMulti.attachSpeakButton(pending, reply, helpLang);
         }
@@ -284,14 +302,32 @@
       chatHistory.push({ role: "assistant", content: reply });
       if (helpAiMulti) helpAiMulti.speakReply(reply);
     } catch (err) {
-      const errText = err.message || t("err.generic");
+      const networkFail =
+        !err ||
+        err.code === "timeout" ||
+        /timeout|network|failed to fetch|abort/i.test(String(err.message || err || ""));
       if (pending && pending.isConnected) {
         pending.classList.remove("hc-bubble-pending");
-        const body = pending.querySelector(".hc-bubble-text");
-        if (body) body.textContent = errText;
-        else pending.textContent = errText;
+        pending.classList.add("hc-bubble-error");
+        pending.innerHTML = "";
+        const polish = window.SparlioTesterPolish;
+        if (networkFail && polish && typeof polish.createErrorPanel === "function") {
+          pending.appendChild(
+            polish.createErrorPanel(function () {
+              try {
+                pending.remove();
+              } catch (_) {}
+              sendChat({ retryMessage: msg });
+            })
+          );
+        } else {
+          const body = document.createElement("div");
+          body.className = "hc-bubble-text";
+          body.textContent = (err && err.message) || t("err.generic");
+          pending.appendChild(body);
+        }
       } else {
-        appendBubble("bot", errText);
+        appendBubble("bot", (err && err.message) || t("err.generic"));
       }
     } finally {
       btn.disabled = false;

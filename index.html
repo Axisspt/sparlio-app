@@ -16,7 +16,8 @@
   <link rel="stylesheet" href="/static/maerkte-list.css?v=ml1" />
   <link rel="stylesheet" href="/static/fachmaerkte-view.css?v=fmt1" />
   <link rel="stylesheet" href="/static/smart-basket-advisor.css?v=sba1" />
-  <link rel="stylesheet" href="/static/sparlio-ai-multimodal.css?v=sai5" />
+  <link rel="stylesheet" href="/static/sparlio-ai-multimodal.css?v=sai9" />
+  <link rel="stylesheet" href="/static/sparlio-tester-polish.css?v=tp1" />
   <link rel="stylesheet" href="/static/status-dots.css?v=sd2" />
     <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr4" />
   <link rel="stylesheet" href="/static/sparlio-i18n.css" />
@@ -2481,8 +2482,21 @@ function renderRecipeAiThread() {
       });
       bubble.appendChild(go);
     }
+    if (msg.role === "assistant" && msg.error && !msg.pending) {
+      const polish = window.SparlioTesterPolish;
+      if (polish && typeof polish.createErrorPanel === "function") {
+        bubble.appendChild(polish.createErrorPanel(() => retryRecipeAiLastTurn()));
+      } else {
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "sp-ai-retry";
+        retry.textContent = lang === "en" ? "Retry" : "Erneut versuchen";
+        retry.addEventListener("click", () => retryRecipeAiLastTurn());
+        bubble.appendChild(retry);
+      }
+    }
     // Bulk "Add these ingredients to my list" under recipe / ingredient replies
-    if (msg.role === "assistant" && !msg.pending && !msg.welcome) {
+    if (msg.role === "assistant" && !msg.pending && !msg.welcome && !msg.error) {
       let listIngs = Array.isArray(msg.listIngredients) ? msg.listIngredients.slice() : [];
       if (!listIngs.length) listIngs = parseRecipeListIngredients(msg.content || "");
       if (!listIngs.length && Array.isArray(msg.suggestions) && msg.suggestions.length) {
@@ -2564,8 +2578,13 @@ function renderRecipeAiThread() {
     if (msg.role === "assistant" && msg.pending) {
       text.textContent = lang === "en" ? "Typing…" : "Schreibt…";
       text.className = "leading-relaxed text-slate-500 italic";
+    } else if (msg.role === "assistant" && msg.error) {
+      text.textContent = msg.content || (lang === "en"
+        ? "Couldn't reach the cooking assistant."
+        : "Rezept-KI gerade nicht erreichbar.");
+      text.className = "leading-relaxed text-rose-800";
     } else if (msg.role === "assistant" && msg.content && window.SparlioAiMulti && typeof window.SparlioAiMulti.attachSpeakButton === "function") {
-      window.SparlioAiMulti.attachSpeakButton(bubble, msg.content, () => lang);
+      window.SparlioAiMulti.attachSpeakButton(bubble, stripRecipeIngredientsBlock(msg.content), () => lang, { copy: true });
     }
     row.appendChild(bubble);
     thread.appendChild(row);
@@ -2668,6 +2687,24 @@ function wireRecipePortionControls() {
   setRecipeAiDrawerOpen(recipeAiDrawerOpen);
 }
 
+function retryRecipeAiLastTurn() {
+  if (recipeAiBusy) return;
+  // Drop trailing error assistant bubble, keep last user turn, resend.
+  while (recipeAiHistory.length && recipeAiHistory[recipeAiHistory.length - 1].error) {
+    recipeAiHistory.pop();
+  }
+  const lastUser = [...recipeAiHistory].reverse().find(m => m.role === "user" && !m.welcome);
+  if (!lastUser) return;
+  const message = lastUser.apiContent || lastUser.content || "";
+  if (!message) return;
+  sendRecipeAiMessage({
+    message,
+    displayUser: lastUser.content,
+    scannedItems: [],
+    skipPushUser: true,
+  });
+}
+
 async function askRecipeSubstituteSection() {
   const input = document.getElementById("recipe-ai-input");
   if (!input || recipeAiBusy) return;
@@ -2702,29 +2739,42 @@ async function askRecipeSubstituteSection() {
     ? (attachments.length ? ("📎 " + attachments.map(a => a.name).join(", ")) : message)
     : (attachments.length ? ("📎 " + attachments.map(a => a.name).join(", ")) : message));
 
+  await sendRecipeAiMessage({ message, displayUser, scannedItems, skipPushUser: false });
+}
+
+async function sendRecipeAiMessage({ message, displayUser, scannedItems, skipPushUser }) {
+  if (recipeAiBusy) return;
+  setRecipeAiDrawerOpen(true);
+
   // Drop welcome-only placeholder once the real chat starts.
   if (recipeAiHistory.length === 1 && recipeAiHistory[0].welcome) {
     recipeAiHistory = [];
   }
-  // Display short label; send API-enriched text for multi-turn accuracy
-  recipeAiHistory.push({ role: "user", content: displayUser, apiContent: message });
+  if (!skipPushUser) {
+    recipeAiHistory.push({ role: "user", content: displayUser, apiContent: message });
+  }
 
+  recipeAiHistory = recipeAiHistory.filter(m => !m.pending && !m.error);
   recipeAiHistory.push({ role: "assistant", content: "", pending: true, suggestions: [] });
   recipeAiBusy = true;
   renderRecipeAiThread();
 
   const ctx = getRecipeAiContext();
   const historyPayload = recipeAiHistory
-    .filter(m => !m.pending && !m.welcome)
+    .filter(m => !m.pending && !m.welcome && !m.error)
     .slice(0, -1) // drop current user turn (sent as `message`)
     .slice(-12)
     .map(m => ({ role: m.role, content: m.apiContent || m.content }));
 
   let data = null;
+  let failed = false;
   try {
-    const apiFetch = (window.SparlioApi && window.SparlioApi.fetch)
-      ? window.SparlioApi.fetch.bind(window.SparlioApi)
-      : fetch;
+    const polish = window.SparlioTesterPolish;
+    const apiFetch = (polish && typeof polish.fetchWithTimeout === "function")
+      ? (path, opts) => polish.fetchWithTimeout(path, opts, polish.chatTimeoutMs || 45000)
+      : ((window.SparlioApi && window.SparlioApi.fetch)
+        ? window.SparlioApi.fetch.bind(window.SparlioApi)
+        : fetch);
     const res = await apiFetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -2738,23 +2788,40 @@ async function askRecipeSubstituteSection() {
       })
     });
     if (res.ok) data = await res.json();
-  } catch (_) {}
+    else failed = true;
+  } catch (_) {
+    failed = true;
+  }
 
   recipeAiBusy = false;
-  let replyText = (data && data.reply) || (lang === "en"
-    ? "I couldn't reach the cooking assistant just now. Please try again in a moment."
-    : "Die Rezept-KI ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.");
-  const suggestions = [];
-  if (scannedItems.length) {
-    scannedItems.forEach(name => {
-      if (!name) return;
-      suggestions.push({
-        name,
-        reason: lang === "en" ? "Detected from your photo" : "Aus deinem Foto erkannt",
-        stock: ingredientAvailableAtSelectedStore(name, 0)
-      });
+  recipeAiHistory = recipeAiHistory.filter(m => !m.pending);
+
+  if (failed || !data) {
+    recipeAiHistory.push({
+      role: "assistant",
+      content: lang === "en"
+        ? "Couldn't reach the cooking assistant just now."
+        : "Die Rezept-KI ist gerade nicht erreichbar.",
+      error: true,
+      suggestions: [],
+      listIngredients: []
     });
+    renderRecipeAiThread();
+    return;
   }
+
+  let replyText = data.reply || (lang === "en"
+    ? "I couldn't draft a recipe reply just now. Please try again."
+    : "Gerade keine Rezept-Antwort. Bitte noch einmal versuchen.");
+  const suggestions = [];
+  (scannedItems || []).forEach(name => {
+    if (!name) return;
+    suggestions.push({
+      name,
+      reason: lang === "en" ? "Detected from your photo" : "Aus deinem Foto erkannt",
+      stock: ingredientAvailableAtSelectedStore(name, 0)
+    });
+  });
   const redirectHilfsdienst = !!(data && data.redirect_hilfsdienst);
   let listIngredients = [];
   if (data && Array.isArray(data.list_ingredients) && data.list_ingredients.length) {
@@ -2765,8 +2832,6 @@ async function askRecipeSubstituteSection() {
   }
   // Never show the machine block in the bubble / TTS
   replyText = stripRecipeIngredientsBlock(replyText);
-  // Replace pending stub
-  recipeAiHistory = recipeAiHistory.filter(m => !m.pending);
   recipeAiHistory.push({
     role: "assistant",
     content: replyText,
@@ -2808,6 +2873,7 @@ function renderRecipeResults() {
       <div class="flex justify-between items-start gap-2 min-w-0">
         <strong class="text-xs font-extrabold min-w-0">${escapeHtml(r.title)}</strong>
         <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" data-recipe-copy="${idx}" class="sp-recipe-copy-btn">${lang === "en" ? "Copy" : "Kopieren"}</button>
           <button type="button" data-recipe-ai="${idx}" class="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-[10px] font-extrabold text-emerald-800 hover:bg-emerald-50 whitespace-nowrap">${lang === "en" ? "AI-Chat" : "AI-Chat"}</button>
           <span class="text-[11px] bg-lime-200 text-emerald-950 px-2 py-0.5 rounded-full font-bold">${escapeHtml(r.prep_time || "")}</span>
         </div>
@@ -2830,6 +2896,33 @@ function renderRecipeResults() {
     btn.addEventListener("click", () => {
       const idx = parseInt(btn.getAttribute("data-recipe-ai"), 10);
       openRecipeAiForIndex(idx);
+    });
+  });
+  box.querySelectorAll("[data-recipe-copy]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const idx = parseInt(btn.getAttribute("data-recipe-copy"), 10);
+      const recipe = recipeCache.recipes[idx];
+      if (!recipe) return;
+      const ings = scaledRecipeIngredients(recipe);
+      const block = [
+        recipe.title || "",
+        recipe.summary || "",
+        recipe.prep_time ? ((lang === "en" ? "Time: " : "Zeit: ") + recipe.prep_time) : "",
+        ings.length ? ((lang === "en" ? "Ingredients:\n" : "Zutaten:\n") + ings.map(x => "- " + x).join("\n")) : ""
+      ].filter(Boolean).join("\n\n");
+      const polish = window.SparlioTesterPolish;
+      const idle = lang === "en" ? "Copy" : "Kopieren";
+      const done = lang === "en" ? "Copied" : "Kopiert";
+      const run = polish && polish.copyText ? polish.copyText(block) : Promise.resolve(false);
+      Promise.resolve(run).then(ok => {
+        if (!ok) return;
+        btn.classList.add("is-copied");
+        btn.textContent = done;
+        setTimeout(() => {
+          btn.classList.remove("is-copied");
+          btn.textContent = idle;
+        }, 1400);
+      });
     });
   });
 }
@@ -3364,10 +3457,11 @@ setPayment(paymentMethod || "card");
 <script src="/static/market-shop-sheet.js?v=mss2" defer></script>
 <script src="/static/maerkte-list.js?v=ml1" defer></script>
 <script src="/static/fachmaerkte-view.js?v=fmt1" defer></script>
-<script src="/static/sparlio-api.js?v=api2"></script>
-<script src="/static/sparlio-spa-nav.js?v=spa2" defer></script>
-<script src="/static/sparlio-ai-multimodal.js?v=sai8" defer></script>
-<script src="/static/smart-basket-advisor.js?v=sba3" defer></script>
+  <script src="/static/sparlio-api.js?v=api2"></script>
+  <script src="/static/sparlio-spa-nav.js?v=spa2" defer></script>
+  <script src="/static/sparlio-ai-multimodal.js?v=sai9" defer></script>
+  <script src="/static/sparlio-tester-polish.js?v=tp1" defer></script>
+  <script src="/static/smart-basket-advisor.js?v=sba3" defer></script>
 <script>
 (function () {
   function getStockForItem(itemName, storeName, idx) {

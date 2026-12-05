@@ -100,14 +100,45 @@
     }
   }
 
-  function attachSpeakButton(bubble, text, langFn) {
+  function attachSpeakButton(bubble, text, langFn, opts) {
     if (!bubble) return;
+    opts = opts || {};
     var existing = bubble.querySelector(".sai-bubble-speak");
     if (existing) existing.remove();
     var actions = bubble.querySelector(".sai-bubble-actions");
     if (actions) actions.remove();
     var wrap = document.createElement("div");
     wrap.className = "sai-bubble-actions";
+    var wantCopy = opts.copy !== false;
+    if (wantCopy) {
+      var copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "sai-bubble-copy";
+      var en = isEn(typeof langFn === "function" ? langFn() : langFn);
+      var idle = en ? "Copy" : "Kopieren";
+      var done = en ? "Copied" : "Kopiert";
+      copyBtn.setAttribute("aria-label", idle);
+      copyBtn.setAttribute("data-idle-label", idle);
+      copyBtn.setAttribute("data-done-label", done);
+      copyBtn.textContent = idle;
+      copyBtn.addEventListener("click", function () {
+        var polish = global.SparlioTesterPolish;
+        var runner =
+          polish && typeof polish.copyText === "function"
+            ? polish.copyText(text)
+            : Promise.resolve(false);
+        Promise.resolve(runner).then(function (ok) {
+          if (!ok) return;
+          copyBtn.classList.add("is-copied");
+          copyBtn.textContent = done;
+          setTimeout(function () {
+            copyBtn.classList.remove("is-copied");
+            copyBtn.textContent = idle;
+          }, 1400);
+        });
+      });
+      wrap.appendChild(copyBtn);
+    }
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "sai-bubble-speak";
