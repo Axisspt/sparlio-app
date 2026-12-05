@@ -28,7 +28,9 @@ async def edge_capabilities():
         "status": "ok",
         "features": {
             "multi_provider_failover": True,
-            "provider_cooldown_sec": 60,
+            "ai_free_pool": True,
+            "ai_load_balance": True,
+            "provider_cooldown_sec": 45,
             "shared_http_pool": True,
             "chat_rate_limit": {"limit": CHAT_LIMIT, "window_sec": CHAT_WINDOW_SEC},
             "request_id_headers": True,

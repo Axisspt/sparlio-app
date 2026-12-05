@@ -120,9 +120,9 @@ Or apply the included Blueprint: [`render.yaml`](render.yaml) (same build/start)
 
 | Variable | Required | Notes |
 |----------|----------|--------|
-| `GEMINI_API_KEY` | **Yes — primary AI** | From [Google AI Studio](https://aistudio.google.com/apikey). Without any provider key, `/health` shows `gemini_configured: false`. |
-| `GEMINI_API_KEY_2` | Recommended for 50–100 testers | Second Gemini key; `ai_manager` fails over here on 429/quota (60s cooldown on the limited key). |
-| `GROQ_API_KEY` / `OPENROUTER_API_KEY` / `MISTRAL_API_KEY` / `XAI_API_KEY` | Optional backups | Tried in that order after Gemini slots; blank vars are skipped. |
+| `GEMINI_API_KEY` (+ `_2` `_3` `_4`) | **Yes — primary AI** | Free keys from [Google AI Studio](https://aistudio.google.com/apikey). More projects = more capacity. |
+| `GROQ_API_KEY` / `OPENROUTER_API_KEY` / `CEREBRAS_API_KEY` / `GITHUB_MODELS_TOKEN` / `CLOUDFLARE_*` | Strongly recommended | Free-tier pool — see [`docs/FREE_AI_POOL.md`](docs/FREE_AI_POOL.md). Round-robin + cooldown on 429. |
+| `MISTRAL_API_KEY` / `XAI_API_KEY` / `DEEPSEEK_API_KEY` | Optional paid backups | Used only if set. |
 | `GEMINI_MODEL` | No | Default `gemini-2.0-flash` |
 | `SPARLIO_API_BASE` | No | Leave empty when UI is served by this app; set full backend URL for split frontends |
 | `CORS_ORIGINS` | No | `*` (default) or comma-separated origins |

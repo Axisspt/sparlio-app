@@ -1,11 +1,13 @@
 {
-  "version": 1,
-  "cooldown_sec": 60,
+  "version": 2,
+  "cooldown_sec": 45,
+  "load_balance": "round_robin",
+  "notes": "Free-tier friendly pool. Secrets stay in env vars. Disable a row with enabled:false. Update models here without redeploying Python logic.",
   "gemini_model_fallbacks": [
     "gemini-2.0-flash",
     "gemini-2.5-flash",
     "gemini-flash-latest",
-    "gemini-3.5-flash-lite",
+    "gemini-2.0-flash-lite",
     "gemini-1.5-flash"
   ],
   "providers": [
@@ -15,6 +17,7 @@
       "kind": "gemini",
       "label": "gemini",
       "model": "gemini-2.0-flash",
+      "tier": "free",
       "enabled": true
     },
     {
@@ -23,6 +26,25 @@
       "kind": "gemini",
       "label": "gemini",
       "model": "gemini-2.0-flash",
+      "tier": "free",
+      "enabled": true
+    },
+    {
+      "id": "gemini_3",
+      "env": "GEMINI_API_KEY_3",
+      "kind": "gemini",
+      "label": "gemini",
+      "model": "gemini-2.0-flash",
+      "tier": "free",
+      "enabled": true
+    },
+    {
+      "id": "gemini_4",
+      "env": "GEMINI_API_KEY_4",
+      "kind": "gemini",
+      "label": "gemini",
+      "model": "gemini-2.0-flash-lite",
+      "tier": "free",
       "enabled": true
     },
     {
@@ -32,15 +54,97 @@
       "label": "groq",
       "api_url": "https://api.groq.com/openai/v1/chat/completions",
       "model": "llama-3.3-70b-versatile",
+      "model_fallbacks": [
+        "llama-3.1-8b-instant",
+        "openai/gpt-oss-20b",
+        "qwen/qwen3-32b"
+      ],
+      "tier": "free",
       "enabled": true
     },
     {
-      "id": "openrouter",
+      "id": "groq_2",
+      "env": "GROQ_API_KEY_2",
+      "kind": "openai_compat",
+      "label": "groq",
+      "api_url": "https://api.groq.com/openai/v1/chat/completions",
+      "model": "llama-3.1-8b-instant",
+      "tier": "free",
+      "enabled": true
+    },
+    {
+      "id": "openrouter_free",
       "env": "OPENROUTER_API_KEY",
       "kind": "openai_compat",
       "label": "openrouter",
       "api_url": "https://openrouter.ai/api/v1/chat/completions",
-      "model": "google/gemini-2.0-flash-001",
+      "model": "openrouter/free",
+      "model_fallbacks": [
+        "meta-llama/llama-3.3-70b-instruct:free",
+        "google/gemma-3-27b-it:free",
+        "mistralai/mistral-7b-instruct:free",
+        "qwen/qwen-2.5-7b-instruct:free"
+      ],
+      "tier": "free",
+      "enabled": true
+    },
+    {
+      "id": "openrouter_2",
+      "env": "OPENROUTER_API_KEY_2",
+      "kind": "openai_compat",
+      "label": "openrouter",
+      "api_url": "https://openrouter.ai/api/v1/chat/completions",
+      "model": "openrouter/free",
+      "tier": "free",
+      "enabled": true
+    },
+    {
+      "id": "cerebras",
+      "env": "CEREBRAS_API_KEY",
+      "kind": "openai_compat",
+      "label": "cerebras",
+      "api_url": "https://api.cerebras.ai/v1/chat/completions",
+      "model": "llama3.1-8b",
+      "model_fallbacks": ["llama-3.3-70b"],
+      "tier": "trial",
+      "enabled": true
+    },
+    {
+      "id": "github_models",
+      "env": "GITHUB_MODELS_TOKEN",
+      "kind": "openai_compat",
+      "label": "github",
+      "api_url": "https://models.github.ai/inference/chat/completions",
+      "model": "openai/gpt-4.1-mini",
+      "model_fallbacks": [
+        "openai/gpt-4o-mini",
+        "meta/llama-3.1-8b-instruct"
+      ],
+      "tier": "free",
+      "enabled": true
+    },
+    {
+      "id": "deepseek",
+      "env": "DEEPSEEK_API_KEY",
+      "kind": "openai_compat",
+      "label": "deepseek",
+      "api_url": "https://api.deepseek.com/chat/completions",
+      "model": "deepseek-chat",
+      "tier": "paid_or_credit",
+      "enabled": true
+    },
+    {
+      "id": "cloudflare",
+      "env": "CLOUDFLARE_API_TOKEN",
+      "kind": "cloudflare",
+      "label": "cloudflare",
+      "account_env": "CLOUDFLARE_ACCOUNT_ID",
+      "model": "@cf/meta/llama-3.1-8b-instruct",
+      "model_fallbacks": [
+        "@cf/meta/llama-3.2-3b-instruct",
+        "@cf/qwen/qwen1.5-7b-chat-awq"
+      ],
+      "tier": "free",
       "enabled": true
     },
     {
@@ -50,6 +154,7 @@
       "label": "mistral",
       "api_url": "https://api.mistral.ai/v1/chat/completions",
       "model": "mistral-small-latest",
+      "tier": "paid",
       "enabled": true
     },
     {
@@ -59,6 +164,7 @@
       "label": "xai",
       "api_url": "https://api.x.ai/v1/chat/completions",
       "model": "grok-2-latest",
+      "tier": "paid",
       "enabled": true
     }
   ]

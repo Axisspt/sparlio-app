@@ -14,17 +14,35 @@ services:
         value: "3.12.8"
       - key: HOST
         value: "0.0.0.0"
-      # AI keys — set in Render Dashboard (never commit real values).
-      # ai_manager tries them in order; blank slots are skipped; 429 → 60s cooldown.
+      # Free AI pool — set as many as you can (see docs/FREE_AI_POOL.md).
+      # Round-robin across healthy slots; blank skipped; 429 → cooldown.
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_API_KEY_2
+        sync: false
+      - key: GEMINI_API_KEY_3
+        sync: false
+      - key: GEMINI_API_KEY_4
         sync: false
       - key: GEMINI_MODEL
         value: gemini-2.0-flash
       - key: GROQ_API_KEY
         sync: false
+      - key: GROQ_API_KEY_2
+        sync: false
       - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY_2
+        sync: false
+      - key: CEREBRAS_API_KEY
+        sync: false
+      - key: GITHUB_MODELS_TOKEN
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: DEEPSEEK_API_KEY
         sync: false
       - key: MISTRAL_API_KEY
         sync: false
