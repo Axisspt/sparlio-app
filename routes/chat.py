@@ -61,6 +61,22 @@ class ChatRequest(BaseModel):
     context: Optional[Dict[str, Any]] = None
 
 
+def _safe_api_base() -> str:
+    """
+    Same-origin by default. Never ship localhost bases to mobile browsers.
+    Only allow an absolute https base when explicitly configured for split deploys.
+    """
+    raw = (settings.public_api_base or "").strip().rstrip("/")
+    if not raw:
+        return ""
+    low = raw.lower()
+    if "localhost" in low or "127.0.0.1" in low or "0.0.0.0" in low:
+        return ""
+    if low.startswith("https://") or low.startswith("http://"):
+        return raw
+    return ""
+
+
 @router.get("/chat/health")
 async def chat_health():
     return {
@@ -77,14 +93,15 @@ async def chat_health():
 async def public_config():
     """
     Safe client config (no secrets).
-    Frontend uses apiBase so the same JS works locally and on Render.
+    Empty apiBase → browser uses same-origin relative `/api/...` (correct on Render).
     """
     return {
         "ok": True,
-        "apiBase": settings.public_api_base,
+        "apiBase": _safe_api_base(),
         "chatPath": "/api/chat",
         "historyLimit": settings.chat_history_limit,
         "modes": ["help", "recipe"],
+        "geminiConfigured": gemini_configured(),
     }
 
 
@@ -128,7 +145,7 @@ async def chat(req: ChatRequest):
         )
     except Exception as exc:
         logger.exception("Unexpected chat failure: %s", exc)
-        reply, engine = fallback_ai_reply(msg), "fallback"
+        reply, engine = fallback_ai_reply(msg, lang), "error"
 
     # Detect optional Hilfsdienst redirect token from recipe mode
     redirect = False
@@ -141,12 +158,14 @@ async def chat(req: ChatRequest):
     if reply and "[[INGREDIENTS]]" in reply:
         reply, list_ingredients = _extract_ingredients_block(reply)
 
+    configured = gemini_configured()
     return {
         "ok": True,
-        "reply": reply or fallback_ai_reply(msg),
+        "reply": reply or fallback_ai_reply(msg, lang),
         "engine": engine,
         "mode": mode,
         "conversational": True,
+        "gemini_configured": configured,
         "redirect_hilfsdienst": redirect,
         "list_ingredients": list_ingredients,
     }

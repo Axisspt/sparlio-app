@@ -1,10 +1,12 @@
 """
-Gemini conversational chat service for Sparlio AI Hilfsdienst.
-Reads GEMINI_API_KEY from config.settings — never hard-code secrets.
+Gemini conversational chat service for Sparlio AI (Help + Rezept).
+Always reads GEMINI_API_KEY from the process environment at call time —
+never hard-code secrets, never rely on a stale import-time snapshot alone.
 """
 from __future__ import annotations
 
 import logging
+import os
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import httpx
@@ -16,8 +18,16 @@ from knowledge.system_prompt import SPARLIO_SYSTEM_INSTRUCTION
 logger = logging.getLogger("sparlio.gemini_chat")
 
 ChatMode = str  # "help" | "recipe"
-
 HistoryItem = Union[Dict[str, Any], Any]
+
+# Prefer configured model, then known-good public Gemini Flash variants.
+_DEFAULT_MODELS = (
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+    "gemini-flash-latest",
+    "gemini-1.5-flash",
+)
 
 LANG_NAMES = {
     "de": "German",
@@ -42,8 +52,32 @@ LANG_NAMES = {
 }
 
 
+def _live_gemini_api_key() -> str:
+    """Fresh read — Render injects GEMINI_API_KEY into process env."""
+    for name in (
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "GOOGLE_AI_API_KEY",
+        "GOOGLE_GEMINI_API_KEY",
+    ):
+        val = (os.getenv(name) or "").strip().strip('"').strip("'")
+        if val:
+            return val
+    # Fall back to settings snapshot (local boot via env_bootstrap / start_sparlio)
+    return (settings.gemini_api_key or "").strip()
+
+
 def gemini_configured() -> bool:
-    return settings.gemini_configured
+    return bool(_live_gemini_api_key())
+
+
+def _model_candidates() -> List[str]:
+    primary = (os.getenv("GEMINI_MODEL") or settings.gemini_model or "").strip()
+    out: List[str] = []
+    for m in (primary,) + _DEFAULT_MODELS:
+        if m and m not in out:
+            out.append(m)
+    return out
 
 
 def _msg_role(m: HistoryItem) -> str:
@@ -79,45 +113,38 @@ def normalize_history(
     return out
 
 
-def fallback_ai_reply(message: str) -> str:
-    text = (message or "").strip().lower()
-    de = any(w in text for w in ("wie", "was", "liste", "markt", "zahlung", "konto", "löschen", "hilfe"))
-    if any(w in text for w in ("delete", "löschen", "gdpr", "dsgvo", "daten")):
+def unconfigured_ai_reply(lang: str = "de") -> str:
+    """Honest message when GEMINI_API_KEY is missing on the host (no canned FAQ)."""
+    if (lang or "").lower().startswith("en"):
         return (
-            "Du kannst dein Konto unter Hilfe & Kontakt → „Konto löschen“ unwiderruflich entfernen."
-            if de
-            else "You can permanently delete your account under Help & Contact → Account deletion."
-        )
-    if any(w in text for w in ("pay", "zahlung", "checkout", "karte", "klarna", "sepa")):
-        return (
-            "Unter Bestellen öffnest du den Checkout (Karte, Google Pay, Klarna, SEPA/PayPal). "
-            "Danach kommt ein 6-stelliger E-Mail-Code."
-            if de
-            else "Open Bestellen for checkout, then enter the 6-digit email code."
-        )
-    if any(w in text for w in ("list", "liste", "sync", "gerät", "device")):
-        return (
-            "Listen speicherst du lokal und — nach Login — in deinem Konto. Gast-Listen werden beim Anmelden zusammengeführt."
-            if de
-            else "Lists stay on your device as a guest; after login they merge into your account and sync across devices."
-        )
-    if any(w in text for w in ("markt", "market", "preis", "price", "vergleich")):
-        return (
-            "Unter Märkte vergleichst du Filialen nach Preis, Bestand und ÖPNV. Hake Artikel an und starte den Vergleich."
-            if de
-            else "Under Markets you compare stores by price, stock, and transit. Check items, then compare."
-        )
-    if any(w in text for w in ("rezept", "recipe", "portion")):
-        return (
-            "Im Rezept-Bereich bekommst du KI-Ideen, kannst Portionen anpassen und Zutaten in deine Liste übernehmen."
-            if de
-            else "In Recipes you get AI ideas, custom portions, and can add ingredients to your list."
+            "The Sparlio AI assistant is not fully configured on this server yet "
+            "(missing GEMINI_API_KEY). Please ask the site admin to set that "
+            "environment variable on Render and redeploy — then I can answer live."
         )
     return (
-        "Ich helfe gern zu Listen, Märkten, Rezepten, Konto-Sync und Checkout. Schreib einfach deine Frage."
-        if de or not text
-        else "I can help with lists, markets, recipes, account sync, and checkout. Just ask."
+        "Der Sparlio AI-Assistent ist auf diesem Server noch nicht vollständig "
+        "eingerichtet (GEMINI_API_KEY fehlt). Bitte hinterlege den Schlüssel in "
+        "den Render-Umgebungsvariablen und starte den Service neu — dann antworte ich live."
     )
+
+
+def transient_ai_reply(lang: str = "de") -> str:
+    if (lang or "").lower().startswith("en"):
+        return (
+            "I couldn't reach the cooking/help model just now. "
+            "Please try again in a moment — no canned answer, just a temporary connection issue."
+        )
+    return (
+        "Die KI ist gerade nicht erreichbar. Bitte versuche es in einem Moment erneut "
+        "— das ist kein vorgefertigter Text, nur eine vorübergehende Verbindungsstörung."
+    )
+
+
+# Back-compat name used by routes — never return keyword FAQ menus.
+def fallback_ai_reply(message: str, lang: str = "de") -> str:
+    if not gemini_configured():
+        return unconfigured_ai_reply(lang)
+    return transient_ai_reply(lang)
 
 
 def build_system_instruction(
@@ -157,6 +184,44 @@ def build_system_instruction(
     )
 
 
+async def _gemini_generate(
+    api_key: str,
+    model: str,
+    system: str,
+    contents: List[Dict[str, Any]],
+) -> Tuple[Optional[str], Optional[int], str]:
+    url = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{model}:generateContent?key={api_key}"
+    )
+    async with httpx.AsyncClient(timeout=45.0) as client:
+        res = await client.post(
+            url,
+            json={
+                "systemInstruction": {"parts": [{"text": system}]},
+                "contents": contents,
+                "generationConfig": {
+                    "temperature": 0.55,
+                    "maxOutputTokens": 1200,
+                },
+            },
+        )
+        if res.status_code == 200:
+            data = res.json()
+            parts = (
+                data.get("candidates", [{}])[0]
+                .get("content", {})
+                .get("parts", [])
+            )
+            text = "".join(
+                str(p.get("text") or "") for p in parts if isinstance(p, dict)
+            )
+            if text.strip():
+                return text.strip(), 200, ""
+            return None, 200, "empty_candidates"
+        return None, res.status_code, (res.text or "")[:240]
+
+
 async def generate_chat_reply(
     message: str,
     history: Optional[Sequence[HistoryItem]] = None,
@@ -166,80 +231,67 @@ async def generate_chat_reply(
 ) -> Tuple[str, str]:
     """
     Return (reply_text, engine).
-    mode: "help" (Sparlio AI Hilfsdienst) | "recipe" (Rezept AI)
-    engine is "gemini" | "groq" | "fallback".
-    Never raises to callers for Gemini HTTP errors — logs and falls through.
+    engine: "gemini" | "groq" | "unconfigured" | "error"
     """
     turns = normalize_history(history)
     user_msg = (message or "").strip()
+    lang_code = (lang or "de").strip().lower()[:2] or "de"
     if not user_msg:
-        return fallback_ai_reply(""), "fallback"
+        return fallback_ai_reply("", lang_code), "unconfigured" if not gemini_configured() else "error"
 
-    system = build_system_instruction(lang, mode=mode, context=context)
-    api_key = settings.gemini_api_key
+    system = build_system_instruction(lang_code, mode=mode, context=context)
+    api_key = _live_gemini_api_key()
 
-    if api_key:
-        contents: List[Dict[str, Any]] = []
-        for turn in turns:
-            contents.append(
-                {
-                    "role": "user" if turn["role"] == "user" else "model",
-                    "parts": [{"text": turn["content"]}],
-                }
-            )
-        contents.append({"role": "user", "parts": [{"text": user_msg}]})
-        model = settings.gemini_model
-        url = (
-            "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{model}:generateContent?key={api_key}"
+    if not api_key:
+        logger.error(
+            "GEMINI_API_KEY missing in process environment — AI will not call Gemini. "
+            "Set it in the Render dashboard Environment tab and redeploy."
         )
-        try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
-                res = await client.post(
-                    url,
-                    json={
-                        "systemInstruction": {"parts": [{"text": system}]},
-                        "contents": contents,
-                        "generationConfig": {
-                            "temperature": 0.55,
-                            "maxOutputTokens": 900,
-                        },
-                    },
-                )
-                if res.status_code == 200:
-                    data = res.json()
-                    parts = (
-                        data.get("candidates", [{}])[0]
-                        .get("content", {})
-                        .get("parts", [])
-                    )
-                    text = "".join(
-                        str(p.get("text") or "") for p in parts if isinstance(p, dict)
-                    )
-                    if text.strip():
-                        return text.strip(), "gemini"
-                    logger.warning("Gemini returned empty candidates")
-                else:
-                    logger.warning(
-                        "Gemini HTTP %s: %s",
-                        res.status_code,
-                        (res.text or "")[:240],
-                    )
-        except httpx.TimeoutException:
-            logger.warning("Gemini chat timed out")
-        except httpx.HTTPError as exc:
-            logger.warning("Gemini HTTP error: %s", exc)
-        except Exception as exc:
-            logger.warning("Gemini chat failed: %s", exc)
+        return unconfigured_ai_reply(lang_code), "unconfigured"
 
-    groq = settings.groq_api_key
+    contents: List[Dict[str, Any]] = []
+    for turn in turns:
+        contents.append(
+            {
+                "role": "user" if turn["role"] == "user" else "model",
+                "parts": [{"text": turn["content"]}],
+            }
+        )
+    contents.append({"role": "user", "parts": [{"text": user_msg}]})
+
+    last_err = ""
+    for model in _model_candidates():
+        try:
+            text, status, detail = await _gemini_generate(api_key, model, system, contents)
+            if text:
+                if model != (settings.gemini_model or ""):
+                    logger.info("Gemini ok via fallback model %s", model)
+                return text, "gemini"
+            last_err = f"model={model} status={status} detail={detail}"
+            # 404 / NOT_FOUND → try next model; other errors may still retry
+            if status in (404, 400) or (detail and "NOT_FOUND" in detail):
+                logger.warning("Gemini model unavailable (%s): %s", model, detail)
+                continue
+            logger.warning("Gemini HTTP %s for %s: %s", status, model, detail)
+        except httpx.TimeoutException:
+            last_err = f"timeout model={model}"
+            logger.warning("Gemini timed out (%s)", model)
+        except httpx.HTTPError as exc:
+            last_err = f"http {exc}"
+            logger.warning("Gemini HTTP error (%s): %s", model, exc)
+        except Exception as exc:
+            last_err = str(exc)
+            logger.warning("Gemini chat failed (%s): %s", model, exc)
+
+    # Optional Groq backup if configured
+    groq = (os.getenv("GROQ_API_KEY") or settings.groq_api_key or "").strip()
     if groq:
         try:
             msgs: List[Dict[str, str]] = [{"role": "system", "content": system}]
             for turn in turns:
                 msgs.append({"role": turn["role"], "content": turn["content"]})
             msgs.append({"role": "user", "content": user_msg})
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with httpx.AsyncClient(timeout=45.0) as client:
                 res = await client.post(
                     "https://api.groq.com/openai/v1/chat/completions",
                     headers={
@@ -264,4 +316,5 @@ async def generate_chat_reply(
         except Exception as exc:
             logger.warning("Groq chat failed: %s", exc)
 
-    return fallback_ai_reply(message), "fallback"
+    logger.error("All Gemini models failed; last_err=%s", last_err)
+    return transient_ai_reply(lang_code), "error"

@@ -120,8 +120,8 @@ Or apply the included Blueprint: [`render.yaml`](render.yaml) (same build/start)
 
 | Variable | Required | Notes |
 |----------|----------|--------|
-| `GEMINI_API_KEY` | **Yes** (for AI chat) | From [Google AI Studio](https://aistudio.google.com/apikey) |
-| `GEMINI_MODEL` | No | Default `gemini-3.5-flash-lite` |
+| `GEMINI_API_KEY` | **Yes — required for live AI** | From [Google AI Studio](https://aistudio.google.com/apikey). Without this, `/health` shows `gemini_configured: false` and chat cannot call Gemini on mobile. |
+| `GEMINI_MODEL` | No | Default `gemini-2.0-flash` (server also tries other Flash models if needed) |
 | `SPARLIO_API_BASE` | No | Leave empty when UI is served by this app; set full backend URL for split frontends |
 | `CORS_ORIGINS` | No | `*` (default) or comma-separated origins |
 | `SESSION_SECRET` | Recommended | Long random string |

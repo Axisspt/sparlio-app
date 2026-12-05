@@ -26,13 +26,36 @@ from routes.chat import router as chat_router
 from routes.health import router as health_router
 
 app = FastAPI(title=settings.app_name)
+
+# CORS: allow configured origins, plus the live Render host(s) for mobile browsers.
+_cors_origins = list(settings.cors_origins or [])
+for _origin in (
+    "https://sparlio-app-1.onrender.com",
+    "https://sparlio-app.onrender.com",
+):
+    if _origin not in _cors_origins and "*" not in _cors_origins:
+        _cors_origins.append(_origin)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
+    allow_origins=_cors_origins if _cors_origins else ["*"],
     allow_credentials=settings.cors_allow_credentials,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.on_event("startup")
+async def _log_ai_config_status() -> None:
+    from services.gemini_chat import gemini_configured
+
+    if gemini_configured():
+        print("Sparlio AI: GEMINI_API_KEY loaded — /api/chat will call Gemini.")
+    else:
+        print(
+            "WARNING: GEMINI_API_KEY is not set in this process. "
+            "Set it in the Render Environment tab and redeploy, "
+            "or AI chat will stay offline on mobile."
+        )
 app.include_router(health_router)
 app.include_router(recipes_router)
 app.include_router(scan_router)

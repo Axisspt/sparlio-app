@@ -71,7 +71,7 @@ def load_settings() -> Settings:
         port=port,
         app_name=_env("APP_NAME", "Sparlio") or "Sparlio",
         gemini_api_key=_env("GEMINI_API_KEY"),
-        gemini_model=_env("GEMINI_MODEL", "gemini-3.5-flash-lite") or "gemini-3.5-flash-lite",
+        gemini_model=_env("GEMINI_MODEL", "gemini-2.0-flash") or "gemini-2.0-flash",
         groq_api_key=_env("GROQ_API_KEY"),
         public_api_base=api_base.rstrip("/"),
         public_base_url=_env("PUBLIC_BASE_URL").rstrip("/"),

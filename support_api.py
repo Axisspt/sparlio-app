@@ -232,10 +232,10 @@ async def support_ai_chat(req: AiChatReq):
         reply, engine = await _llm_support_reply(msg, history, lang=lang)
     except Exception as exc:
         logger.warning("AI support failed, using fallback: %s", exc)
-        reply, engine = _fallback_ai_reply(msg), "fallback"
+        reply, engine = _fallback_ai_reply(msg, lang), "error"
     return {
         "ok": True,
-        "reply": reply or _fallback_ai_reply(msg),
+        "reply": reply or _fallback_ai_reply(msg, lang),
         "engine": engine,
         "conversational": True,
     }

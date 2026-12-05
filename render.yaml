@@ -14,11 +14,12 @@ services:
         value: "3.12.8"
       - key: HOST
         value: "0.0.0.0"
-      # Set this in the Render dashboard (never commit real keys)
+      # REQUIRED for live AI on mobile — set the value in Render Dashboard → Environment
+      # (Blueprint leaves it blank on purpose; never commit a real key)
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
-        value: gemini-3.5-flash-lite
+        value: gemini-2.0-flash
       - key: CHAT_HISTORY_LIMIT
         value: "12"
       - key: CORS_ORIGINS
