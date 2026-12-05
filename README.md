@@ -150,6 +150,6 @@ Never commit real keys. Locally they stay in `.env`; on Render they live in the 
 - `GET /ready` — readiness checks (admin store / secrets / AI slots)  
 - `POST /api/feedback` — public tester feedback → admin store (also used by 💬 FAB)  
 
-See [`docs/API.md`](docs/API.md) for the wider route catalog. Help page uses `static/sparlio-api.js` so fetches honor `SPARLIO_API_BASE` locally and online.
+See [`docs/API.md`](docs/API.md) for the wider route catalog, [`docs/FREE_AI_POOL.md`](docs/FREE_AI_POOL.md) for multi-key AI capacity, and [`docs/PERSONA_SPARLIO.md`](docs/PERSONA_SPARLIO.md) for the Sparlio character (public vs creator voice). Help page uses `static/sparlio-api.js` so fetches honor `SPARLIO_API_BASE` locally and online.
 
 Enjoy Sparlio!

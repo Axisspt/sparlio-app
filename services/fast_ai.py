@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional, Tuple
 
 from knowledge.fast_faq import match_faq
 from knowledge.fast_recipe import match_recipe_fast
+from services.persona import match_persona_fast
 
 logger = logging.getLogger("sparlio.fast_ai")
 
@@ -41,7 +42,16 @@ def try_fast_reply(
         return None
 
     mode_key = (mode or "help").strip().lower()
+    ctx = context or {}
+    creator_mode = bool(ctx.get("creator_mode"))
     try:
+        persona_hit = match_persona_fast(
+            msg, creator_mode=creator_mode, lang=lang, mode=mode_key
+        )
+        if persona_hit:
+            logger.info("fast_ai persona engine=%s", persona_hit[1])
+            return persona_hit
+
         if mode_key == "recipe":
             hit = match_recipe_fast(msg, lang=lang, context=context)
         else:
@@ -50,7 +60,6 @@ def try_fast_reply(
             if not hit:
                 hit = match_recipe_fast(msg, lang=lang, context=context)
                 if hit and hit.get("intent") in ("staple", "swap"):
-                    # Keep staples available from help only as short nudge + redirect feeling
                     pass
                 elif hit and hit.get("intent") not in ("app_redirect",):
                     hit = None

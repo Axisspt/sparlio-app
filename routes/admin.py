@@ -138,3 +138,41 @@ async def get_audit(
     from services.audit_log import audit_log
 
     return {"ok": True, "items": audit_log.list_recent(limit)}
+
+
+class PersonaNoteIn(BaseModel):
+    note: str = Field(..., min_length=3, max_length=500)
+    audience: str = "public"  # public | creator | all
+    weight: float = 1.0
+
+
+@router.post("/persona/remember")
+async def persona_remember(
+    body: PersonaNoteIn,
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    """Teach Sparlio a preference note (prompt memory — not weight training)."""
+    _auth(x_admin_token)
+    from services.persona_memory import persona_memory
+
+    audience = (body.audience or "public").strip().lower()
+    if audience not in ("public", "creator", "all"):
+        audience = "public"
+    persona_memory.remember(
+        body.note,
+        audience=audience,
+        weight=float(body.weight or 1.0),
+        meta={"source": "admin"},
+    )
+    return {"ok": True}
+
+
+@router.get("/persona/notes")
+async def persona_notes(
+    limit: int = Query(50, ge=1, le=200),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    _auth(x_admin_token)
+    from services.persona_memory import persona_memory
+
+    return {"ok": True, "items": persona_memory.list_notes(limit)}

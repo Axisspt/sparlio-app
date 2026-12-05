@@ -10,10 +10,11 @@ import logging
 import time
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 import ai_manager
+from auth_api import optional_user
 from config.settings import settings
 from services.ai_intelligence import (
     detect_hilfsdienst_redirect,
@@ -21,6 +22,7 @@ from services.ai_intelligence import (
 )
 from services.edge_metrics import metrics
 from services.gemini_chat import fallback_ai_reply
+from services.persona import enrich_context_for_persona, is_creator_request
 from services.rate_limit import chat_limiter
 
 logger = logging.getLogger("sparlio.routes.chat")
@@ -87,7 +89,13 @@ async def public_config():
 
 
 @router.post("/chat")
-async def chat(req: ChatRequest, request: Request):
+async def chat(
+    req: ChatRequest,
+    request: Request,
+    authorization: Optional[str] = Header(None),
+    x_sparlio_token: Optional[str] = Header(None, alias="X-Sparlio-Token"),
+    x_sparlio_creator_token: Optional[str] = Header(None, alias="X-Sparlio-Creator-Token"),
+):
     """Multi-turn chat via ai_manager (Gemini → backups on 429/timeout/quota)."""
     msg = (req.message or "").strip()
     if not msg:
@@ -114,11 +122,18 @@ async def chat(req: ChatRequest, request: Request):
     if len(history) > limit:
         history = history[-limit:]
 
+    auth_user = optional_user(authorization=authorization, x_sparlio_token=x_sparlio_token)
+    creator_mode = is_creator_request(
+        header_token=x_sparlio_creator_token,
+        user_email=(auth_user or {}).get("email"),
+    )
+
     ctx: Dict[str, Any] = dict(req.context or {})
     if req.recipe_title:
         ctx["recipe_title"] = req.recipe_title
     if req.ingredients:
         ctx["ingredients"] = list(req.ingredients)
+    ctx = enrich_context_for_persona(ctx, creator_mode=creator_mode)
 
     t0 = time.perf_counter()
     try:
@@ -183,6 +198,8 @@ async def chat(req: ChatRequest, request: Request):
         "reply": reply,
         "engine": engine,
         "mode": mode,
+        "persona": "sparlio",
+        "creator_mode": creator_mode,
         "conversational": True,
         "gemini_configured": ai_manager.gemini_configured(),
         "providers": ai_manager.configured_slots(),
