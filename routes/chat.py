@@ -5,7 +5,8 @@ Modes: help (Sparlio AI Hilfsdienst) | recipe (Rezept AI)
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
+import re
+from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -19,6 +20,28 @@ from services.gemini_chat import (
 
 logger = logging.getLogger("sparlio.routes.chat")
 router = APIRouter(prefix="/api", tags=["chat"])
+
+_ING_BLOCK_RE = re.compile(
+    r"\[\[INGREDIENTS\]\]\s*([\s\S]*?)\s*\[\[/INGREDIENTS\]\]",
+    re.IGNORECASE,
+)
+
+
+def _extract_ingredients_block(text: str) -> Tuple[str, List[str]]:
+    """Strip [[INGREDIENTS]]…[[/INGREDIENTS]] and return (clean_reply, names)."""
+    raw = text or ""
+    found: List[str] = []
+    match = _ING_BLOCK_RE.search(raw)
+    if match:
+        body = match.group(1) or ""
+        for line in body.splitlines():
+            name = line.strip().lstrip("-*•").strip()
+            name = re.sub(r"^\d+[.)]\s*", "", name).strip()
+            if name and name.lower() not in {x.lower() for x in found}:
+                found.append(name)
+        clean = (_ING_BLOCK_RE.sub("", raw)).strip()
+        return clean, found
+    return raw, found
 
 
 class ChatTurn(BaseModel):
@@ -113,6 +136,11 @@ async def chat(req: ChatRequest):
         redirect = True
         reply = reply.replace("[[OPEN_HILFSDIENST]]", "").strip()
 
+    # Optional machine-readable shopping ingredients for Rezept AI "Add to list"
+    list_ingredients: List[str] = []
+    if reply and "[[INGREDIENTS]]" in reply:
+        reply, list_ingredients = _extract_ingredients_block(reply)
+
     return {
         "ok": True,
         "reply": reply or fallback_ai_reply(msg),
@@ -120,4 +148,5 @@ async def chat(req: ChatRequest):
         "mode": mode,
         "conversational": True,
         "redirect_hilfsdienst": redirect,
+        "list_ingredients": list_ingredients,
     }
