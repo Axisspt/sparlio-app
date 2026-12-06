@@ -561,6 +561,24 @@
           </div>
           <button type="button" onclick="logoutUser()" class="px-3.5 py-1.5 rounded-xl bg-red-50 text-red-700 text-xs font-extrabold shrink-0">Abmelden</button>
         </div>
+
+        <!-- Creator-only: switch between Ops (admin) face and normal User face -->
+        <div id="creator-view-switch" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 space-y-3">
+          <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Creator control</p>
+            <p class="text-xs text-slate-600 mt-0.5">Zwei Gesichter: Ops-Zentrale oder exakt die normale Nutzer-App.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2" role="group" aria-label="Creator view mode">
+            <button type="button" id="creator-mode-admin" class="creator-mode-btn py-2.5 rounded-xl text-xs font-extrabold border border-emerald-300 bg-white text-[#163020]">🛠 Admin / Ops</button>
+            <button type="button" id="creator-mode-user" class="creator-mode-btn py-2.5 rounded-xl text-xs font-extrabold border border-slate-200 bg-white text-slate-700">👤 User-Ansicht</button>
+          </div>
+          <p id="creator-mode-hint" class="text-[11px] text-slate-600 leading-snug"></p>
+          <div id="creator-admin-panel" class="hidden space-y-2 pt-1 border-t border-emerald-100">
+            <a href="/admin" class="block text-center py-2.5 rounded-xl bg-[#163020] text-lime-200 text-xs font-extrabold no-underline">Ops Console öffnen →</a>
+            <p class="text-[11px] text-slate-500">Feedback, Bugs, AI-Health, Logs — volle Kontrolle. Kunden-App bleibt unberührt.</p>
+          </div>
+        </div>
+
         <div class="space-y-2">
           <label class="text-xs font-bold text-slate-600">Standard-Lieferadresse</label>
           <input id="prof-address" type="text" placeholder="Straße, Hausnummer, PLZ, Stadt" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
@@ -3377,7 +3395,7 @@ setPayment(paymentMethod || "card");
 <script src="/transit_helper.js"></script>
 <script src="/location_picker.js"></script>
 <script src="/cloud_lists_sync.js"></script>
-<script src="/static/sparlio-auth.js?v=auth9"></script>
+<script src="/static/sparlio-auth.js?v=auth10"></script>
 <script src="/static/paymentHandler.js" defer></script>
 <script src="/static/orderHistory.js" defer></script>
   <script src="/static/sparlio-nav-history.js" defer></script>

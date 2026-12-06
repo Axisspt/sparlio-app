@@ -516,6 +516,102 @@
     }
   }
 
+  const VIEW_MODE_KEY = "sparlio_creator_view_mode_v1"; // admin | user
+
+  function isCreatorUser(user) {
+    if (!user) return false;
+    if (user.is_creator === true) return true;
+    return String(user.email || "").trim().toLowerCase() === "sap.yubraj@gmail.com";
+  }
+
+  function getCreatorViewMode() {
+    try {
+      const m = String(localStorage.getItem(VIEW_MODE_KEY) || "admin").toLowerCase();
+      return m === "user" ? "user" : "admin";
+    } catch (_) {
+      return "admin";
+    }
+  }
+
+  function setCreatorViewMode(mode) {
+    const next = mode === "user" ? "user" : "admin";
+    try {
+      localStorage.setItem(VIEW_MODE_KEY, next);
+    } catch (_) {}
+    applyCreatorViewMode(next);
+    try {
+      window.dispatchEvent(
+        new CustomEvent("sparlio:creator-view", { detail: { mode: next } })
+      );
+    } catch (_) {}
+  }
+
+  function applyCreatorViewMode(mode) {
+    const user = getSession();
+    const creator = isCreatorUser(user);
+    const m = mode === "user" ? "user" : "admin";
+    const switchEl = document.getElementById("creator-view-switch");
+    const adminBtn = document.getElementById("creator-mode-admin");
+    const userBtn = document.getElementById("creator-mode-user");
+    const hint = document.getElementById("creator-mode-hint");
+    const panel = document.getElementById("creator-admin-panel");
+
+    if (switchEl) switchEl.classList.toggle("hidden", !creator);
+    if (!creator) {
+      document.body.removeAttribute("data-sp-view");
+      document.body.removeAttribute("data-sp-creator");
+      return;
+    }
+
+    document.body.setAttribute("data-sp-creator", "1");
+    document.body.setAttribute("data-sp-view", m);
+
+    if (adminBtn) {
+      adminBtn.classList.toggle("bg-[#163020]", m === "admin");
+      adminBtn.classList.toggle("text-lime-200", m === "admin");
+      adminBtn.classList.toggle("border-emerald-800", m === "admin");
+      adminBtn.classList.toggle("bg-white", m !== "admin");
+      adminBtn.classList.toggle("text-[#163020]", m !== "admin");
+    }
+    if (userBtn) {
+      userBtn.classList.toggle("bg-[#163020]", m === "user");
+      userBtn.classList.toggle("text-lime-200", m === "user");
+      userBtn.classList.toggle("border-emerald-800", m === "user");
+      userBtn.classList.toggle("bg-white", m !== "user");
+      userBtn.classList.toggle("text-slate-700", m !== "user");
+    }
+    if (panel) panel.classList.toggle("hidden", m !== "admin");
+    if (hint) {
+      hint.textContent =
+        m === "admin"
+          ? t(
+              "Admin/Ops: Feedback, Bugs, Monitoring, volle Kontrolle. Kunden-UI bleibt unverändert.",
+              "Admin/Ops: feedback, bugs, monitoring, full control. Customer UI stays unchanged."
+            )
+          : t(
+              "User-Ansicht: du nutzt Sparlio genau wie ein normaler Kunde (gleiche UI & Funktionen).",
+              "User view: you use Sparlio exactly like a normal customer (same UI & functions)."
+            );
+    }
+  }
+
+  function bindCreatorViewSwitch() {
+    const adminBtn = document.getElementById("creator-mode-admin");
+    const userBtn = document.getElementById("creator-mode-user");
+    if (adminBtn && !adminBtn.__spBound) {
+      adminBtn.__spBound = true;
+      adminBtn.addEventListener("click", function () {
+        setCreatorViewMode("admin");
+      });
+    }
+    if (userBtn && !userBtn.__spBound) {
+      userBtn.__spBound = true;
+      userBtn.addEventListener("click", function () {
+        setCreatorViewMode("user");
+      });
+    }
+  }
+
   function renderAccountView() {
     const user = getSession();
     const out = document.getElementById("auth-logged-out");
@@ -532,6 +628,8 @@
       const badge = document.getElementById("prof-verified");
       if (badge) badge.classList.remove("hidden");
     }
+    bindCreatorViewSwitch();
+    applyCreatorViewMode(getCreatorViewMode());
   }
 
   async function hydrateSession() {
@@ -596,6 +694,11 @@
   window.saveProfileAddress = saveProfileAddress;
   window.renderAccountView = renderAccountView;
   window.sparlioHydrateAuth = hydrateSession;
+  window.sparlioSetCreatorView = setCreatorViewMode;
+  window.sparlioGetCreatorView = getCreatorViewMode;
+  window.sparlioIsCreatorUser = function () {
+    return isCreatorUser(getSession());
+  };
 
   clearLegacyUsersDb();
   applyDeepLink();
