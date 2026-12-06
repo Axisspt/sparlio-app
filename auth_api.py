@@ -349,6 +349,22 @@ def require_user(
     )
     if not user or int(user.get("verified") or 0) != 1:
         raise HTTPException(status_code=401, detail="Anmeldung ungültig.")
+    try:
+        from creator_moderation import creator_moderation
+        from services.persona import is_creator_email as _is_creator
+
+        email_l = (user.get("email") or "").strip().lower()
+        if email_l and not _is_creator(email_l):
+            mod = creator_moderation.get_user(email_l)
+            if (mod.get("status") or "") == "banned":
+                raise HTTPException(
+                    status_code=403,
+                    detail=mod.get("note") or "Dieses Konto wurde gesperrt.",
+                )
+    except HTTPException:
+        raise
+    except Exception:
+        pass
     uid = (user.get("user_id") or "").strip() or claims["user_id"]
     return {
         "email": user["email"],
@@ -672,6 +688,21 @@ async def login(req: LoginReq, request: Request, response: Response):
             403,
             "Bitte bestätige zuerst deine E-Mail-Adresse mit dem 6-stelligen Code.",
         )
+    try:
+        from creator_moderation import creator_moderation
+        from services.persona import is_creator_email as _is_creator
+
+        if email and not _is_creator(email):
+            mod = creator_moderation.get_user(email)
+            if (mod.get("status") or "") == "banned":
+                raise HTTPException(
+                    403,
+                    mod.get("note") or "Dieses Konto wurde gesperrt.",
+                )
+    except HTTPException:
+        raise
+    except Exception:
+        pass
     uid = (user.get("user_id") or "").strip() or (
         "usr_" + uuid.uuid5(uuid.NAMESPACE_URL, f"sparlio:{email}").hex[:16]
     )

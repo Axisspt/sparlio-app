@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sparlio. Anfrage-Chat</title>
+  <link rel="stylesheet" href="/static/inquiry-chat.css?v=iq2" />
+</head>
+<body>
+  <header class="iq-top">
+    <a class="iq-back" href="/help.html">← Hilfe</a>
+    <div class="iq-top-mid">
+      <h1 id="iq-title">Anfrage</h1>
+      <p id="iq-meta" class="iq-meta">…</p>
+    </div>
+    <button type="button" class="iq-btn ghost" id="iq-close">Schließen</button>
+  </header>
+
+  <main class="iq-shell">
+    <div id="iq-gate" class="iq-gate hidden">
+      <h2>Anfrage öffnen</h2>
+      <p>Gib die E-Mail ein, mit der du die Anfrage gestellt hast.</p>
+      <input id="iq-email-claim" type="email" placeholder="name@email.com" />
+      <button type="button" class="iq-btn" id="iq-claim-btn">Weiter</button>
+      <p id="iq-gate-err" class="iq-err"></p>
+    </div>
+
+    <div id="iq-thread" class="iq-thread" aria-live="polite"></div>
+
+    <form id="iq-form" class="iq-form hidden">
+      <textarea id="iq-input" rows="2" placeholder="Nachricht schreiben…"></textarea>
+      <button type="submit" class="iq-btn" id="iq-send">Senden</button>
+    </form>
+    <p id="iq-status" class="iq-status"></p>
+  </main>
+
+  <script src="/static/inquiry-chat.js?v=iq2"></script>
+</body>
+</html>

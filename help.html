@@ -14,9 +14,9 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr5" />
+  <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr7" />
   <link rel="stylesheet" href="/static/sparlio-i18n.css" />
-  <link rel="stylesheet" href="/static/help-center.css?v=hc6" />
+  <link rel="stylesheet" href="/static/help-center.css?v=hc8" />
   <link rel="stylesheet" href="/static/sparlio-ai-multimodal.css?v=sai9" />
   <link rel="stylesheet" href="/static/sparlio-tester-polish.css?v=tp5" />
 </head>
@@ -57,7 +57,8 @@
 
   <div class="hc-container">
     <div class="hc-back-row">
-      <button type="button" id="hc-back" class="hc-pill" data-sparlio-back data-i18n="top.back">← Zurück</button>
+      <button type="button" id="hc-back" class="hc-pill hc-back-btn" data-sparlio-back data-i18n="top.back">← Zurück</button>
+      <a href="/?tab=start" id="hc-to-start" class="hc-to-start" data-spa-nav="start" data-i18n="top.start">Zur Startseite</a>
     </div>
 
     <section class="hc-hero">
@@ -106,6 +107,17 @@
         </form>
       </div>
     </details>
+
+    <!-- Open inquiry (only if ticket open) -->
+    <div id="hc-open-inquiry" class="hc-open-inquiry hidden" aria-live="polite">
+      <div class="hc-open-inquiry-card">
+        <div>
+          <strong data-i18n="inquiry.openTitle">Offene Anfrage</strong>
+          <p id="hc-open-inquiry-meta" class="hc-muted"></p>
+        </div>
+        <a id="hc-open-inquiry-link" class="hc-btn" href="/inquiry.html">Chat öffnen</a>
+      </div>
+    </div>
 
     <!-- 2 AI -->
     <details class="hc-section" id="sparlio-ai-hilfsdienst">
@@ -237,13 +249,13 @@
   <script src="/location_picker.js" defer></script>
   <script src="/static/sparlio-nav-history.js" defer></script>
   <script src="/static/sparlio-i18n.js" defer></script>
-  <script src="/static/sparlio-header.js?v=hdrfix1" defer></script>
+  <script src="/static/sparlio-header.js?v=hdrfix2" defer></script>
   <script src="/static/sparlio-text-size.js?v=ts1" defer></script>
   <script src="/static/help-i18n.js?v=hi2" defer></script>
   <script src="/static/sparlio-ai-multimodal.js?v=sai9" defer></script>
   <script src="/static/sparlio-tester-polish.js?v=tp5" defer></script>
   <script src="/static/sparlio-client-errors.js?v=ce1" defer></script>
   <script src="/static/sparlio-degrade.js?v=dg1" defer></script>
-  <script src="/static/help-center.js?v=hc13" defer></script>
+  <script src="/static/help-center.js?v=hc15" defer></script>
 </body>
 </html>

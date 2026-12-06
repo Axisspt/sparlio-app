@@ -134,11 +134,95 @@
       if (!res.ok) throw new Error(data.detail || t("contact.fail"));
       setAlert(alert, t("contact.ok", { id: data.ticket_id || "" }), true);
       if ($("hc-contact-message")) $("hc-contact-message").value = "";
+      try {
+        localStorage.setItem(
+          "sparlio_open_inquiry_v1",
+          JSON.stringify({
+            id: data.ticket_id,
+            email: (payload.email || "").toLowerCase(),
+            at: Date.now(),
+          })
+        );
+      } catch (_) {}
+      refreshOpenInquiry();
+      if (data.chat_url) {
+        setAlert(
+          alert,
+          (t("contact.ok", { id: data.ticket_id || "" }) || "") +
+            " — " +
+            (t("inquiry.chatReady") || "Chat ist bereit."),
+          true
+        );
+      }
     } catch (err) {
       setAlert(alert, err.message || t("err.generic"), false);
     } finally {
       btn.disabled = false;
     }
+  }
+
+  function claimEmail() {
+    const u = getSessionUser();
+    if (u && u.email) return String(u.email).toLowerCase();
+    try {
+      const c = JSON.parse(localStorage.getItem("sparlio_open_inquiry_v1") || "null");
+      if (c && c.email) return String(c.email).toLowerCase();
+    } catch (_) {}
+    return (($("hc-contact-email") || {}).value || "").trim().toLowerCase();
+  }
+
+  async function refreshOpenInquiry() {
+    const wrap = $("hc-open-inquiry");
+    const meta = $("hc-open-inquiry-meta");
+    const link = $("hc-open-inquiry-link");
+    if (!wrap) return;
+    let open = null;
+    try {
+      const email = claimEmail();
+      const q = email ? "?email=" + encodeURIComponent(email) : "";
+      const res = await apiFetch("/api/support/inquiries/open" + q, {
+        headers: authHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) open = data.open || null;
+    } catch (_) {
+      open = null;
+    }
+    // Guest fallback: localStorage ticket id
+    if (!open) {
+      try {
+        const c = JSON.parse(localStorage.getItem("sparlio_open_inquiry_v1") || "null");
+        if (c && c.id) {
+          const q = c.email ? "?email=" + encodeURIComponent(c.email) : "";
+          const res = await apiFetch("/api/support/inquiries/" + encodeURIComponent(c.id) + q, {
+            headers: authHeaders(),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ticket && String(data.ticket.status || "open").toLowerCase() !== "closed") {
+            open = data.ticket;
+          } else if (res.ok && data.ticket && String(data.ticket.status).toLowerCase() === "closed") {
+            localStorage.removeItem("sparlio_open_inquiry_v1");
+          }
+        }
+      } catch (_) {}
+    }
+    if (!open || !open.id) {
+      wrap.classList.add("hidden");
+      return;
+    }
+    wrap.classList.remove("hidden");
+    if (meta) {
+      const unread =
+        Number(open.unread_user || 0) > 0 ? " · Neue Antwort" : "";
+      meta.textContent =
+        (open.id || "") +
+        " · " +
+        (open.category || "") +
+        unread +
+        " · " +
+        (open.status || "open");
+    }
+    if (link) link.href = open.chat_url || "/inquiry.html?id=" + encodeURIComponent(open.id);
   }
 
   function appendBubble(role, text) {
@@ -447,6 +531,8 @@
     prefillContact();
     updateAuthUi();
     wireStars();
+    refreshOpenInquiry();
+    window.addEventListener("sparlio-auth-changed", refreshOpenInquiry);
 
     const contactForm = $("hc-contact-form");
     if (contactForm) contactForm.addEventListener("submit", submitContact);

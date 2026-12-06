@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="/static/sparlio-ai-multimodal.css?v=sai9" />
   <link rel="stylesheet" href="/static/sparlio-tester-polish.css?v=tp5" />
   <link rel="stylesheet" href="/static/status-dots.css?v=sd2" />
-    <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr5" />
+    <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr7" />
   <link rel="stylesheet" href="/static/sparlio-i18n.css" />
   <style>
     /* overflow-x: clip keeps sticky headers working (hidden can break position:sticky) */
@@ -95,7 +95,27 @@
       #start-search-card h2,
       #start-secondary-card h2 { font-size: 1.15rem; line-height: 1.25; }
       .nav-btn { font-size: 0.65rem; line-height: 1.15; padding-left: 0.15rem; padding-right: 0.15rem; }
+      #view-bestellen > div,
+      #view-konto > div { padding: 1.1rem !important; }
+      #view-bestellen #t-order-title { font-size: 1.25rem; line-height: 1.25; }
+      #view-bestellen #opt-abholung,
+      #view-bestellen #opt-lieferung { padding: 0.75rem !important; }
+      #view-bestellen #opt-abholung .font-extrabold,
+      #view-bestellen #opt-lieferung .font-extrabold { font-size: 0.8rem; }
+      #auth-code {
+        font-size: 1.15rem !important;
+        letter-spacing: 0.28em !important;
+        text-align: center;
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+      }
+      #auth-logged-out .flex.gap-1\.5 button { min-height: 2.5rem; }
     }
+    @media (max-width: 360px) {
+      #view-bestellen .grid.grid-cols-2 { grid-template-columns: 1fr; }
+      #order-success-panel .flex.gap-2 { flex-direction: column; }
+    }
+    input, button, textarea, select { max-width: 100%; }
   </style>
 </head>
 <body class="bg-[#f7f7f2] text-slate-900 min-h-screen pb-24 font-sans" style="overflow-x: clip;">
@@ -534,7 +554,7 @@
           <input id="auth-oldpass" type="password" autocomplete="current-password" placeholder="Aktuelles Passwort" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
         </div>
         <div id="auth-code-wrap" class="hidden">
-          <input id="auth-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="6-stelliger Code" class="w-full border border-emerald-300 bg-emerald-50/40 rounded-xl px-3.5 py-2.5 text-sm font-mono tracking-[0.35em]">
+          <input id="auth-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="6-stelliger Code" class="w-full border border-emerald-300 bg-emerald-50/40 rounded-xl px-3.5 py-3 text-base sm:text-sm font-mono tracking-[0.3em] text-center sm:text-left">
         </div>
         <div id="auth-newpass-wrap" class="hidden">
           <input id="auth-newpass" type="password" autocomplete="new-password" placeholder="Neues Passwort (min. 8 Zeichen)" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
@@ -1252,11 +1272,12 @@ function switchTab(tab) {
     if (on) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
+  // App tabs keep header Help. Bestellen hides About + location. About/Help hide address.
   const hdrPage =
-    tab === "start" || tab === "fachmaerkte" ? "start"
+    tab === "about" || tab === "help" ? "other"
+    : tab === "bestellen" ? "bestellen"
     : tab === "liste" ? "liste"
-    : tab === "about" || tab === "help" ? "other"
-    : "other";
+    : "start";
   if (typeof window.sparlioHeaderSetPage === "function") {
     window.sparlioHeaderSetPage(hdrPage);
   } else {
@@ -3407,7 +3428,7 @@ setPayment(paymentMethod || "card");
 <script src="/static/orderHistory.js" defer></script>
   <script src="/static/sparlio-nav-history.js" defer></script>
   <script src="/static/sparlio-i18n.js" defer></script>
-  <script src="/static/sparlio-header.js?v=hdrfix1" defer></script>
+  <script src="/static/sparlio-header.js?v=hdrfix2" defer></script>
   <script src="/static/sparlio-text-size.js?v=ts1" defer></script>
 <script src="/static/checkout-flow.js" defer></script>
 <script src="/static/pricing-provider.js?v=pp1" defer></script>
@@ -3423,11 +3444,12 @@ setPayment(paymentMethod || "card");
 <script src="/static/maerkte-list.js?v=ml1" defer></script>
 <script src="/static/fachmaerkte-view.js?v=fmt1" defer></script>
   <script src="/static/sparlio-api.js?v=api2"></script>
-  <script src="/static/sparlio-spa-nav.js?v=spa5" defer></script>
+  <script src="/static/sparlio-spa-nav.js?v=spa6" defer></script>
   <script src="/static/sparlio-ai-multimodal.js?v=sai9" defer></script>
   <script src="/static/sparlio-tester-polish.js?v=tp5" defer></script>
   <script src="/static/sparlio-client-errors.js?v=ce1" defer></script>
   <script src="/static/sparlio-degrade.js?v=dg1" defer></script>
+  <script src="/static/sparlio-creator-gates.js?v=cg2" defer></script>
   <script src="/static/smart-basket-advisor.js?v=sba3" defer></script>
 <script>
 (function () {

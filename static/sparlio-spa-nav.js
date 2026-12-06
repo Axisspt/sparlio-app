@@ -9,6 +9,7 @@
   var cache = { about: null, help: null };
   /* bump to invalidate in-memory About HTML after style/content edits */
   var ABOUT_CACHE_VER = "about-pad3";
+  var HELP_CACHE_VER = "help-home-cta1";
   var loading = { about: false, help: false };
   var helpBooted = false;
 
@@ -114,7 +115,7 @@
       if (!document.querySelector('link[href*="help-center.css"]')) {
         var l = document.createElement("link");
         l.rel = "stylesheet";
-        l.href = "/static/help-center.css?v=hc6";
+        l.href = "/static/help-center.css?v=hc8";
         document.head.appendChild(l);
       }
       if (!document.querySelector('script[src*="help-i18n.js"]')) {
@@ -147,7 +148,7 @@
     var host = document.getElementById(hostId);
     if (!host) return;
 
-    var cacheToken = tab === "about" ? ABOUT_CACHE_VER : true;
+    var cacheToken = tab === "about" ? ABOUT_CACHE_VER : HELP_CACHE_VER;
     if (cache[tab] === cacheToken) return;
 
     if (loading[tab]) {
@@ -179,6 +180,9 @@
         } else if (!helpBooted && typeof global.SparlioHelpCenterBoot === "function") {
           global.SparlioHelpCenterBoot();
           helpBooted = true;
+        }
+        if (typeof global.sparlioWireHelpNav === "function") {
+          try { global.sparlioWireHelpNav(); } catch (_) {}
         }
       }
     } catch (err) {

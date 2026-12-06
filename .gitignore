@@ -10,6 +10,11 @@ __pycache__/
 data/*.sqlite3
 data/*.db
 data/backups/*.sqlite3
+data/creator_docs/
+data/creator_moderation.sqlite3
+data/creator_cabin.sqlite3
+# Private Creator Ops suite — keep on local machine only (do not push to Render)
+creator-ops/
 !data/.gitkeep
 !data/backups/.gitkeep
 node_modules/

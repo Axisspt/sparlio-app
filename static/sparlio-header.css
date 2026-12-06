@@ -315,14 +315,18 @@ body > .sp-header-sticky-wrap > .sp-site-header,
   display: none !important;
 }
 
-/* Per-page visibility: start = full; liste = no Home/About/Hilfe; other = no links + no address */
-.sp-site-header[data-sp-page="liste"] .sp-nav-center,
-.sp-site-header[data-sp-page="other"] .sp-nav-center {
+/* Per-page visibility:
+   - App pages: Home/About/Hilfe reachable
+   - bestellen: hide About + location (checkout focus); keep Home + Hilfe
+   - About/Help (other): keep nav, hide address */
+.sp-site-header[data-sp-page="other"] .sp-header-loc,
+.sp-site-header[data-sp-page="other"] .sp-hdr-slot-loc,
+.sp-site-header[data-sp-page="bestellen"] .sp-header-loc,
+.sp-site-header[data-sp-page="bestellen"] .sp-hdr-slot-loc {
   display: none !important;
 }
 
-.sp-site-header[data-sp-page="other"] .sp-header-loc,
-.sp-site-header[data-sp-page="other"] .sp-hdr-slot-loc {
+.sp-site-header[data-sp-page="bestellen"] #sp-nav-about {
   display: none !important;
 }
 
@@ -336,7 +340,30 @@ body > .sp-header-sticky-wrap > .sp-site-header,
     padding-left: 0.75rem;
     padding-right: 0.75rem;
   }
-  .sp-site-header .sp-brand-name { font-size: 2.36rem; }
+  .sp-header-sticky-wrap,
+  .sp-site-header {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  .sp-site-header .sp-header-row1 {
+    gap: 0.45rem;
+  }
+  .sp-site-header .sp-hdr-slot-inline {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .sp-site-header .sp-header-nav,
+  .sp-site-header .sp-nav-center {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .sp-site-header .sp-header-loc {
+    min-width: 0;
+    width: 100%;
+    flex: 1 1 auto;
+  }
+  .sp-site-header .sp-brand-name { font-size: 1.85rem; }
   .sp-site-header .sp-brand-mark {
     width: 32px;
     height: 32px;
@@ -345,15 +372,15 @@ body > .sp-header-sticky-wrap > .sp-site-header,
   }
   .sp-site-header .sp-nav-link {
     min-height: 36px;
-    padding: 0.3rem 0.7rem;
-    font-size: 0.8rem;
+    padding: 0.3rem 0.65rem;
+    font-size: 0.78rem;
   }
   .sp-site-header .sp-hdr-pill,
   .sp-site-header #hdr-konto,
   .sp-site-header .sp-ctrl-login {
     min-height: 36px;
-    padding: 0 0.7rem;
-    font-size: 0.74rem;
+    padding: 0 0.65rem;
+    font-size: 0.72rem;
   }
   .sp-site-header .sp-ctrl-lang button {
     min-height: 30px;
@@ -372,6 +399,7 @@ body > .sp-header-sticky-wrap > .sp-site-header,
     min-height: 42px;
     font-size: 0.8rem;
     padding: 0 0.85rem;
+    max-width: 100%;
   }
   .sp-text-size {
     gap: 1px;
@@ -382,6 +410,20 @@ body > .sp-header-sticky-wrap > .sp-site-header,
     min-height: 1.55rem;
     padding: 0 0.2rem;
     font-size: 0.62rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .sp-site-header .sp-brand-name { font-size: 1.55rem; }
+  .sp-site-header .sp-nav-link {
+    min-height: 34px;
+    padding: 0.25rem 0.55rem;
+    font-size: 0.72rem;
+  }
+  .sp-site-header #hdr-konto,
+  .sp-site-header .sp-ctrl-login {
+    padding: 0 0.55rem;
+    font-size: 0.68rem;
   }
 }
 

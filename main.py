@@ -144,10 +144,20 @@ app.include_router(admin_router)  # Admin & Feedback Portal API
 app.include_router(public_feedback_router)  # public tester feedback → admin_store
 app.include_router(ops_router)  # cron/admin ops (backup)
 
-# Creator Ops (email-gated) — always mounted; APIs 403 unless CREATOR_EMAILS session.
-from routes.creator_ops import router as creator_ops_router
+# Creator Ops — local-only private suite (folder creator-ops/). Absent on Render clones.
+import sys as _sys
 
-app.include_router(creator_ops_router)
+_CREATOR_OPS_SERVER = Path(__file__).resolve().parent / "creator-ops" / "server"
+if _CREATOR_OPS_SERVER.is_dir():
+    if str(_CREATOR_OPS_SERVER) not in _sys.path:
+        _sys.path.insert(0, str(_CREATOR_OPS_SERVER))
+    try:
+        from creator_ops import router as creator_ops_router  # noqa: E402
+
+        app.include_router(creator_ops_router)
+        print("Sparlio Creator Ops: local suite mounted")
+    except Exception as _creator_exc:
+        print(f"WARNING: Creator Ops not mounted: {_creator_exc}")
 
 # Internal ops desk — mounted ONLY when CREATOR_* secrets exist in env (Render).
 # Clones without those env vars never get the routes (404).
@@ -162,6 +172,14 @@ mount_legacy_if_enabled(app)
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
 _STATIC_DIR.mkdir(exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
+
+_CREATOR_OPS_STATIC = Path(__file__).resolve().parent / "creator-ops" / "static"
+if _CREATOR_OPS_STATIC.is_dir():
+    app.mount(
+        "/creator-ops/static",
+        StaticFiles(directory=str(_CREATOR_OPS_STATIC)),
+        name="creator_ops_static",
+    )
 
 # Ensure local orders table exists when DATABASE_URL is not Postgres (Supabase uses SQL Editor).
 try:
@@ -192,6 +210,15 @@ async def serve_help():
     return FileResponse(str(Path(__file__).resolve().parent / "help.html"), media_type="text/html")
 
 
+@app.get("/inquiry.html")
+@app.get("/inquiry")
+async def serve_inquiry_chat():
+    return FileResponse(
+        str(Path(__file__).resolve().parent / "inquiry.html"),
+        media_type="text/html",
+    )
+
+
 @app.get("/admin")
 @app.get("/admin.html")
 async def serve_admin():
@@ -202,11 +229,13 @@ async def serve_admin():
 @app.get("/creator-ops")
 @app.get("/creator-ops.html")
 async def serve_creator_ops():
-    """Creator Ops UI — AI + Inbox + Pulse (auth enforced by /api/creator-ops/*)."""
-    return FileResponse(
-        str(Path(__file__).resolve().parent / "creator-ops.html"),
-        media_type="text/html",
-    )
+    """Creator Ops UI — local-only; 404 when creator-ops/ is not present (e.g. Render)."""
+    index = Path(__file__).resolve().parent / "creator-ops" / "index.html"
+    if not index.is_file():
+        from fastapi import HTTPException
+
+        raise HTTPException(404, "Creator Ops is local-only.")
+    return FileResponse(str(index), media_type="text/html")
 
 
 def _mount_internal_desk() -> None:

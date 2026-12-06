@@ -58,7 +58,8 @@
     const locNeed = Math.max(180, Math.min(360, locNatural));
     const avail = Math.floor(row1.getBoundingClientRect().width);
     const inner = avail - brandW - rightW - GAP * 2;
-    const wantLoc = (header.getAttribute("data-sp-page") || "start") !== "other";
+    const page = header.getAttribute("data-sp-page") || "start";
+    const wantLoc = page !== "other" && page !== "bestellen";
 
     let mode = "wide";
     if (inner < navW || inner < NAV_MIN) mode = "narrow";
@@ -111,7 +112,8 @@
   };
 
   window.sparlioHeaderSetPage = function (page) {
-    const p = page === "liste" || page === "other" ? page : "start";
+    const allowed = { start: 1, liste: 1, other: 1, bestellen: 1 };
+    const p = allowed[page] ? page : "start";
     document.querySelectorAll(".sp-site-header").forEach((header) => {
       header.setAttribute("data-sp-page", p);
       measure(header);
