@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sparlio. Creator Ops</title>
+  <link rel="stylesheet" href="/static/creator-ops.css?v=co1" />
+</head>
+<body>
+  <header class="co-top">
+    <div class="co-brand">
+      <a href="/?tab=konto" class="co-back">← Konto</a>
+      <h1>sparlio. <span>Creator Ops</span></h1>
+    </div>
+    <div class="co-top-right">
+      <span id="co-who" class="co-who">…</span>
+      <a href="/?tab=konto" class="co-link" id="co-user-view">User-Ansicht</a>
+    </div>
+  </header>
+
+  <main class="co-shell">
+    <aside class="co-nav" role="tablist">
+      <button type="button" class="co-tab is-on" data-tab="ai" id="tab-ai">AI Assistant</button>
+      <button type="button" class="co-tab" data-tab="inbox" id="tab-inbox">Inbox</button>
+      <button type="button" class="co-tab" data-tab="pulse" id="tab-pulse">Pulse</button>
+    </aside>
+
+    <section class="co-main">
+      <div id="co-gate" class="co-gate hidden">
+        <h2>Creator login required</h2>
+        <p>Melde dich unter Konto mit deiner Creator-E-Mail an. Kein Admin-Token nötig.</p>
+        <a class="co-btn" href="/?tab=konto&auth=login">Zur Konto-Anmeldung</a>
+      </div>
+
+      <div id="panel-ai" class="co-panel">
+        <div class="co-panel-head">
+          <h2>AI desk</h2>
+          <p>Dein privater Co-Pilot: Summaries, Prioritäten, Ja/Nein-Entscheidungen.</p>
+        </div>
+        <div id="co-ai-log" class="co-ai-log" aria-live="polite"></div>
+        <div class="co-ai-quick">
+          <button type="button" data-q="Fasse die Inbox von heute zusammen und nenne Top-3 Prioritäten.">Summarize today</button>
+          <button type="button" data-q="Welche Bugs sind am dringendsten?">Top bugs</button>
+          <button type="button" data-q="Was sollte ich als Nächstes shippen — Ja/Nein mit Begründung?">What to ship?</button>
+        </div>
+        <form id="co-ai-form" class="co-ai-form">
+          <textarea id="co-ai-input" rows="2" placeholder="Frag deinen Ops-Assistenten…"></textarea>
+          <button type="submit" class="co-btn">Senden</button>
+        </form>
+      </div>
+
+      <div id="panel-inbox" class="co-panel hidden">
+        <div class="co-panel-head">
+          <h2>Inbox</h2>
+          <p>Eingehend / ausgehend — getrennt gespeichert (Bug, Idee, Sonstiges, Help).</p>
+        </div>
+        <div class="co-filters" id="co-filters">
+          <button type="button" class="is-on" data-kind="">Alle</button>
+          <button type="button" data-kind="bug">Bug</button>
+          <button type="button" data-kind="idea">Idee</button>
+          <button type="button" data-kind="other">Sonstiges</button>
+          <button type="button" data-kind="feedback">Help/Feedback</button>
+        </div>
+        <div id="co-inbox-list" class="co-inbox-list"></div>
+        <div id="co-reply-box" class="co-reply-box hidden">
+          <h3>Antworten</h3>
+          <p id="co-reply-meta" class="co-muted"></p>
+          <textarea id="co-reply-body" rows="4" placeholder="Deine Antwort an den Nutzer…"></textarea>
+          <div class="co-row">
+            <button type="button" class="co-btn" id="co-reply-send">Per E-Mail senden</button>
+            <button type="button" class="co-btn ghost" id="co-reply-cancel">Abbrechen</button>
+            <span id="co-reply-status" class="co-muted"></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-pulse" class="co-panel hidden">
+        <div class="co-panel-head">
+          <h2>Pulse</h2>
+          <p>Leichtes Monitoring: Inbox-Zähler und AI-Provider.</p>
+        </div>
+        <div id="co-pulse" class="co-pulse"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/creator-ops.js?v=co1"></script>
+</body>
+</html>

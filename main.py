@@ -144,6 +144,11 @@ app.include_router(admin_router)  # Admin & Feedback Portal API
 app.include_router(public_feedback_router)  # public tester feedback → admin_store
 app.include_router(ops_router)  # cron/admin ops (backup)
 
+# Creator Ops (email-gated) — always mounted; APIs 403 unless CREATOR_EMAILS session.
+from routes.creator_ops import router as creator_ops_router
+
+app.include_router(creator_ops_router)
+
 # Internal ops desk — mounted ONLY when CREATOR_* secrets exist in env (Render).
 # Clones without those env vars never get the routes (404).
 if _creator_api_on():
@@ -191,6 +196,17 @@ async def serve_help():
 @app.get("/admin.html")
 async def serve_admin():
     return FileResponse(str(Path(__file__).resolve().parent / "admin.html"), media_type="text/html")
+
+
+@app.get("/ops")
+@app.get("/creator-ops")
+@app.get("/creator-ops.html")
+async def serve_creator_ops():
+    """Creator Ops UI — AI + Inbox + Pulse (auth enforced by /api/creator-ops/*)."""
+    return FileResponse(
+        str(Path(__file__).resolve().parent / "creator-ops.html"),
+        media_type="text/html",
+    )
 
 
 def _mount_internal_desk() -> None:
