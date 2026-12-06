@@ -109,12 +109,12 @@
     if (passWrap) passWrap.classList.toggle("hidden", !(mode === "login" || mode === "signup"));
     if (codeWrap) codeWrap.classList.toggle("hidden", !(mode === "verify" || mode === "reset"));
     if (newPassWrap) newPassWrap.classList.toggle("hidden", mode !== "reset");
-    if (social) social.classList.toggle("hidden", !(mode === "login" || mode === "signup"));
     if (resend) resend.classList.toggle("hidden", !(mode === "verify" || mode === "reset"));
     const socialLabel = document.querySelector("#auth-social .relative");
     if (socialLabel) {
       socialLabel.textContent = t("oder direkt anmelden mit", "or sign in directly with");
     }
+    applyOAuthVisibility(mode === "login" || mode === "signup");
 
     if (emailInput && pendingEmail && (mode === "verify" || mode === "reset" || mode === "login")) {
       emailInput.value = pendingEmail;
@@ -332,10 +332,53 @@
     }
   }
 
+  let oauthStatus = { google: false, apple: false, loaded: false };
+
+  function applyOAuthVisibility(allowSocialModes) {
+    const social = document.getElementById("auth-social");
+    const googleBtn = document.getElementById("auth-btn-google");
+    const appleBtn = document.getElementById("auth-btn-apple");
+    const btnRow = document.getElementById("auth-social-btns");
+    const showMode = allowSocialModes !== false;
+    const googleOn = !!oauthStatus.google;
+    const appleOn = !!oauthStatus.apple;
+    const anyOn = googleOn || appleOn;
+
+    if (googleBtn) googleBtn.classList.toggle("hidden", !googleOn);
+    if (appleBtn) appleBtn.classList.toggle("hidden", !appleOn);
+    if (btnRow) {
+      btnRow.classList.toggle("grid-cols-2", googleOn && appleOn);
+      btnRow.classList.toggle("grid-cols-1", !(googleOn && appleOn));
+    }
+    if (social) social.classList.toggle("hidden", !(showMode && anyOn));
+  }
+
+  async function refreshOAuthStatus() {
+    try {
+      const r = await fetch("/api/auth/oauth/status", { credentials: "same-origin" });
+      const d = await r.json().catch(() => ({}));
+      oauthStatus = {
+        google: !!(r.ok && d && d.google),
+        apple: !!(r.ok && d && d.apple),
+        loaded: true,
+      };
+    } catch (_) {
+      oauthStatus = { google: false, apple: false, loaded: true };
+    }
+    applyOAuthVisibility(authMode === "login" || authMode === "signup");
+  }
+
   function socialLogin(provider) {
     const p = String(provider || "").toLowerCase();
     if (p !== "google" && p !== "apple") {
       showAuthMsg(t("Unbekannter Login.", "Unknown login."), true);
+      return;
+    }
+    if (oauthStatus.loaded && !oauthStatus[p]) {
+      showAuthMsg(
+        t("Dieser Login ist gerade nicht verfügbar.", "This login method is not available right now."),
+        true
+      );
       return;
     }
     // Real OAuth redirect — Google/Apple account pages
@@ -548,10 +591,12 @@
   clearLegacyUsersDb();
   applyDeepLink();
   consumeOAuthReturn();
+  refreshOAuthStatus();
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
       setAuthMode(authMode);
       hydrateSession();
+      refreshOAuthStatus();
     });
   } else {
     setAuthMode(authMode);
