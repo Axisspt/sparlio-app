@@ -186,7 +186,7 @@
       });
     }
     if (p.allow_edit === false) {
-      document.querySelectorAll("#li-status-blocks input, #li-status-blocks button, #li-save-list").forEach(function (el) {
+      document.querySelectorAll("#li-status-blocks input, #li-status-blocks button").forEach(function (el) {
         el.disabled = true;
       });
     }

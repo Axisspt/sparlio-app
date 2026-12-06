@@ -368,8 +368,12 @@
     }
 
     html += '<div class="mss-actions">';
+    html += '<div class="mss-actions-row">';
     html += '<button type="button" class="mss-btn-primary" id="mss-choose">' +
       (en() ? "Choose market" : "Markt wählen") + "</button>";
+    html += '<button type="button" class="mss-btn-secondary" id="mss-to-liste">' +
+      (en() ? "List & Order" : "Liste & Bestellen") + "</button>";
+    html += "</div>";
     if (prevMarketSnapshot && prevMarketSnapshot.name && prevMarketSnapshot.name !== shop.name) {
       html += '<button type="button" class="mss-btn-back" id="mss-restore">' +
         (en() ? "Back to " : "Zurück zu ") + escapeHtml(prevMarketSnapshot.name) +
@@ -388,6 +392,14 @@
     var chooseBtn = body.querySelector("#mss-choose");
     if (chooseBtn) {
       chooseBtn.addEventListener("click", function () { chooseThisMarket(shop); });
+    }
+    var toListeBtn = body.querySelector("#mss-to-liste");
+    if (toListeBtn) {
+      toListeBtn.addEventListener("click", function () {
+        // Select this market, then go Liste to review/confirm before ordering
+        chooseThisMarket(shop);
+        if (typeof window.switchTab === "function") window.switchTab("liste");
+      });
     }
     var restoreBtn = body.querySelector("#mss-restore");
     if (restoreBtn) {

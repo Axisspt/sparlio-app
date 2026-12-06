@@ -106,7 +106,7 @@
     mode = "input";
   }
 
-  function showToast(msg, payload) {
+  function showToast(msg, payload, durationMs) {
     ensureRoot();
     var toast = document.getElementById("lss-toast");
     var msgEl = document.getElementById("lss-toast-msg");
@@ -117,10 +117,11 @@
     if (undoBtn) undoBtn.hidden = !undoPayload;
     toast.hidden = false;
     if (undoTimer) clearTimeout(undoTimer);
+    var ms = typeof durationMs === "number" ? durationMs : undoPayload ? 8000 : 2000;
     undoTimer = setTimeout(function () {
       toast.hidden = true;
       undoPayload = null;
-    }, 8000);
+    }, ms);
   }
 
   function applyUndo() {
@@ -456,10 +457,8 @@
       closeSheet();
       refreshUi(true);
       if (!silentFill) {
-        showToast(
-          t("Artikel hinzugefügt · Offene Liste", "Items added · Open list"),
-          snapshot
-        );
+        // Brief confirm only — no Undo / undoPayload on merge
+        showToast(t("Artikel hinzugefügt", "Items added"), null, 2000);
       }
       return;
     }
@@ -487,13 +486,8 @@
     persistApp();
     closeSheet();
     refreshUi(true);
-    showToast(
-      t(
-        "Liste gespeichert · Neue Liste erstellt · Rückgängig",
-        "List saved · New list created · Undo"
-      ),
-      snapshot
-    );
+    // Brief confirm only — no Undo / undoPayload on list create
+    showToast(t("Liste erstellt", "List created"), null, 2000);
   }
 
   function refreshUi(runCompare) {
@@ -748,8 +742,17 @@
   }
 
   function patchGlobals() {
+    // Filled box → review sheet; empty Search → refresh markets only (never open duplicate input modal).
     window.addFromQuickInput = function () {
-      openFromStart();
+      var ta = document.getElementById("quick-items-input");
+      var names = parseNamesFromText(ta && ta.value);
+      if (names.length) {
+        openFromStart();
+        return;
+      }
+      if (typeof window.runUnifiedMarketComparison === "function") {
+        window.runUnifiedMarketComparison({ goStart: true, scrollMobile: true });
+      }
     };
 
     window.applyScannedItemsToListAndSearch = function (items) {

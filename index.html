@@ -12,14 +12,14 @@
   <link rel="stylesheet" href="/static/liste-iso.css?v=listiso7" />
   <link rel="stylesheet" href="/static/list-search-sheet.css?v=lss4" />
   <link rel="stylesheet" href="/static/markets-flow.css?v=mf1" />
-  <link rel="stylesheet" href="/static/market-shop-sheet.css?v=mss2" />
-  <link rel="stylesheet" href="/static/maerkte-list.css?v=ml1" />
+  <link rel="stylesheet" href="/static/market-shop-sheet.css?v=mss3" />
+  <link rel="stylesheet" href="/static/maerkte-list.css?v=ml2" />
   <link rel="stylesheet" href="/static/fachmaerkte-view.css?v=fmt1" />
   <link rel="stylesheet" href="/static/smart-basket-advisor.css?v=sba1" />
   <link rel="stylesheet" href="/static/sparlio-ai-multimodal.css?v=sai9" />
   <link rel="stylesheet" href="/static/sparlio-tester-polish.css?v=tp5" />
   <link rel="stylesheet" href="/static/status-dots.css?v=sd2" />
-    <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr20" />
+    <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr21" />
   <link rel="stylesheet" href="/static/sparlio-i18n.css" />
   <style>
     /* overflow-x: clip keeps sticky headers working (hidden can break position:sticky) */
@@ -218,6 +218,10 @@
         </div>
         <div id="start-market-items-preview" class="pt-1 space-y-2 min-w-0 overflow-x-hidden"></div>
         <div id="home-radius-pills" class="pt-1 min-w-0 overflow-x-hidden"></div>
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
+          <button type="button" id="t-home-to-liste" onclick="switchTab('liste')" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-lime-100 font-extrabold text-xs sm:text-sm transition">Zur Liste</button>
+          <button type="button" id="t-home-direct-order" onclick="startDirectOrderFromHome()" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-lime-100 font-extrabold text-xs sm:text-sm transition">Direkt bestellen</button>
+        </div>
         <button type="button" id="t-alt-markets" class="w-full py-3 rounded-xl bg-lime-300 hover:bg-lime-200 text-emerald-950 font-extrabold text-sm transition">Alternative Märkte →</button>
       </div>
     </section>
@@ -370,7 +374,7 @@
           </div>
           <button type="button" id="t-list-order" class="li-btn-primary li-btn-order">Jetzt bestellen</button>
           <div class="li-footer-actions">
-            <button type="button" id="li-save-list" class="li-btn-secondary">Liste umbenennen</button>
+            <button type="button" id="li-share-list" class="li-btn-secondary share-btn">Liste teilen</button>
             <button type="button" id="t-list-alt" onclick="compareActiveListOnStart()" class="li-btn-secondary">Märkte vergleichen</button>
           </div>
         </div>
@@ -762,6 +766,12 @@ function shopToMarket(shop, idx) {
     availTotal: shop.availTotal != null ? shop.availTotal : null,
     missingNames: shop.missingNames || [],
     availableNames: shop.availableNames || [],
+    dealNames: shop.dealNames || shop.offerNames || [],
+    dealDetails: Array.isArray(shop.dealDetails) ? shop.dealDetails.slice() : [],
+    city: shop.city || shop.cityLabel || "",
+    rating: shop.rating || "",
+    estTotal: shop.estTotal != null ? shop.estTotal : null,
+    estTotalLabel: shop.estTotalLabel || "",
     keywords: Array.isArray(shop.keywords) ? shop.keywords.slice() : [],
     categories: Array.isArray(shop.categories) ? shop.categories.slice() : [],
     cuisine: shop.cuisine || "",
@@ -859,14 +869,16 @@ function clearMarketResultUi() {
 }
 
 function stockStatusFor(itemName, storeName, idx) {
+  // Returns: "ok" (Da) | "low" (Angebot / on offer) | "out" (Fehlt)
   if (window.SparlioPricing && typeof window.SparlioPricing.getQuote === "function") {
     const market =
       (window.SparlioFlow && window.SparlioFlow.getState && window.SparlioFlow.getState().selectedMarket) ||
       { name: storeName, shopName: storeName };
     // Prefer named store for cross-market comparisons
     const q = window.SparlioPricing.getQuote(itemName, storeName ? { name: storeName, shopName: storeName } : market, idx);
-    if (q.status === "none") return "out";
-    if (q.status === "low") return "low";
+    if (!q || q.status === "none") return "out";
+    // Angebot = discounted / special offer (not low-stock)
+    if (q.onOffer) return "low";
     return "ok";
   }
   const seedStr = `${(itemName || "").toLowerCase().trim()}|${storeName}|${idx}`;
@@ -874,9 +886,35 @@ function stockStatusFor(itemName, storeName, idx) {
   for (let i = 0; i < seedStr.length; i++) hash = (hash * 31 + seedStr.charCodeAt(i)) % 100000;
   const bucket = hash % 10;
   if (bucket <= 5) return "ok";
-  if (bucket <= 7) return "low";
+  if (bucket <= 7) return "low"; // simulated Angebot
   return "out";
 }
+
+/** Per-item market status for Da / Angebot / Fehlt (+ quote for offer details). */
+function itemMarketStatusDetail(itemName, store, idx) {
+  const storeName = (store && (store.shopName || store.name)) || "";
+  const status = stockStatusFor(itemName, storeName, idx);
+  let discountPct = null;
+  let unitPrice = null;
+  let listPrice = null;
+  if (window.SparlioPricing && typeof window.SparlioPricing.getQuote === "function") {
+    const q = window.SparlioPricing.getQuote(itemName, store || { name: storeName }, idx);
+    if (q) {
+      discountPct = q.discountPct != null ? q.discountPct : null;
+      unitPrice = q.unitPrice != null ? q.unitPrice : null;
+      listPrice = q.listPrice != null ? q.listPrice : null;
+    }
+  }
+  return {
+    name: itemName,
+    kind: status === "out" ? "fehlt" : status === "low" ? "angebot" : "da",
+    status,
+    discountPct,
+    unitPrice,
+    listPrice
+  };
+}
+window.itemMarketStatusDetail = itemMarketStatusDetail;
 
 function setItemStatusFilter(filter) {
   itemStatusFilter = filter || "all";
@@ -1239,6 +1277,19 @@ window.__sparlioOnAppLang = function (code) {
 function switchTab(tab) {
   const target = document.getElementById("view-" + tab);
   if (!target) return;
+  // Soft path for Bestellen/Konto: update order chrome once before show, skip heavy hidden-view rebuilds
+  const softTab = tab === "bestellen" || tab === "konto";
+  let orderAlreadyPainted = false;
+  if (
+    tab === "bestellen" &&
+    window.SparlioFlow &&
+    typeof window.SparlioFlow.applyCheckoutToOrderUi === "function" &&
+    window.SparlioFlow.getState &&
+    window.SparlioFlow.getState().checkoutPayload
+  ) {
+    window.SparlioFlow.applyCheckoutToOrderUi();
+    orderAlreadyPainted = true;
+  }
   document.querySelectorAll(".app-view").forEach(v => {
     v.classList.add("hidden");
     v.setAttribute("aria-hidden", "true");
@@ -1291,7 +1342,9 @@ function switchTab(tab) {
     n.style.display = (tab === "about" || tab === "help") ? "none" : "";
   });
   window.scrollTo(0, 0);
-  if (tab !== "about" && tab !== "help") renderAll();
+  if (tab !== "about" && tab !== "help") {
+    renderAll({ soft: softTab, skipOrderApply: orderAlreadyPainted });
+  }
   if (tab === "fachmaerkte" && window.SparlioFachmaerkte && typeof window.SparlioFachmaerkte.renderPage === "function") {
     Promise.resolve().then(() => window.SparlioFachmaerkte.renderPage());
   }
@@ -1353,7 +1406,14 @@ function togglePaymentAccordion() {
   setPaymentAccordion(!paymentAccordionOpen);
 }
 
-function renderAll() {
+function renderAll(opts) {
+  opts = opts || {};
+  const soft = !!opts.soft;
+  const skipOrderApply = !!opts.skipOrderApply;
+  const viewVisible = (id) => {
+    const el = document.getElementById(id);
+    return !!(el && !el.classList.contains("hidden"));
+  };
   // Keep Liste editor usable even if all saved lists were deleted.
   if (!state.activeId || !state.lists[state.activeId]) {
     const keys = Object.keys(state.lists || {});
@@ -1413,7 +1473,8 @@ function renderAll() {
   const okCount = statusRows.filter(s => s === "ok").length;
   const dealCount = statusRows.filter(s => s === "low").length;
   const fehltCount = statusRows.filter(s => s === "out").length;
-  const daCount = statusRows.filter(s => s === "ok" || s === "low").length;
+  // Da = in stock without offer; Angebot counted separately (4-symbol system)
+  const daCount = okCount;
   const badgeBase = homeOverviewCleared ? 0 : checked.length;
   if (typeof window.setStatusFilterBadge === "function") {
     window.setStatusFilterBadge("badge-all", "ok", `${lang === "en" ? "All" : "Alle"} (${badgeBase})`);
@@ -1435,11 +1496,12 @@ function renderAll() {
   wireQuickSearchEnter();
   syncItemFilterTabStyles();
 
-  // Liste view (active list editor)
+  // Liste view (active list editor) — skip DOM rebuild on soft tab switches when Liste is hidden
   const sel = document.getElementById("list-selector");
   const ul = document.getElementById("items-ul");
   const footer = document.getElementById("list-footer");
-  if (cur && Array.isArray(cur.items)) {
+  const rebuildListe = !soft || viewVisible("view-liste");
+  if (rebuildListe && cur && Array.isArray(cur.items)) {
     sel.innerHTML = Object.entries(state.lists).map(([id, l]) =>
       `<option value="${id}" ${id === state.activeId ? "selected" : ""}>${l.name}</option>`
     ).join("");
@@ -1465,18 +1527,23 @@ function renderAll() {
       document.getElementById("list-deliv-val").textContent = delivFee.toFixed(2).replace(".", ",") + " €";
       document.getElementById("list-total-val").textContent = total.toFixed(2).replace(".", ",") + " €";
     }
-  } else if (sel) {
+  } else if (rebuildListe && sel) {
     sel.innerHTML = "";
   }
 
-  // Alternative Märkte — reference = current active list's checked articles
+  // Alternative Märkte — skip full card rebuild when Märkte tab is hidden (stops Bestellen flicker)
   const refItems = getAltMarketsReferenceItems();
   const listName = (state.lists[state.activeId] && state.lists[state.activeId].name) || "";
-  document.getElementById("alt-subtitle").textContent = listName
-    ? `${refItems.length} ${lang === "en" ? "selected items" : "ausgewählte Artikel"} · ${listName}`
-    : `${refItems.length} ${lang === "en" ? "selected items" : "ausgewählte Artikel"}`;
+  const altSub = document.getElementById("alt-subtitle");
+  if (altSub) {
+    altSub.textContent = listName
+      ? `${refItems.length} ${lang === "en" ? "selected items" : "ausgewählte Artikel"} · ${listName}`
+      : `${refItems.length} ${lang === "en" ? "selected items" : "ausgewählte Artikel"}`;
+  }
   const refSum = refItems.reduce((s, i) => s + Number(i.price || 0), 0);
-  renderAltMarketCards(getComparisonMarkets(), refItems, refSum, delivFee);
+  if (!soft || viewVisible("view-maerkte")) {
+    renderAltMarketCards(getComparisonMarkets(), refItems, refSum, delivFee);
+  }
   const resetBtn = document.getElementById("alt-markets-reset");
   if (resetBtn && !resetBtn.__spBound) {
     resetBtn.__spBound = true;
@@ -1486,28 +1553,30 @@ function renderAll() {
     });
   }
 
-  // Bestellen view — prefer locked checkoutPayload from SparlioFlow when present
-  if (window.SparlioFlow && typeof window.SparlioFlow.applyCheckoutToOrderUi === "function"
-      && window.SparlioFlow.getState && window.SparlioFlow.getState().checkoutPayload) {
-    window.SparlioFlow.applyCheckoutToOrderUi();
-  } else {
-    document.getElementById("order-store-pill").textContent = selectedStore.name;
-    document.getElementById("order-items-count").textContent = `${checked.length} ausgewählte Artikel`;
-    const couponZero = (window.SparlioPaymentHandler && typeof window.SparlioPaymentHandler.getTotalOverride === "function")
-      ? window.SparlioPaymentHandler.getTotalOverride()
-      : null;
-    const shownTotal = couponZero === 0 ? 0 : total;
-    document.getElementById("order-items-sub").textContent = storeSum.toFixed(2).replace(".", ",") + " €";
-    document.getElementById("order-fee-label").textContent = deliveryEnabled ? "Lieferung" : "Abholung";
-    document.getElementById("order-fee-val").textContent = delivFee.toFixed(2).replace(".", ",") + " €";
-    document.getElementById("order-grand-total").textContent = shownTotal.toFixed(2).replace(".", ",") + " €";
-  }
-  // KI multi-store split label wins over single-market pill when active
-  if (window.SparlioSmartBasket && typeof window.SparlioSmartBasket.getAppliedStoreLabel === "function") {
-    const splitLabel = window.SparlioSmartBasket.getAppliedStoreLabel();
-    if (splitLabel) {
-      const pill = document.getElementById("order-store-pill");
-      if (pill) pill.textContent = splitLabel;
+  // Bestellen view — single apply; skip if caller already painted (avoids pill/total flash)
+  if (!skipOrderApply) {
+    if (window.SparlioFlow && typeof window.SparlioFlow.applyCheckoutToOrderUi === "function"
+        && window.SparlioFlow.getState && window.SparlioFlow.getState().checkoutPayload) {
+      window.SparlioFlow.applyCheckoutToOrderUi();
+    } else {
+      document.getElementById("order-store-pill").textContent = selectedStore.name;
+      document.getElementById("order-items-count").textContent = `${checked.length} ausgewählte Artikel`;
+      const couponZero = (window.SparlioPaymentHandler && typeof window.SparlioPaymentHandler.getTotalOverride === "function")
+        ? window.SparlioPaymentHandler.getTotalOverride()
+        : null;
+      const shownTotal = couponZero === 0 ? 0 : total;
+      document.getElementById("order-items-sub").textContent = storeSum.toFixed(2).replace(".", ",") + " €";
+      document.getElementById("order-fee-label").textContent = deliveryEnabled ? "Lieferung" : "Abholung";
+      document.getElementById("order-fee-val").textContent = delivFee.toFixed(2).replace(".", ",") + " €";
+      document.getElementById("order-grand-total").textContent = shownTotal.toFixed(2).replace(".", ",") + " €";
+    }
+    // KI multi-store split label wins over single-market pill when active
+    if (window.SparlioSmartBasket && typeof window.SparlioSmartBasket.getAppliedStoreLabel === "function") {
+      const splitLabel = window.SparlioSmartBasket.getAppliedStoreLabel();
+      if (splitLabel) {
+        const pill = document.getElementById("order-store-pill");
+        if (pill) pill.textContent = splitLabel;
+      }
     }
   }
   document.getElementById("opt-abholung").className = !deliveryEnabled ? "p-3.5 rounded-2xl border-2 border-[#163020] bg-emerald-50/50 text-left" : "p-3.5 rounded-2xl border border-slate-200 text-left";
@@ -1517,10 +1586,10 @@ function renderAll() {
     document.getElementById("order-address").value = user.address;
   }
 
-  renderOrderHistory();
-  renderAccountView();
+  if (!soft || viewVisible("view-bestellen")) renderOrderHistory();
+  if (!soft || viewVisible("view-konto")) renderAccountView();
   saveState();
-  renderHomeItemResults();
+  if (!soft || viewVisible("view-start")) renderHomeItemResults();
 }
 
 function chooseMarket(m) {
@@ -1814,6 +1883,50 @@ function runUnifiedMarketComparison(opts) {
   }
 }
 window.runUnifiedMarketComparison = runUnifiedMarketComparison;
+
+/** Start summary: push active list into checkout and open Bestellen (skip Liste). */
+function startDirectOrderFromHome(ev) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  if (!state.activeId || !state.lists[state.activeId]) {
+    alert(lang === "en" ? "No active list to order." : "Keine aktive Liste zum Bestellen.");
+    return;
+  }
+  const cur = state.lists[state.activeId];
+  if (!cur.items || !cur.items.length) {
+    alert(lang === "en" ? "Add at least one item first." : "Füge zuerst mindestens einen Artikel hinzu.");
+    return;
+  }
+  if (!cur.items.some((i) => i && i.checked)) {
+    cur.items.forEach((i) => { if (i) i.checked = true; });
+  }
+  if (typeof saveState === "function") saveState();
+
+  if (window.SparlioFlow) {
+    try {
+      if (
+        (!window.SparlioFlow.getState || !window.SparlioFlow.getState().selectedMarket) &&
+        selectedStore &&
+        selectedStore.name &&
+        selectedStore.name !== "Markt wählen" &&
+        typeof window.SparlioFlow.selectMarket === "function"
+      ) {
+        // Keep current Start market without forcing Liste/Märkte navigation
+        window.selectedStore = selectedStore;
+      }
+      if (typeof window.SparlioFlow.recalculate === "function") window.SparlioFlow.recalculate();
+      if (typeof window.SparlioFlow.buildCheckoutPayload === "function") {
+        window.SparlioFlow.buildCheckoutPayload();
+      }
+      if (typeof window.SparlioFlow.applyCheckoutToOrderUi === "function") {
+        window.SparlioFlow.applyCheckoutToOrderUi();
+      }
+    } catch (e) {
+      console.warn("startDirectOrderFromHome", e);
+    }
+  }
+  if (typeof switchTab === "function") switchTab("bestellen");
+}
+window.startDirectOrderFromHome = startDirectOrderFromHome;
 
 function compareActiveListOnStart(ev) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
@@ -3429,20 +3542,20 @@ setPayment(paymentMethod || "card");
 <script src="/static/orderHistory.js" defer></script>
   <script src="/static/sparlio-nav-history.js" defer></script>
   <script src="/static/sparlio-i18n.js?v=i18n6" defer></script>
-  <script src="/static/sparlio-header.js?v=hdrfix11" defer></script>
+  <script src="/static/sparlio-header.js?v=hdrfix12" defer></script>
   <script src="/static/sparlio-text-size.js?v=ts1" defer></script>
 <script src="/static/checkout-flow.js" defer></script>
 <script src="/static/pricing-provider.js?v=pp1" defer></script>
 <script src="/static/sparlio-pricing.js?v=price2" defer></script>
 <script src="/static/list-availability.js?v=listavail3" defer></script>
-<script src="/static/sparlio-flow.js?v=flow7" defer></script>
+<script src="/static/sparlio-flow.js?v=flow8" defer></script>
 <script src="/static/markets-flow.js?v=mf2" defer></script>
-<script src="/static/liste-iso.js?v=listiso12" defer></script>
+<script src="/static/liste-iso.js?v=listiso14" defer></script>
 <script src="/static/cheaper-elsewhere.js?v=ce1" defer></script>
-<script src="/static/list-search-sheet.js?v=lss4" defer></script>
+<script src="/static/list-search-sheet.js?v=lss7" defer></script>
 <script src="/static/market-ranking.js?v=mr1" defer></script>
-<script src="/static/market-shop-sheet.js?v=mss2" defer></script>
-<script src="/static/maerkte-list.js?v=ml1" defer></script>
+<script src="/static/market-shop-sheet.js?v=mss3" defer></script>
+<script src="/static/maerkte-list.js?v=ml2" defer></script>
 <script src="/static/fachmaerkte-view.js?v=fmt1" defer></script>
   <script src="/static/sparlio-api.js?v=api2"></script>
   <script src="/static/sparlio-spa-nav.js?v=spa6" defer></script>
@@ -4621,19 +4734,43 @@ setPayment(paymentMethod || "card");
   function computeSmartScore(shop, checkedItems, loc) {
     const items = checkedItems || [];
     const n = Math.max(1, items.length);
-    const availableNames = [];
-    const missingNames = [];
-    items.forEach((it, idx) => {
-      if (itemAvailableAtShop(it, shop, idx)) availableNames.push(it.name);
-      else missingNames.push(it.name);
-    });
-    const availScore = (availableNames.length / n) * 100;
     const factor = estimatePriceFactor(shop);
     shop.factor = factor;
+    const availableNames = [];
+    const missingNames = [];
+    const dealNames = [];
+    const dealDetails = [];
+    let estTotal = 0;
+    items.forEach((it, idx) => {
+      const avail = itemAvailableAtShop(it, shop, idx);
+      if (!avail) {
+        missingNames.push(it.name);
+        return;
+      }
+      availableNames.push(it.name);
+      const detail = typeof itemMarketStatusDetail === "function"
+        ? itemMarketStatusDetail(it.name, shop, idx)
+        : { kind: stockStatusFor(it.name, shop.name, idx) === "low" ? "angebot" : "da" };
+      if (detail.kind === "angebot") {
+        dealNames.push(it.name);
+        dealDetails.push({
+          name: it.name,
+          discountPct: detail.discountPct,
+          unitPrice: detail.unitPrice,
+          listPrice: detail.listPrice
+        });
+      }
+      const px = detail.unitPrice != null
+        ? Number(detail.unitPrice)
+        : (Number(it.price) || 1.49) * factor;
+      estTotal += px;
+    });
+    const availScore = (availableNames.length / n) * 100;
     const priceScore = Math.max(0, Math.min(100, ((1.18 - factor) / 0.30) * 100));
     const d = typeof shop.distNum === "number" ? shop.distNum : 5;
     const proxScore = Math.max(0, Math.min(100, 100 - d * 14));
     const scoreNum = Math.round(availScore * 0.55 + priceScore * 0.25 + proxScore * 0.20);
+    const city = (loc && (loc.city || loc.label)) || shop.city || "";
     return {
       scoreNum,
       score: `${scoreNum} / 100`,
@@ -4641,7 +4778,16 @@ setPayment(paymentMethod || "card");
       availCount: availableNames.length,
       availTotal: items.length,
       availableNames,
-      missingNames
+      missingNames,
+      dealNames,
+      dealDetails,
+      allAvailable: availableNames.length === items.length && items.length > 0,
+      estTotal: Math.round(estTotal * 100) / 100,
+      estTotalLabel: estTotal
+        ? estTotal.toFixed(2).replace(".", ",") + " €"
+        : "",
+      city,
+      rating: shop.rating || (scoreNum ? (Math.min(5, Math.max(3.5, scoreNum / 20))).toFixed(1) : "")
     };
   }
 
@@ -4964,19 +5110,11 @@ setPayment(paymentMethod || "card");
       if (gen !== prefetchGen) return bundle;
       const delivFee = (typeof deliveryEnabled !== "undefined" && deliveryEnabled) ? 3.90 : 0;
       const rawSum = checkedItems.reduce((s, i) => s + Number(i.price || 0), 0);
-      // Soft-apply into shared live markets so Märkte tab is warm.
+      // Soft-apply full major+specialty pool so Start + Alternative Märkte stay in sync after Search.
       liveShopsCache = bundle.majors || [];
       window.__sparlioSpecialtyShops = bundle.specialty || [];
       lastQuerySignature = `${locCacheKey(loc)},${radiusKm}`;
-      if (typeof setLiveMarkets === "function") setLiveMarkets(bundle.majors || []);
-      if (typeof window.__sparlioPrefetchTransit === "function") {
-        window.__sparlioPrefetchTransit((bundle.majors || []).slice(0, 8).map(m => m.name).filter(Boolean));
-      }
-      // If already on Märkte, refresh cards without blocking Start.
-      const maerkteView = document.getElementById("view-maerkte");
-      if (maerkteView && !maerkteView.classList.contains("hidden") && typeof renderAltMarketCards === "function") {
-        applyMaerkteBundle(bundle, checkedItems, rawSum, delivFee);
-      }
+      applyMaerkteBundle(bundle, checkedItems, rawSum, delivFee);
       return bundle;
     }).catch(() => null);
   };

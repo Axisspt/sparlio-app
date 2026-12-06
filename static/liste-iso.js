@@ -584,6 +584,7 @@
       cur.classList.add("is-on");
     }
     paintItems();
+    bindShareButton();
   }
 
   function addItemByName(name, qty) {
@@ -612,6 +613,103 @@
     state.activeId = id;
     persist();
     refresh();
+  }
+
+  function buildShareText(list) {
+    const items = list && Array.isArray(list.items) ? list.items.filter((it) => it && (it.name || it.label)) : [];
+    const listName = (list && list.name) || t("Einkaufsliste", "Shopping list");
+    let shareText = `🛒 Sparlio Einkaufsliste: "${listName}"\n\n`;
+    items.forEach((item) => {
+      const label = item.name || item.label || "";
+      const qty = Math.max(1, Number(item.qty != null ? item.qty : item.amount) || 1);
+      let line = `- ${label}`;
+      if (qty > 1) line += ` (×${qty})`;
+      else if (item.amount && item.qty == null) line += ` (${item.amount})`;
+      if (item.notes) line += ` [${item.notes}]`;
+      shareText += `${line}\n`;
+    });
+    return { listName, items, shareText };
+  }
+
+  async function copyShareTextToClipboard(shareText) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareText);
+        console.log("Share success");
+        alert("In Zwischenablage kopiert!");
+        return true;
+      }
+    } catch (clipErr) {
+      console.error("Share error:", clipErr);
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = shareText;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      console.log("Share success");
+      alert("In Zwischenablage kopiert!");
+      return true;
+    } catch (err) {
+      console.error("Share error:", err);
+      alert(t("Teilen nicht möglich.", "Sharing not available."));
+      return false;
+    }
+  }
+
+  async function shareActiveList() {
+    // Sparlio state: lists is an object keyed by id; active key is state.activeId
+    const activeList = ensureActiveList();
+    console.log("Share button clicked", activeList);
+
+    const { listName, items, shareText } = buildShareText(activeList);
+    if (!items.length) {
+      console.error("Share error:", "empty list");
+      alert(t("Deine Liste ist leer! Füge erst Artikel hinzu.", "Your list is empty! Add items first."));
+      return;
+    }
+
+    // Prefer native share; on cancel/fail/unavailable → clipboard + alert (desktop/Cursor browser)
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: `Einkaufsliste: ${listName}`,
+          text: shareText,
+        });
+        console.log("Share success");
+        return;
+      } catch (err) {
+        console.error("Share error:", err);
+        // AbortError (cancel) and any other share failure → clipboard fallback
+        await copyShareTextToClipboard(shareText);
+        return;
+      }
+    }
+
+    await copyShareTextToClipboard(shareText);
+  }
+
+  function bindShareButton() {
+    // Delegate from #view-liste so #li-share-list works even if footer/button timing varies
+    const root = $("view-liste");
+    if (root && !root.__liShareDelegated) {
+      root.__liShareDelegated = true;
+      root.addEventListener("click", (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest("#li-share-list") : null;
+        if (!btn) return;
+        e.preventDefault();
+        shareActiveList();
+      });
+      console.log("Share button listener bound on #view-liste → #li-share-list");
+    }
+    if (!$("li-share-list")) {
+      console.warn("Share button #li-share-list not in DOM yet; delegation will catch it when shown");
+    }
   }
 
   function renameList(id) {
@@ -928,22 +1026,7 @@
       });
     });
 
-    const saveBtn = $("li-save-list");
-    if (saveBtn && !saveBtn.__liBound) {
-      saveBtn.__liBound = true;
-      saveBtn.addEventListener("click", () => {
-        const list = ensureActiveList();
-        if (!list) return;
-        const label = prompt(t("Listenname:", "List name:"), list.name || t("Meine Liste", "My list"));
-        if (label == null) return;
-        const name = String(label).trim();
-        if (!name) return;
-        list.name = name;
-        list.updatedAt = Date.now();
-        persist();
-        refresh();
-      });
-    }
+    bindShareButton();
 
     // Neutralize Alle löschen if any script re-shows it
     const delAll = $("saved-lists-delete-all");
@@ -978,6 +1061,8 @@
     };
 
     // List-page deletes: no confirm dialogs
+    window.shareActiveList = shareActiveList;
+
     window.deleteSavedList = function (id, ev) {
       if (ev) {
         ev.preventDefault();
@@ -995,9 +1080,13 @@
       const prev = window.renderAll;
       if (typeof prev !== "function" || prev.__liIsoWrapped) return;
       const wrapped = function () {
+        const opts = arguments && arguments[0] && typeof arguments[0] === "object" ? arguments[0] : {};
         prev.apply(this, arguments);
         try {
-          paintIso();
+          // Soft Bestellen/Konto switches skip Liste ISO paint (hidden view) to reduce flash/work
+          const listeEl = document.getElementById("view-liste");
+          const listeVisible = listeEl && !listeEl.classList.contains("hidden");
+          if (!opts.soft || listeVisible) paintIso();
           const stock = $("list-stock-summary");
           if (stock) stock.style.display = "none";
         } catch (_) {}

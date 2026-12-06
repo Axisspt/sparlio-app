@@ -209,7 +209,10 @@
     const p = allowed[page] ? page : "start";
     document.querySelectorAll(".sp-site-header").forEach((header) => {
       header.setAttribute("data-sp-page", p);
-      measure(header);
+    });
+    // Batch measure in one frame to avoid sticky-header height flicker mid-tab-switch
+    requestAnimationFrame(function () {
+      document.querySelectorAll(".sp-site-header").forEach(measure);
     });
   };
 })();

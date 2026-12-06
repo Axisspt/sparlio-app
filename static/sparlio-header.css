@@ -418,6 +418,14 @@ body > .sp-header-sticky-wrap > .sp-site-header,
   display: none !important;
 }
 
+/* Keep sticky header from jumping while loc/About hide on Bestellen/Konto */
+.sp-header-sticky-wrap {
+  min-height: 3.25rem;
+}
+#view-bestellen:not(.hidden) {
+  min-height: 70vh;
+}
+
 .sp-site-header .sp-header-mid { display: contents; }
 
 /* Compact phone top bar */

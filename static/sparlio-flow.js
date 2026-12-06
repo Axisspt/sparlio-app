@@ -421,10 +421,8 @@
     }
     buildCheckoutPayload();
     applyCheckoutToOrderUi();
+    // switchTab paints Bestellen once (soft render); no delayed re-applies — those caused flicker
     if (typeof window.switchTab === "function") window.switchTab("bestellen");
-    // Re-apply after renderAll inside switchTab
-    setTimeout(applyCheckoutToOrderUi, 0);
-    setTimeout(applyCheckoutToOrderUi, 50);
     return true;
   }
 
@@ -493,17 +491,22 @@
       const prev = window.renderAll;
       if (typeof prev !== "function" || prev.__flowWrapped) return;
       const wrapped = function () {
-        prev.apply(this, arguments);
+        const args = arguments;
+        const opts = args && args[0] && typeof args[0] === "object" ? args[0] : {};
+        prev.apply(this, args);
         try {
           if (!flowState.selectedMarket && window.selectedStore) {
             flowState.selectedMarket = normalizeMarket(window.selectedStore);
           }
           recalculate();
+          // Avoid second paint of order totals when switchTab already applied (skipOrderApply)
           if (
+            !opts.skipOrderApply &&
             document.getElementById("view-bestellen") &&
-            !document.getElementById("view-bestellen").classList.contains("hidden")
+            !document.getElementById("view-bestellen").classList.contains("hidden") &&
+            flowState.checkoutPayload
           ) {
-            if (flowState.checkoutPayload) applyCheckoutToOrderUi();
+            applyCheckoutToOrderUi();
           }
         } catch (err) {
           console.warn("[sparlio-flow] render hook", err);

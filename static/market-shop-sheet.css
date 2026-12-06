@@ -182,6 +182,12 @@
   gap: 0.5rem;
   margin-top: 1rem;
 }
+.mss-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: stretch;
+}
 .mss-btn-primary {
   min-height: 48px;
   border: 0;
@@ -191,6 +197,18 @@
   font-weight: 900;
   font-size: 0.88rem;
   cursor: pointer;
+  flex: 1 1 9rem;
+}
+.mss-btn-secondary {
+  min-height: 48px;
+  border: 1px solid #163020;
+  border-radius: 0.85rem;
+  background: #fff;
+  color: #163020;
+  font-weight: 900;
+  font-size: 0.82rem;
+  cursor: pointer;
+  flex: 1 1 9rem;
 }
 .mss-btn-back {
   min-height: 44px;
