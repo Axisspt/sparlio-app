@@ -65,10 +65,9 @@ class SmokeHttpTests(unittest.TestCase):
                 "message": "smoke test feedback",
                 "rating": 5,
                 "page": "test",
-                "page_url": "http://test.local/?tab=test",
+                "page_url": "/about.html",
                 "kind": "idea",
                 "user_email": "tester@example.com",
-                "screenshot": "",
             },
         )
         self.assertEqual(res.status_code, 200)

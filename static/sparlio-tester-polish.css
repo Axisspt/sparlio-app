@@ -121,7 +121,7 @@
 .sp-fb-stars {
   display: flex;
   gap: 0.2rem;
-  margin: 0.5rem 0 0.45rem;
+  margin: 0.5rem 0 0.65rem;
 }
 .sp-fb-star {
   border: 0;
@@ -133,22 +133,6 @@
   line-height: 1;
 }
 .sp-fb-star.is-on { color: #ca8a04; }
-.sp-fb-shot {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0 0 0.65rem;
-  font-size: 0.7rem;
-  color: #3f4f45;
-  cursor: pointer;
-  user-select: none;
-}
-.sp-fb-shot input {
-  width: 0.95rem;
-  height: 0.95rem;
-  accent-color: #163020;
-  cursor: pointer;
-}
 .sp-fb-actions {
   display: flex;
   align-items: center;

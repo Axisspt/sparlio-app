@@ -10,7 +10,6 @@ __pycache__/
 data/*.sqlite3
 data/*.db
 data/backups/*.sqlite3
-data/feedback_shots/
 !data/.gitkeep
 !data/backups/.gitkeep
 node_modules/
