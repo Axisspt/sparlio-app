@@ -14,7 +14,7 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr7" />
+  <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr20" />
   <link rel="stylesheet" href="/static/sparlio-i18n.css" />
   <link rel="stylesheet" href="/static/help-center.css?v=hc8" />
   <link rel="stylesheet" href="/static/sparlio-ai-multimodal.css?v=sai9" />
@@ -22,31 +22,31 @@
 </head>
 <body class="hc-body">
   <div class="sp-header-sticky-wrap">
-    <header class="sp-site-header" role="banner" data-sp-hdr="wide" data-sp-page="other">
+    <header class="sp-site-header" role="banner" data-sp-page="other" data-sp-hdr="wide">
       <div class="sp-header-row1">
         <a class="sp-brand" href="/" aria-label="sparlio. Home">
-          <span class="sp-brand-mark" aria-hidden="true">🛍️</span>
+          <span class="sp-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 8h12l-1.2 11.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 8Z" stroke="#163020" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" stroke="#163020" stroke-width="1.8" stroke-linecap="round"/><path d="M9 12h6" stroke="#163020" stroke-width="1.8" stroke-linecap="round"/></svg></span>
           <span class="sp-brand-name">sparlio<span class="sp-brand-dot">.</span></span>
         </a>
         <div class="sp-hdr-slot-inline">
-          <div class="sp-header-nav">
-            <nav class="sp-nav-center" aria-label="Hauptnavigation">
-              <a class="sp-nav-link" href="/" id="sp-nav-home" data-spa-nav="start" data-i18n="nav.home">Home</a>
+          <div class="sp-header-navtools">
+            <a class="sp-nav-link" href="/" id="sp-nav-home" data-spa-nav="start" data-i18n="nav.home">Home</a>
+            <nav class="sp-nav-mid" aria-label="Hauptnavigation">
               <a class="sp-nav-link" href="/?tab=about" data-spa-nav="about" data-i18n="nav.about">About</a>
-              <a class="sp-nav-link is-active" href="/?tab=help" data-spa-nav="help" aria-current="page" data-i18n="nav.help">Hilfe</a>
+              <a class="sp-nav-link is-active" href="/?tab=help" id="sp-nav-help" data-spa-nav="help" aria-current="page" data-i18n="nav.help">Hilfe</a>
             </nav>
+            <div class="sp-text-size" role="group" aria-label="Schriftgröße">
+              <span class="sp-text-size-label" aria-hidden="true">Aa</span>
+              <button type="button" class="sp-text-size-btn" data-text-size-btn="s" aria-pressed="false" title="Klein">S</button>
+              <button type="button" class="sp-text-size-btn" data-text-size-btn="m" aria-pressed="true" title="Mittel">M</button>
+              <button type="button" class="sp-text-size-btn" data-text-size-btn="l" aria-pressed="false" title="Groß">L</button>
+            </div>
           </div>
           <div class="sp-header-loc">
             <span id="sp-static-location" class="sp-ctrl-location" data-i18n="loc.choose">📍 Standort wählen</span>
           </div>
         </div>
         <div class="sp-header-right">
-          <div class="sp-text-size" role="group" aria-label="Schriftgröße">
-            <span class="sp-text-size-label" aria-hidden="true">Aa</span>
-            <button type="button" class="sp-text-size-btn" data-text-size-btn="s" aria-pressed="false" title="Klein">S</button>
-            <button type="button" class="sp-text-size-btn" data-text-size-btn="m" aria-pressed="true" title="Mittel">M</button>
-            <button type="button" class="sp-text-size-btn" data-text-size-btn="l" aria-pressed="false" title="Groß">L</button>
-          </div>
           <a class="sp-ctrl-login sp-hdr-pill" href="/#view-konto" data-i18n="nav.login">👤 Login</a>
         </div>
       </div>
@@ -248,8 +248,8 @@
   <script src="/static/sparlio-api.js?v=api2"></script>
   <script src="/location_picker.js" defer></script>
   <script src="/static/sparlio-nav-history.js" defer></script>
-  <script src="/static/sparlio-i18n.js" defer></script>
-  <script src="/static/sparlio-header.js?v=hdrfix2" defer></script>
+  <script src="/static/sparlio-i18n.js?v=i18n6" defer></script>
+  <script src="/static/sparlio-header.js?v=hdrfix11" defer></script>
   <script src="/static/sparlio-text-size.js?v=ts1" defer></script>
   <script src="/static/help-i18n.js?v=hi2" defer></script>
   <script src="/static/sparlio-ai-multimodal.js?v=sai9" defer></script>

@@ -23,7 +23,7 @@
 
   function setTopNavActive(tab) {
     var homeTabs = { start: 1, liste: 1, maerkte: 1, bestellen: 1, fachmaerkte: 1, konto: 1 };
-    document.querySelectorAll(".sp-nav-center .sp-nav-link").forEach(function (a) {
+    document.querySelectorAll(".sp-site-header .sp-nav-link").forEach(function (a) {
       var href = (a.getAttribute("href") || "").toLowerCase();
       var spa = (a.getAttribute("data-spa-nav") || "").toLowerCase();
       var id = a.id || "";

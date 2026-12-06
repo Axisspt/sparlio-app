@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="/static/sparlio-ai-multimodal.css?v=sai9" />
   <link rel="stylesheet" href="/static/sparlio-tester-polish.css?v=tp5" />
   <link rel="stylesheet" href="/static/status-dots.css?v=sd2" />
-    <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr7" />
+    <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr20" />
   <link rel="stylesheet" href="/static/sparlio-i18n.css" />
   <style>
     /* overflow-x: clip keeps sticky headers working (hidden can break position:sticky) */
@@ -122,31 +122,31 @@
 
   <!-- Sticky outer wrapper keeps nav pinned while scrolling -->
   <div class="sp-header-sticky-wrap">
-    <header class="sp-site-header" role="banner" data-sp-hdr="wide" data-sp-page="start">
+    <header class="sp-site-header" role="banner" data-sp-page="start" data-sp-hdr="wide">
       <div class="sp-header-row1">
         <div class="sp-brand" onclick="switchTab('start')" role="link" tabindex="0" aria-label="sparlio. Home">
-          <span class="sp-brand-mark" aria-hidden="true">🛍️</span>
+          <span class="sp-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 8h12l-1.2 11.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 8Z" stroke="#163020" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" stroke="#163020" stroke-width="1.8" stroke-linecap="round"/><path d="M9 12h6" stroke="#163020" stroke-width="1.8" stroke-linecap="round"/></svg></span>
           <span class="sp-brand-name">sparlio<span class="sp-brand-dot">.</span></span>
         </div>
         <div class="sp-hdr-slot-inline">
-          <div class="sp-header-nav">
-            <nav class="sp-nav-center" aria-label="Hauptnavigation">
-              <a class="sp-nav-link is-active" href="/" id="sp-nav-home" data-i18n="nav.home" data-spa-nav="start">Home</a>
+          <div class="sp-header-navtools">
+            <a class="sp-nav-link is-active" href="/" id="sp-nav-home" data-i18n="nav.home" data-spa-nav="start">Home</a>
+            <nav class="sp-nav-mid" aria-label="Hauptnavigation">
               <a class="sp-nav-link" href="/?tab=about" id="sp-nav-about" data-i18n="nav.about" data-spa-nav="about">About</a>
               <a class="sp-nav-link" href="/?tab=help" id="sp-nav-help" data-i18n="nav.help" data-spa-nav="help">Hilfe</a>
             </nav>
+            <div class="sp-text-size" role="group" aria-label="Schriftgröße">
+              <span class="sp-text-size-label" aria-hidden="true">Aa</span>
+              <button type="button" class="sp-text-size-btn" data-text-size-btn="s" aria-pressed="false" title="Klein">S</button>
+              <button type="button" class="sp-text-size-btn" data-text-size-btn="m" aria-pressed="true" title="Mittel">M</button>
+              <button type="button" class="sp-text-size-btn" data-text-size-btn="l" aria-pressed="false" title="Groß">L</button>
+            </div>
           </div>
           <div class="sp-header-loc">
             <span id="sp-static-location" class="sp-ctrl-location">📍 Standort wählen</span>
           </div>
         </div>
         <div class="sp-header-right">
-          <div class="sp-text-size" role="group" aria-label="Schriftgröße">
-            <span class="sp-text-size-label" aria-hidden="true">Aa</span>
-            <button type="button" class="sp-text-size-btn" data-text-size-btn="s" aria-pressed="false" title="Klein">S</button>
-            <button type="button" class="sp-text-size-btn" data-text-size-btn="m" aria-pressed="true" title="Mittel">M</button>
-            <button type="button" class="sp-text-size-btn" data-text-size-btn="l" aria-pressed="false" title="Groß">L</button>
-          </div>
           <button type="button" onclick="switchTab('konto')" id="hdr-konto" class="sp-ctrl-login">👤 Login</button>
         </div>
       </div>
@@ -1258,7 +1258,7 @@ function switchTab(tab) {
   }
   // Sticky top nav: Home covers Start/Liste/Märkte/Bestellen/Konto; About & Help separate
   const homeTabs = new Set(["start", "liste", "maerkte", "bestellen", "fachmaerkte", "konto"]);
-  document.querySelectorAll(".sp-nav-center .sp-nav-link").forEach((a) => {
+  document.querySelectorAll(".sp-site-header .sp-nav-link").forEach((a) => {
     const href = (a.getAttribute("href") || "").toLowerCase();
     const spa = (a.getAttribute("data-spa-nav") || "").toLowerCase();
     const isHome = spa === "start" || a.id === "sp-nav-home";
@@ -1272,10 +1272,11 @@ function switchTab(tab) {
     if (on) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  // App tabs keep header Help. Bestellen hides About + location. About/Help hide address.
+  // App tabs keep header Help. Bestellen hides About + location. Konto / About / Help hide address.
   const hdrPage =
     tab === "about" || tab === "help" ? "other"
     : tab === "bestellen" ? "bestellen"
+    : tab === "konto" ? "konto"
     : tab === "liste" ? "liste"
     : "start";
   if (typeof window.sparlioHeaderSetPage === "function") {
@@ -3427,8 +3428,8 @@ setPayment(paymentMethod || "card");
 <script src="/static/paymentHandler.js" defer></script>
 <script src="/static/orderHistory.js" defer></script>
   <script src="/static/sparlio-nav-history.js" defer></script>
-  <script src="/static/sparlio-i18n.js" defer></script>
-  <script src="/static/sparlio-header.js?v=hdrfix2" defer></script>
+  <script src="/static/sparlio-i18n.js?v=i18n6" defer></script>
+  <script src="/static/sparlio-header.js?v=hdrfix11" defer></script>
   <script src="/static/sparlio-text-size.js?v=ts1" defer></script>
 <script src="/static/checkout-flow.js" defer></script>
 <script src="/static/pricing-provider.js?v=pp1" defer></script>

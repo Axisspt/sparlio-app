@@ -119,6 +119,7 @@ body.hc-body > .sp-site-header {
 .hc-lang-any strong { display: block; color: var(--hc-forest); margin-bottom: 4px; font-size: 0.78rem; }
 
 .hc-container.hc-rtl { text-align: right; }
+.hc-container.hc-rtl .sp-site-header .sp-nav-mid,
 .hc-container.hc-rtl .sp-site-header .sp-nav-center { direction: rtl; }
 .hc-container.hc-rtl .hc-chat-row { flex-direction: row-reverse; }
 .hc-container.hc-rtl .hc-bubble.user { align-self: flex-start; }

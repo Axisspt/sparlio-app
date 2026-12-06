@@ -157,6 +157,8 @@ html[dir="rtl"] body,
 body.sp-rtl {
   direction: rtl;
 }
+html[dir="rtl"] .sp-site-header .sp-nav-mid,
+body.sp-rtl .sp-site-header .sp-nav-mid,
 html[dir="rtl"] .sp-site-header .sp-nav-center,
 body.sp-rtl .sp-site-header .sp-nav-center {
   direction: rtl;

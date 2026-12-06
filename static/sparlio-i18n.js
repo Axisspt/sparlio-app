@@ -305,7 +305,7 @@
       el.textContent = t(key);
     });
     // Always keep header chrome in the selected app language
-    document.querySelectorAll(".sp-nav-center .sp-nav-link").forEach((a) => {
+    document.querySelectorAll(".sp-site-header .sp-nav-link").forEach((a) => {
       const href = (a.getAttribute("href") || "").toLowerCase();
       const i18nKey = a.getAttribute("data-i18n");
       if (i18nKey) {
@@ -490,8 +490,10 @@
     return group;
   }
 
-  function ensureGlobe(right) {
-    let btn = right.querySelector(".sp-lang-trigger");
+  function ensureGlobe(scope) {
+    let btn =
+      (scope && scope.querySelector && scope.querySelector(".sp-lang-trigger")) ||
+      document.querySelector(".sp-site-header .sp-lang-trigger");
     if (!btn) {
       btn = document.createElement("button");
       btn.type = "button";
@@ -505,6 +507,15 @@
     return btn;
   }
 
+  function ensureLangCluster(header) {
+    let cluster = header.querySelector(".sp-header-lang-cluster");
+    if (!cluster) {
+      cluster = document.createElement("div");
+      cluster.className = "sp-header-lang-cluster";
+    }
+    return cluster;
+  }
+
   function mountTriggers() {
     document.querySelectorAll(".sp-site-header").forEach((header) => {
       const right = header.querySelector(".sp-header-right");
@@ -516,15 +527,16 @@
       const login = right.querySelector(
         "#hdr-konto, .sp-ctrl-login, a[href*='konto'], a[href*='view-konto']"
       );
+      const cluster = ensureLangCluster(header);
       const group = ensureBinToggle(header);
-      const globe = ensureGlobe(right);
-      // Fixed right cluster: DE · EN · 🌐 · Login
-      if (login) {
-        login.insertAdjacentElement("beforebegin", globe);
-        globe.insertAdjacentElement("beforebegin", group);
-      } else {
-        right.appendChild(group);
-        right.appendChild(globe);
+      const globe = ensureGlobe(header);
+      // DE · EN · 🌐 stay with Login on row 1
+      cluster.appendChild(group);
+      cluster.appendChild(globe);
+      if (login) login.insertAdjacentElement("beforebegin", cluster);
+      else right.appendChild(cluster);
+      if (typeof window.sparlioHeaderLayoutRefresh === "function") {
+        window.sparlioHeaderLayoutRefresh();
       }
     });
 
