@@ -7,6 +7,8 @@
   "use strict";
 
   var cache = { about: null, help: null };
+  /* bump to invalidate in-memory About HTML after style/content edits */
+  var ABOUT_CACHE_VER = "about-pad3";
   var loading = { about: false, help: false };
   var helpBooted = false;
 
@@ -19,11 +21,14 @@
   }
 
   function setTopNavActive(tab) {
+    var homeTabs = { start: 1, liste: 1, maerkte: 1, bestellen: 1, fachmaerkte: 1, konto: 1 };
     document.querySelectorAll(".sp-nav-center .sp-nav-link").forEach(function (a) {
       var href = (a.getAttribute("href") || "").toLowerCase();
+      var spa = (a.getAttribute("data-spa-nav") || "").toLowerCase();
       var id = a.id || "";
+      var isHome = spa === "start" || id === "sp-nav-home";
       var on =
-        (tab === "liste" && (href.indexOf("tab=liste") >= 0 || id === "sp-nav-home")) ||
+        (!!homeTabs[tab] && isHome) ||
         (tab === "about" && (href.indexOf("about") >= 0 || id === "sp-nav-about")) ||
         (tab === "help" && (href.indexOf("help") >= 0 || id === "sp-nav-help"));
       a.classList.toggle("is-active", on);
@@ -38,6 +43,7 @@
       if (tab === "liste") url.searchParams.set("tab", "liste");
       else if (tab === "about") url.searchParams.set("tab", "about");
       else if (tab === "help") url.searchParams.set("tab", "help");
+      else if (tab === "start") url.searchParams.delete("tab");
       else url.searchParams.delete("tab");
       if (tab === "help" && String(global.location.hash || "").indexOf("sparlio-ai") < 0) {
         /* keep hash if already set */
@@ -60,22 +66,29 @@
   }
 
   function ensureAboutStyles(doc) {
-    if (document.getElementById("spa-about-css")) return;
     var styles = doc.querySelectorAll("style");
     if (!styles.length) return;
     var combined = "";
     styles.forEach(function (s) { combined += s.textContent || ""; });
     if (!combined.trim()) return;
-    var tag = document.createElement("style");
-    tag.id = "spa-about-css";
-    /* Scope loose body/html rules to the About panel host */
-    tag.textContent =
+    /* Scope page rules only — never rewrite class names like .acc-body */
+    var css =
       combined
         .replace(/\bhtml\s*,\s*body\b/g, "#view-about")
-        .replace(/\bbody\b/g, "#view-about")
-        .replace(/\bhtml\b/g, "#view-about") +
-      "\n#view-about .container{max-width:100%;padding:0;}\n";
-    document.head.appendChild(tag);
+        .replace(/(^|[{},;\s])body(\s*[{,])/g, "$1#view-about$2")
+        .replace(/(^|[{},;\s])html(\s*[{,])/g, "$1#view-about$2") +
+      "\n#view-about .container{max-width:100%;padding:12px 16px 24px;}\n" +
+      "#view-about .acc-body{padding:18px 20px 20px;line-height:1.7;}\n" +
+      "#view-about details.acc-item summary{padding:14px 18px;}\n" +
+      "#view-about .step-item{padding:16px 18px;}\n" +
+      "#view-about .card{padding:26px 24px;}\n";
+    var tag = document.getElementById("spa-about-css");
+    if (!tag) {
+      tag = document.createElement("style");
+      tag.id = "spa-about-css";
+      document.head.appendChild(tag);
+    }
+    tag.textContent = css;
   }
 
   function wireAboutToggles(root) {
@@ -134,7 +147,8 @@
     var host = document.getElementById(hostId);
     if (!host) return;
 
-    if (cache[tab]) return;
+    var cacheToken = tab === "about" ? ABOUT_CACHE_VER : true;
+    if (cache[tab] === cacheToken) return;
 
     if (loading[tab]) {
       while (loading[tab]) await new Promise(function (r) { setTimeout(r, 40); });
@@ -142,7 +156,7 @@
     }
     loading[tab] = true;
     try {
-      var url = tab === "about" ? "/about.html" : "/help.html";
+      var url = tab === "about" ? "/about.html?v=" + encodeURIComponent(ABOUT_CACHE_VER) : "/help.html";
       var res = await fetch(url, { credentials: "same-origin" });
       var html = await res.text();
       var inner = tab === "about" ? extractAbout(html) : extractHelp(html);
@@ -154,7 +168,7 @@
         host.appendChild(wrap);
       }
       wrap.innerHTML = inner || "<p>Inhalt nicht geladen.</p>";
-      cache[tab] = true;
+      cache[tab] = cacheToken;
       if (tab === "about") wireAboutToggles(wrap);
       if (tab === "help") {
         await ensureHelpAssets();
@@ -177,7 +191,8 @@
   async function go(tab, opts) {
     opts = opts || {};
     if (!isIndexShell()) {
-      if (tab === "liste") global.location.href = "/?tab=liste";
+      if (tab === "start") global.location.href = "/";
+      else if (tab === "liste") global.location.href = "/?tab=liste";
       else if (tab === "about") global.location.href = "/about.html";
       else if (tab === "help") global.location.href = "/help.html" + (opts.hash || "");
       return;
@@ -186,6 +201,9 @@
     if (typeof global.switchTab === "function") global.switchTab(tab);
     setTopNavActive(tab);
     if (!opts.replace) pushTab(tab);
+    if (typeof global.sparlioTextSizeRefresh === "function") {
+      try { global.sparlioTextSizeRefresh(); } catch (_) {}
+    }
     if (tab === "help" && opts.hash) {
       try { global.location.hash = opts.hash; } catch (_) {}
     }
@@ -199,7 +217,8 @@
     if (!tab) {
       if (href.indexOf("about") >= 0) tab = "about";
       else if (href.indexOf("help") >= 0) tab = "help";
-      else if (href.indexOf("tab=liste") >= 0 || a.id === "sp-nav-home") tab = "liste";
+      else if (a.id === "sp-nav-home" || href === "/" || href.indexOf("tab=start") >= 0) tab = "start";
+      else if (href.indexOf("tab=liste") >= 0) tab = "liste";
     }
     if (!tab) return;
     e.preventDefault();

@@ -312,8 +312,9 @@
         a.textContent = t(i18nKey);
         return;
       }
-      if (href.indexOf("tab=liste") >= 0 || href.indexOf("liste") >= 0) a.textContent = t("nav.list");
-      else if (href === "/" || href.endsWith("index.html") || href === "") a.textContent = t("nav.list");
+      if (a.id === "sp-nav-home" || href === "/" || href.endsWith("index.html") || href === "" || href.indexOf("tab=start") >= 0) {
+        a.textContent = t("nav.home");
+      } else if (href.indexOf("tab=liste") >= 0 || href.indexOf("liste") >= 0) a.textContent = t("nav.list");
       else if (href.indexOf("about") >= 0) a.textContent = t("nav.about");
       else if (href.indexOf("help") >= 0) a.textContent = t("nav.help");
     });

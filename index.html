@@ -17,9 +17,9 @@
   <link rel="stylesheet" href="/static/fachmaerkte-view.css?v=fmt1" />
   <link rel="stylesheet" href="/static/smart-basket-advisor.css?v=sba1" />
   <link rel="stylesheet" href="/static/sparlio-ai-multimodal.css?v=sai9" />
-  <link rel="stylesheet" href="/static/sparlio-tester-polish.css?v=tp2" />
+  <link rel="stylesheet" href="/static/sparlio-tester-polish.css?v=tp4" />
   <link rel="stylesheet" href="/static/status-dots.css?v=sd2" />
-    <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr4" />
+    <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr5" />
   <link rel="stylesheet" href="/static/sparlio-i18n.css" />
   <style>
     /* overflow-x: clip keeps sticky headers working (hidden can break position:sticky) */
@@ -111,7 +111,7 @@
         <div class="sp-hdr-slot-inline">
           <div class="sp-header-nav">
             <nav class="sp-nav-center" aria-label="Hauptnavigation">
-              <a class="sp-nav-link is-active" href="/?tab=liste" id="sp-nav-home" data-i18n="nav.home" data-spa-nav="liste">Home</a>
+              <a class="sp-nav-link is-active" href="/" id="sp-nav-home" data-i18n="nav.home" data-spa-nav="start">Home</a>
               <a class="sp-nav-link" href="/?tab=about" id="sp-nav-about" data-i18n="nav.about" data-spa-nav="about">About</a>
               <a class="sp-nav-link" href="/?tab=help" id="sp-nav-help" data-i18n="nav.help" data-spa-nav="help">Hilfe</a>
             </nav>
@@ -121,6 +121,12 @@
           </div>
         </div>
         <div class="sp-header-right">
+          <div class="sp-text-size" role="group" aria-label="Schriftgröße">
+            <span class="sp-text-size-label" aria-hidden="true">Aa</span>
+            <button type="button" class="sp-text-size-btn" data-text-size-btn="s" aria-pressed="false" title="Klein">S</button>
+            <button type="button" class="sp-text-size-btn" data-text-size-btn="m" aria-pressed="true" title="Mittel">M</button>
+            <button type="button" class="sp-text-size-btn" data-text-size-btn="l" aria-pressed="false" title="Groß">L</button>
+          </div>
           <button type="button" onclick="switchTab('konto')" id="hdr-konto" class="sp-ctrl-login">👤 Login</button>
         </div>
       </div>
@@ -498,53 +504,67 @@
     </div>
   </section>
 
-  <!-- VIEW 5: KONTO (REAL LOGIN / SIGNUP / FORGOT PASSWORD / PROFILE) -->
+  <!-- VIEW 5: KONTO (email auth + profile) -->
   <section id="view-konto" class="app-view hidden w-full max-w-3xl mx-auto px-4 pt-2">
     <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-100 space-y-4 min-w-0">
 
-      <!-- AUTH CARD (WHEN LOGGED OUT) -->
       <div id="auth-logged-out" class="space-y-4">
-        <div class="flex gap-2 bg-slate-100 p-1 rounded-2xl text-xs font-extrabold">
-          <button id="auth-tab-login" onclick="setAuthMode('login')" class="flex-1 py-2 rounded-xl bg-white shadow-sm">Anmelden</button>
-          <button id="auth-tab-signup" onclick="setAuthMode('signup')" class="flex-1 py-2 rounded-xl text-slate-600">Neues Konto</button>
-          <button id="auth-tab-forgot" onclick="setAuthMode('forgot')" class="flex-1 py-2 rounded-xl text-slate-600">Passwort vergessen</button>
+        <div>
+          <p class="text-[11px] font-bold tracking-wide uppercase text-[#163020]/sparlio.</p>
+          <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">Konto</h2>
+          <p id="auth-hint" class="text-xs text-slate-500 mt-1">Melde dich mit E-Mail und Passwort an.</p>
+        </div>
+
+        <div class="flex gap-1.5 bg-slate-100 p-1 rounded-2xl text-xs font-extrabold">
+          <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="flex-1 py-2 rounded-xl bg-white shadow-sm text-slate-900">Anmelden</button>
+          <button type="button" id="auth-tab-signup" onclick="setAuthMode('signup')" class="flex-1 py-2 rounded-xl text-slate-600">Registrieren</button>
+          <button type="button" id="auth-tab-forgot" onclick="setAuthMode('forgot')" class="flex-1 py-2 rounded-xl text-slate-600 text-[11px] sm:text-xs leading-tight">Passwort vergessen</button>
         </div>
 
         <div id="auth-msg" class="hidden text-xs p-3 rounded-xl font-semibold"></div>
 
         <div id="auth-name-wrap" class="hidden">
-          <input id="auth-name" type="text" placeholder="Dein Name (z. B. Yubraj)" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+          <input id="auth-name" type="text" autocomplete="name" placeholder="Dein Name" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
         </div>
-        <input id="auth-email" type="email" placeholder="E-Mail-Adresse" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+        <input id="auth-email" type="email" autocomplete="email" placeholder="E-Mail-Adresse" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
         <div id="auth-pass-wrap">
-          <input id="auth-pass" type="password" placeholder="Passwort" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+          <input id="auth-pass" type="password" autocomplete="current-password" placeholder="Passwort (min. 8 Zeichen)" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+        </div>
+        <div id="auth-code-wrap" class="hidden">
+          <input id="auth-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="6-stelliger Code" class="w-full border border-emerald-300 bg-emerald-50/40 rounded-xl px-3.5 py-2.5 text-sm font-mono tracking-[0.35em]">
         </div>
         <div id="auth-newpass-wrap" class="hidden">
-          <input id="auth-newpass" type="password" placeholder="Neues Passwort festlegen" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+          <input id="auth-newpass" type="password" autocomplete="new-password" placeholder="Neues Passwort (min. 8 Zeichen)" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
         </div>
 
-        <button onclick="submitAuth()" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-[#163020] text-white font-extrabold text-sm">Anmelden</button>
+        <button type="button" onclick="submitAuth()" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-[#163020] text-white font-extrabold text-sm">Anmelden</button>
 
-        <div class="relative py-1 text-center text-xs text-slate-400">oder direkt fortfahren mit</div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <button onclick="socialLogin('Google')" class="py-2.5 border border-slate-200 rounded-xl text-xs font-extrabold hover:bg-slate-50">🔵 Mit Google anmelden</button>
-          <button onclick="socialLogin('Apple')" class="py-2.5 bg-black text-white rounded-xl text-xs font-extrabold hover:bg-slate-900"> Mit Apple anmelden</button>
+        <div id="auth-resend-wrap" class="hidden text-center">
+          <button type="button" onclick="resendAuthCode()" class="text-xs font-bold text-[#163020] underline underline-offset-2">Code erneut senden</button>
+        </div>
+
+        <div id="auth-social" class="space-y-2">
+          <div class="relative py-1 text-center text-xs text-slate-500 font-semibold">oder direkt anmelden mit</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="socialLogin('google')" class="py-2.5 border border-slate-200 rounded-xl text-xs font-extrabold text-slate-800 hover:bg-slate-50">Google</button>
+            <button type="button" onclick="socialLogin('apple')" class="py-2.5 border border-slate-900 rounded-xl text-xs font-extrabold text-white bg-black hover:bg-slate-900">Apple</button>
+          </div>
         </div>
       </div>
 
-      <!-- PROFILE CARD (WHEN LOGGED IN) -->
       <div id="auth-logged-in" class="hidden space-y-4">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-3">
           <div>
-            <h2 id="prof-name" class="text-xl font-extrabold text-slate-900">Hallo!</h2>
+            <span id="prof-verified" class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-extrabold">Verifiziert</span>
+            <h2 id="prof-name" class="text-xl font-extrabold text-slate-900 mt-1">Hallo!</h2>
             <p id="prof-email" class="text-xs text-slate-500"></p>
           </div>
-          <button onclick="logoutUser()" class="px-3.5 py-1.5 rounded-xl bg-red-50 text-red-700 text-xs font-extrabold">Abmelden</button>
+          <button type="button" onclick="logoutUser()" class="px-3.5 py-1.5 rounded-xl bg-red-50 text-red-700 text-xs font-extrabold shrink-0">Abmelden</button>
         </div>
         <div class="space-y-2">
           <label class="text-xs font-bold text-slate-600">Standard-Lieferadresse</label>
           <input id="prof-address" type="text" placeholder="Straße, Hausnummer, PLZ, Stadt" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
-          <button onclick="saveProfileAddress()" class="px-4 py-2 bg-[#163020] text-white text-xs font-extrabold rounded-xl">Adresse speichern</button>
+          <button type="button" onclick="saveProfileAddress()" class="px-4 py-2 bg-[#163020] text-white text-xs font-extrabold rounded-xl">Adresse speichern</button>
         </div>
         <div id="account-order-history-box" class="space-y-2"></div>
       </div>
@@ -569,7 +589,6 @@
 <script>
 const STATE_KEY = "sparlio_full_state_v2";
 const LANG_KEY = "sparlio_full_lang_v2";
-const USERS_KEY = "sparlio_users_db_v1";
 const SESSION_KEY = "sparlio_active_user_v1";
 const ORDERS_KEY = "sparlio_orders_v1";
 
@@ -584,7 +603,6 @@ let deliveryEnabled = false;
 let selectedStore = { name: "Markt wählen", factor: 1.00, score: "–" };
 let paymentMethod = "card";
 let stripePayConfig = { mode: "sandbox", stripe_configured: false, publishable_key: "" };
-let authMode = "login";
 let pendingScanItems = [];
 let itemStatusFilter = "all"; // all | da | angebot | fehlt
 let homeOverviewCleared = false;
@@ -1193,18 +1211,21 @@ function switchTab(tab) {
     activeNav.classList.add("bg-lime-300", "text-emerald-950");
     activeNav.classList.remove("text-slate-600");
   }
-  // Sticky top nav active state (Liste / About / Help)
+  // Sticky top nav: Home covers Start/Liste/Märkte/Bestellen/Konto; About & Help separate
+  const homeTabs = new Set(["start", "liste", "maerkte", "bestellen", "fachmaerkte", "konto"]);
   document.querySelectorAll(".sp-nav-center .sp-nav-link").forEach((a) => {
     const href = (a.getAttribute("href") || "").toLowerCase();
     const spa = (a.getAttribute("data-spa-nav") || "").toLowerCase();
-    const isList = spa === "liste" || href.indexOf("tab=liste") >= 0 || a.id === "sp-nav-home";
+    const isHome = spa === "start" || a.id === "sp-nav-home";
     const isAbout = spa === "about" || href.indexOf("about") >= 0 || a.id === "sp-nav-about";
     const isHelp = spa === "help" || href.indexOf("help") >= 0 || a.id === "sp-nav-help";
     const on =
-      (tab === "liste" && isList) ||
+      (homeTabs.has(tab) && isHome) ||
       (tab === "about" && isAbout) ||
       (tab === "help" && isHelp);
     a.classList.toggle("is-active", on);
+    if (on) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
   });
   const hdrPage =
     tab === "start" || tab === "fachmaerkte" ? "start"
@@ -3343,150 +3364,7 @@ function renderOrderHistory() {
   box.innerHTML = `<div class="text-xs font-extrabold text-slate-500 pt-2">${lang === "en" ? "Recent orders" : "Letzte Bestellungen"}</div>`;
 }
 
-// --- ACCOUNT / LOGIN / SIGNUP / FORGOT PASSWORD ---
-function setAuthMode(mode) {
-  authMode = mode;
-  ["login", "signup", "forgot"].forEach(m => {
-    document.getElementById("auth-tab-" + m).className = m === mode ? "flex-1 py-2 rounded-xl bg-white shadow-sm" : "flex-1 py-2 rounded-xl text-slate-600";
-  });
-  document.getElementById("auth-name-wrap").classList.toggle("hidden", mode !== "signup");
-  document.getElementById("auth-pass-wrap").classList.toggle("hidden", mode === "forgot");
-  document.getElementById("auth-newpass-wrap").classList.toggle("hidden", mode !== "forgot");
-  document.getElementById("auth-submit-btn").textContent =
-    mode === "login" ? "Anmelden" : mode === "signup" ? "Konto erstellen" : "Passwort zurücksetzen";
-  document.getElementById("auth-msg").classList.add("hidden");
-}
-
-function showAuthMsg(text, isErr) {
-  const el = document.getElementById("auth-msg");
-  el.textContent = text;
-  el.className = isErr
-    ? "text-xs p-3 rounded-xl font-semibold bg-red-50 text-red-700"
-    : "text-xs p-3 rounded-xl font-semibold bg-emerald-50 text-emerald-800";
-  el.classList.remove("hidden");
-}
-
-async function submitAuth() {
-  const email = document.getElementById("auth-email").value.trim().toLowerCase();
-  const pass = document.getElementById("auth-pass").value;
-  const users = JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
-
-  if (!email) { showAuthMsg("Bitte gib deine E-Mail ein.", true); return; }
-
-  // Prefer real API auth when available (cloud session); local fallback unchanged
-  try {
-    if (authMode === "signup") {
-      const name = document.getElementById("auth-name").value.trim() || email.split("@")[0];
-      if (pass.length < 4) { showAuthMsg("Passwort muss mindestens 4 Zeichen haben.", true); return; }
-      const r = await fetch("/api/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password: pass })
-      });
-      const d = await r.json().catch(() => ({}));
-      if (r.ok) {
-        showAuthMsg(d.message || "Bestätigungscode wurde gesendet — prüfe deine E-Mail, dann Anmelden.", false);
-        // Keep local mirror for offline fallback
-        users[email] = { name, email, pass, address: "" };
-        localStorage.setItem(USERS_KEY, JSON.stringify(users));
-        return;
-      }
-      // Fall through to local signup if API unavailable
-      if (r.status !== 0 && r.status < 500) {
-        showAuthMsg(d.detail || "Signup fehlgeschlagen", true);
-        return;
-      }
-    } else if (authMode === "login") {
-      const r = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password: pass })
-      });
-      const d = await r.json().catch(() => ({}));
-      if (r.ok && d.user) {
-        localStorage.setItem(SESSION_KEY, JSON.stringify(d.user));
-        try { window.dispatchEvent(new Event("sparlio-auth-changed")); } catch (_) {}
-        renderAll();
-        return;
-      }
-      if (r.status === 403) {
-        showAuthMsg(d.detail || "Bitte E-Mail zuerst bestätigen.", true);
-        return;
-      }
-      // Fall through to local login if server unreachable / user only local
-    } else if (authMode === "forgot") {
-      const r = await fetch("/api/auth/forgot-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email })
-      });
-      const d = await r.json().catch(() => ({}));
-      if (r.ok) {
-        showAuthMsg(d.message || "Reset-Code wurde gesendet.", false);
-        return;
-      }
-    }
-  } catch (_) {
-    /* offline → local fallback */
-  }
-
-  if (authMode === "signup") {
-    const name = document.getElementById("auth-name").value.trim() || email.split("@")[0];
-    if (pass.length < 4) { showAuthMsg("Passwort muss mindestens 4 Zeichen haben.", true); return; }
-    users[email] = { name, email, pass, address: "" };
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    localStorage.setItem(SESSION_KEY, JSON.stringify(users[email]));
-    try { window.dispatchEvent(new Event("sparlio-auth-changed")); } catch (_) {}
-    renderAll();
-  } else if (authMode === "login") {
-    const u = users[email];
-    if (!u || u.pass !== pass) { showAuthMsg("E-Mail oder Passwort nicht gefunden.", true); return; }
-    localStorage.setItem(SESSION_KEY, JSON.stringify(u));
-    try { window.dispatchEvent(new Event("sparlio-auth-changed")); } catch (_) {}
-    renderAll();
-  } else if (authMode === "forgot") {
-    const newPass = document.getElementById("auth-newpass").value;
-    if (!users[email]) { showAuthMsg("Kein Konto mit dieser E-Mail gefunden.", true); return; }
-    if (newPass.length < 4) { showAuthMsg("Bitte neues Passwort (min. 4 Zeichen) eingeben.", true); return; }
-    users[email].pass = newPass;
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    showAuthMsg("Passwort aktualisiert! Du kannst dich jetzt anmelden.", false);
-    setAuthMode("login");
-  }
-}
-
-function socialLogin(provider) {
-  const loc = readActiveLocation();
-  const user = { name: `${provider} Nutzer`, email: `${provider.toLowerCase()}@sparlio.app`, address: locationCityLabel(loc) || "" };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-  renderAll();
-}
-
-function logoutUser() {
-  localStorage.removeItem(SESSION_KEY);
-  renderAll();
-}
-
-function saveProfileAddress() {
-  const user = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
-  if (!user) return;
-  user.address = document.getElementById("prof-address").value.trim();
-  localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-  const users = JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
-  if (users[user.email]) { users[user.email].address = user.address; localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
-  alert("Adresse gespeichert!");
-}
-
-function renderAccountView() {
-  const user = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
-  document.getElementById("auth-logged-out").classList.toggle("hidden", !!user);
-  document.getElementById("auth-logged-in").classList.toggle("hidden", !user);
-  if (user) {
-    document.getElementById("prof-name").textContent = `Hallo, ${user.name}!`;
-    document.getElementById("prof-email").textContent = user.email;
-    document.getElementById("prof-address").value = user.address || "";
-  }
-}
+// Account auth lives in /static/sparlio-auth.js (server-backed email flow)
 
 setLang(lang);
 refreshStripePayConfig();
@@ -3499,11 +3377,13 @@ setPayment(paymentMethod || "card");
 <script src="/transit_helper.js"></script>
 <script src="/location_picker.js"></script>
 <script src="/cloud_lists_sync.js"></script>
+<script src="/static/sparlio-auth.js?v=auth4"></script>
 <script src="/static/paymentHandler.js" defer></script>
 <script src="/static/orderHistory.js" defer></script>
   <script src="/static/sparlio-nav-history.js" defer></script>
   <script src="/static/sparlio-i18n.js" defer></script>
   <script src="/static/sparlio-header.js?v=hdrfix1" defer></script>
+  <script src="/static/sparlio-text-size.js?v=ts1" defer></script>
 <script src="/static/checkout-flow.js" defer></script>
 <script src="/static/pricing-provider.js?v=pp1" defer></script>
 <script src="/static/sparlio-pricing.js?v=price2" defer></script>
@@ -3518,9 +3398,9 @@ setPayment(paymentMethod || "card");
 <script src="/static/maerkte-list.js?v=ml1" defer></script>
 <script src="/static/fachmaerkte-view.js?v=fmt1" defer></script>
   <script src="/static/sparlio-api.js?v=api2"></script>
-  <script src="/static/sparlio-spa-nav.js?v=spa2" defer></script>
+  <script src="/static/sparlio-spa-nav.js?v=spa5" defer></script>
   <script src="/static/sparlio-ai-multimodal.js?v=sai9" defer></script>
-  <script src="/static/sparlio-tester-polish.js?v=tp3" defer></script>
+  <script src="/static/sparlio-tester-polish.js?v=tp4" defer></script>
   <script src="/static/sparlio-client-errors.js?v=ce1" defer></script>
   <script src="/static/sparlio-degrade.js?v=dg1" defer></script>
   <script src="/static/smart-basket-advisor.js?v=sba3" defer></script>

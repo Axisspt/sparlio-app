@@ -1,0 +1,560 @@
+/**
+ * sparlio. account — email signup / verify / login / forgot / reset
+ * Server-backed only (no local fake users / fake social).
+ */
+(function () {
+  const SESSION_KEY = "sparlio_active_user_v1";
+  const USERS_KEY = "sparlio_users_db_v1";
+  const MIN_PASS = 8;
+
+  let authMode = "login"; // login | signup | verify | forgot | reset
+  let pendingEmail = "";
+
+  function t(de, en) {
+    try {
+      if (typeof window.lang === "string" && window.lang === "en") return en;
+    } catch (_) {}
+    return de;
+  }
+
+  function apiDetail(d, fallback) {
+    if (!d) return fallback;
+    if (typeof d.detail === "string") return d.detail;
+    if (Array.isArray(d.detail) && d.detail[0] && d.detail[0].msg) return d.detail[0].msg;
+    return d.message || fallback;
+  }
+
+  async function api(path, body) {
+    const r = await fetch(path, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {}),
+    });
+    const d = await r.json().catch(() => ({}));
+    return { r, d };
+  }
+
+  function getSession() {
+    try {
+      return JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function setSession(user) {
+    if (!user || !user.token) {
+      localStorage.removeItem(SESSION_KEY);
+      return;
+    }
+    localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    try {
+      window.dispatchEvent(new Event("sparlio-auth-changed"));
+    } catch (_) {}
+  }
+
+  function clearLegacyUsersDb() {
+    try {
+      localStorage.removeItem(USERS_KEY);
+    } catch (_) {}
+  }
+
+  function showAuthMsg(text, isErr) {
+    const el = document.getElementById("auth-msg");
+    if (!el) return;
+    el.textContent = text;
+    el.className = isErr
+      ? "text-xs p-3 rounded-xl font-semibold bg-red-50 text-red-700"
+      : "text-xs p-3 rounded-xl font-semibold bg-emerald-50 text-emerald-800";
+    el.classList.remove("hidden");
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    const tabs = {
+      login: document.getElementById("auth-tab-login"),
+      signup: document.getElementById("auth-tab-signup"),
+      forgot: document.getElementById("auth-tab-forgot"),
+    };
+    const activeTab =
+      mode === "verify" ? "signup" : mode === "reset" ? "forgot" : mode;
+    Object.keys(tabs).forEach((k) => {
+      if (!tabs[k]) return;
+      const base =
+        k === "forgot"
+          ? "flex-1 py-2 rounded-xl text-[11px] sm:text-xs leading-tight "
+          : "flex-1 py-2 rounded-xl ";
+      tabs[k].className =
+        base +
+        (k === activeTab
+          ? "bg-white shadow-sm text-slate-900"
+          : "text-slate-600");
+    });
+    if (tabs.login) tabs.login.textContent = t("Anmelden", "Log in");
+    if (tabs.signup) tabs.signup.textContent = t("Registrieren", "Sign up");
+    if (tabs.forgot) tabs.forgot.textContent = t("Passwort vergessen", "Forgot password");
+
+    const nameWrap = document.getElementById("auth-name-wrap");
+    const passWrap = document.getElementById("auth-pass-wrap");
+    const codeWrap = document.getElementById("auth-code-wrap");
+    const newPassWrap = document.getElementById("auth-newpass-wrap");
+    const social = document.getElementById("auth-social");
+    const resend = document.getElementById("auth-resend-wrap");
+    const hint = document.getElementById("auth-hint");
+    const submit = document.getElementById("auth-submit-btn");
+    const emailInput = document.getElementById("auth-email");
+
+    if (nameWrap) nameWrap.classList.toggle("hidden", mode !== "signup");
+    if (passWrap) passWrap.classList.toggle("hidden", !(mode === "login" || mode === "signup"));
+    if (codeWrap) codeWrap.classList.toggle("hidden", !(mode === "verify" || mode === "reset"));
+    if (newPassWrap) newPassWrap.classList.toggle("hidden", mode !== "reset");
+    if (social) social.classList.toggle("hidden", !(mode === "login" || mode === "signup"));
+    if (resend) resend.classList.toggle("hidden", !(mode === "verify" || mode === "reset"));
+    const socialLabel = document.querySelector("#auth-social .relative");
+    if (socialLabel) {
+      socialLabel.textContent = t("oder direkt anmelden mit", "or sign in directly with");
+    }
+
+    if (emailInput && pendingEmail && (mode === "verify" || mode === "reset" || mode === "login")) {
+      emailInput.value = pendingEmail;
+    }
+
+    if (submit) {
+      submit.textContent =
+        mode === "login"
+          ? t("Anmelden", "Log in")
+          : mode === "signup"
+            ? t("Konto erstellen", "Create account")
+            : mode === "verify"
+              ? t("E-Mail bestätigen", "Confirm email")
+              : mode === "forgot"
+                ? t("Code senden", "Send code")
+                : t("Neues Passwort speichern", "Save new password");
+    }
+
+    if (hint) {
+      const map = {
+        login: t("Melde dich mit E-Mail und Passwort an.", "Sign in with email and password."),
+        signup: t(
+          "Wir senden dir einen 6-stelligen Code zur Bestätigung.",
+          "We’ll email you a 6-digit confirmation code."
+        ),
+        verify: t(
+          "Code aus der E-Mail eingeben (10 Min. gültig).",
+          "Enter the code from your email (valid 10 min)."
+        ),
+        forgot: t(
+          "Wir senden einen Reset-Code an deine E-Mail.",
+          "We’ll send a reset code to your email."
+        ),
+        reset: t(
+          "Code + neues Passwort (min. 8 Zeichen).",
+          "Code + new password (min. 8 characters)."
+        ),
+      };
+      hint.textContent = map[mode] || "";
+    }
+
+    const msg = document.getElementById("auth-msg");
+    if (msg) msg.classList.add("hidden");
+  }
+
+  async function afterLogin(user) {
+    setSession(user);
+    clearLegacyUsersDb();
+    if (typeof window.sparlioMergeGuestLists === "function") {
+      try {
+        await window.sparlioMergeGuestLists();
+      } catch (_) {}
+    }
+    renderAccountView();
+    if (typeof window.renderAll === "function") window.renderAll();
+  }
+
+  async function submitAuth() {
+    const email = (document.getElementById("auth-email")?.value || "").trim().toLowerCase();
+    const pass = document.getElementById("auth-pass")?.value || "";
+    const code = (document.getElementById("auth-code")?.value || "").trim();
+    const newPass = document.getElementById("auth-newpass")?.value || "";
+    const name =
+      (document.getElementById("auth-name")?.value || "").trim() ||
+      (email ? email.split("@")[0] : "");
+
+    if (!email) {
+      showAuthMsg(t("Bitte E-Mail eingeben.", "Please enter your email."), true);
+      return;
+    }
+
+    const submit = document.getElementById("auth-submit-btn");
+    if (submit) {
+      submit.disabled = true;
+      submit.classList.add("opacity-70");
+    }
+
+    try {
+      if (authMode === "signup") {
+        if (pass.length < MIN_PASS) {
+          showAuthMsg(
+            t(`Passwort min. ${MIN_PASS} Zeichen.`, `Password min. ${MIN_PASS} characters.`),
+            true
+          );
+          return;
+        }
+        const { r, d } = await api("/api/auth/signup", { name, email, password: pass });
+        if (!r.ok) {
+          showAuthMsg(apiDetail(d, t("Registrierung fehlgeschlagen.", "Signup failed.")), true);
+          return;
+        }
+        pendingEmail = email;
+        setAuthMode("verify");
+        let msg = t(
+          "Bestätigungscode gesendet — prüfe deine E-Mail.",
+          "Confirmation code sent — check your email."
+        );
+        if (d.dev_hint) msg += ` [dev: ${d.dev_hint}]`;
+        showAuthMsg(msg, false);
+        return;
+      }
+
+      if (authMode === "verify") {
+        if (!/^\d{6}$/.test(code)) {
+          showAuthMsg(t("Bitte 6-stelligen Code eingeben.", "Enter the 6-digit code."), true);
+          return;
+        }
+        const { r, d } = await api("/api/auth/verify", { email, code });
+        if (!r.ok) {
+          showAuthMsg(apiDetail(d, t("Code ungültig.", "Invalid code.")), true);
+          return;
+        }
+        await afterLogin(d.user);
+        return;
+      }
+
+      if (authMode === "login") {
+        const { r, d } = await api("/api/auth/login", { email, password: pass });
+        if (r.status === 403) {
+          pendingEmail = email;
+          setAuthMode("verify");
+          showAuthMsg(
+            apiDetail(
+              d,
+              t("Bitte zuerst E-Mail bestätigen.", "Please confirm your email first.")
+            ),
+            true
+          );
+          return;
+        }
+        if (!r.ok) {
+          showAuthMsg(apiDetail(d, t("Login fehlgeschlagen.", "Login failed.")), true);
+          return;
+        }
+        await afterLogin(d.user);
+        return;
+      }
+
+      if (authMode === "forgot") {
+        const { r, d } = await api("/api/auth/forgot-password", { email });
+        if (!r.ok) {
+          showAuthMsg(apiDetail(d, t("Anfrage fehlgeschlagen.", "Request failed.")), true);
+          return;
+        }
+        pendingEmail = email;
+        setAuthMode("reset");
+        let msg = t(
+          "Wenn ein Konto existiert, wurde ein Code gesendet.",
+          "If an account exists, a code was sent."
+        );
+        if (d.dev_hint) msg += ` [dev: ${d.dev_hint}]`;
+        showAuthMsg(msg, false);
+        return;
+      }
+
+      if (authMode === "reset") {
+        if (!/^\d{6}$/.test(code)) {
+          showAuthMsg(t("Bitte 6-stelligen Code eingeben.", "Enter the 6-digit code."), true);
+          return;
+        }
+        if (newPass.length < MIN_PASS) {
+          showAuthMsg(
+            t(`Neues Passwort min. ${MIN_PASS} Zeichen.`, `New password min. ${MIN_PASS} characters.`),
+            true
+          );
+          return;
+        }
+        const { r, d } = await api("/api/auth/reset-password", {
+          email,
+          code,
+          new_password: newPass,
+        });
+        if (!r.ok) {
+          showAuthMsg(apiDetail(d, t("Reset fehlgeschlagen.", "Reset failed.")), true);
+          return;
+        }
+        if (d.user && d.user.token) {
+          await afterLogin(d.user);
+          showAuthMsg(t("Passwort geändert — du bist angemeldet.", "Password updated — you’re signed in."), false);
+          return;
+        }
+        setAuthMode("login");
+        showAuthMsg(t("Passwort geändert. Bitte anmelden.", "Password updated. Please log in."), false);
+      }
+    } catch (_) {
+      showAuthMsg(t("Server nicht erreichbar.", "Server unreachable."), true);
+    } finally {
+      if (submit) {
+        submit.disabled = false;
+        submit.classList.remove("opacity-70");
+      }
+    }
+  }
+
+  async function resendAuthCode() {
+    const email = (document.getElementById("auth-email")?.value || pendingEmail || "")
+      .trim()
+      .toLowerCase();
+    if (!email) {
+      showAuthMsg(t("Bitte E-Mail eingeben.", "Please enter your email."), true);
+      return;
+    }
+    const purpose = authMode === "reset" ? "reset" : "verify";
+    try {
+      const { r, d } = await api("/api/auth/resend-code", { email, purpose });
+      if (!r.ok) {
+        showAuthMsg(apiDetail(d, t("Erneut senden fehlgeschlagen.", "Resend failed.")), true);
+        return;
+      }
+      let msg = t("Neuer Code gesendet.", "New code sent.");
+      if (d.dev_hint) msg += ` [dev: ${d.dev_hint}]`;
+      showAuthMsg(msg, false);
+    } catch (_) {
+      showAuthMsg(t("Server nicht erreichbar.", "Server unreachable."), true);
+    }
+  }
+
+  function socialLogin(provider) {
+    const p = String(provider || "").toLowerCase();
+    if (p !== "google" && p !== "apple") {
+      showAuthMsg(t("Unbekannter Login.", "Unknown login."), true);
+      return;
+    }
+    // Real OAuth redirect — Google/Apple account pages
+    window.location.href = "/api/auth/oauth/" + p + "/start";
+  }
+
+  function consumeOAuthReturn() {
+    try {
+      const params = new URLSearchParams(window.location.search || "");
+      const code = (params.get("oauth_code") || "").trim();
+      const legacyToken = (params.get("oauth_token") || "").trim();
+      const err = (params.get("oauth_error") || "").trim();
+      const auth = (params.get("auth") || "").toLowerCase();
+      if (!code && !legacyToken && !err && auth !== "oauth") return;
+      const url = new URL(window.location.href);
+      ["oauth_code", "oauth_token", "oauth_error", "auth"].forEach((k) => url.searchParams.delete(k));
+      window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+      if (err) {
+        if (typeof switchTab === "function") {
+          try {
+            switchTab("konto");
+          } catch (_) {}
+        }
+        setAuthMode("login");
+        showAuthMsg(err, true);
+        return;
+      }
+      const finish = (user) => {
+        setSession(user);
+        clearLegacyUsersDb();
+        if (typeof switchTab === "function") {
+          try {
+            switchTab("konto");
+          } catch (_) {}
+        }
+        renderAccountView();
+        if (typeof window.renderAll === "function") window.renderAll();
+        if (typeof window.sparlioMergeGuestLists === "function") {
+          try {
+            window.sparlioMergeGuestLists();
+          } catch (_) {}
+        }
+      };
+      if (code) {
+        fetch("/api/auth/oauth/exchange", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code }),
+        })
+          .then((r) => r.json().then((d) => ({ r, d })))
+          .then(({ r, d }) => {
+            if (!r.ok || !d.user || !d.user.token) {
+              setAuthMode("login");
+              showAuthMsg(apiDetail(d, t("Social-Login fehlgeschlagen.", "Social login failed.")), true);
+              return;
+            }
+            finish(d.user);
+          })
+          .catch(() => {
+            setAuthMode("login");
+            showAuthMsg(t("Social-Login fehlgeschlagen.", "Social login failed."), true);
+          });
+        return;
+      }
+      if (!legacyToken) return;
+      fetch("/api/auth/me", {
+        credentials: "same-origin",
+        headers: { Authorization: "Bearer " + legacyToken, "X-Sparlio-Token": legacyToken },
+      })
+        .then((r) => r.json().then((d) => ({ r, d })))
+        .then(({ r, d }) => {
+          finish(r.ok && d.user ? { ...d.user, token: legacyToken } : { token: legacyToken });
+        })
+        .catch(() => finish({ token: legacyToken }));
+    } catch (_) {}
+  }
+
+  async function logoutUser() {
+    const user = getSession();
+    const headers = { "Content-Type": "application/json" };
+    if (user && user.token) {
+      headers.Authorization = "Bearer " + user.token;
+      headers["X-Sparlio-Token"] = user.token;
+    }
+    try {
+      await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin", headers });
+    } catch (_) {}
+    localStorage.removeItem(SESSION_KEY);
+    clearLegacyUsersDb();
+    try {
+      window.dispatchEvent(new Event("sparlio-auth-changed"));
+    } catch (_) {}
+    renderAccountView();
+    if (typeof window.renderAll === "function") window.renderAll();
+  }
+
+  async function saveProfileAddress() {
+    const user = getSession();
+    if (!user || !user.token) {
+      alert(t("Bitte zuerst anmelden.", "Please sign in first."));
+      return;
+    }
+    const addr = (document.getElementById("prof-address")?.value || "").trim();
+    try {
+      const r = await fetch("/api/auth/address", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + user.token,
+          "X-Sparlio-Token": user.token,
+        },
+        body: JSON.stringify({ address: addr }),
+      });
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        alert(apiDetail(d, t("Speichern fehlgeschlagen.", "Save failed.")));
+        return;
+      }
+      user.address = addr;
+      setSession(user);
+      alert(t("Adresse gespeichert.", "Address saved."));
+    } catch (_) {
+      alert(t("Server nicht erreichbar.", "Server unreachable."));
+    }
+  }
+
+  function renderAccountView() {
+    const user = getSession();
+    const out = document.getElementById("auth-logged-out");
+    const inn = document.getElementById("auth-logged-in");
+    if (out) out.classList.toggle("hidden", !!user);
+    if (inn) inn.classList.toggle("hidden", !user);
+    if (user) {
+      const pn = document.getElementById("prof-name");
+      const pe = document.getElementById("prof-email");
+      const pa = document.getElementById("prof-address");
+      if (pn) pn.textContent = t(`Hallo, ${user.name}!`, `Hi, ${user.name}!`);
+      if (pe) pe.textContent = user.email || "";
+      if (pa) pa.value = user.address || "";
+      const badge = document.getElementById("prof-verified");
+      if (badge) badge.classList.remove("hidden");
+    }
+  }
+
+  async function hydrateSession() {
+    const user = getSession();
+    if (!user || !user.token) {
+      // Drop legacy fake sessions without token
+      if (user && !user.token) localStorage.removeItem(SESSION_KEY);
+      renderAccountView();
+      return;
+    }
+    try {
+      const r = await fetch("/api/auth/me", {
+        credentials: "same-origin",
+        headers: {
+          Authorization: "Bearer " + user.token,
+          "X-Sparlio-Token": user.token,
+        },
+      });
+      if (!r.ok) {
+        localStorage.removeItem(SESSION_KEY);
+        renderAccountView();
+        return;
+      }
+      const d = await r.json();
+      if (d.user) {
+        setSession({ ...d.user, token: user.token });
+      }
+    } catch (_) {
+      /* keep cached session offline */
+    }
+    renderAccountView();
+  }
+
+  function applyDeepLink() {
+    try {
+      const params = new URLSearchParams(window.location.search || "");
+      const mode = (params.get("auth") || "").toLowerCase();
+      const emailParam = (params.get("email") || "").trim().toLowerCase();
+      if (!mode) return;
+      if (mode === "verify" || mode === "reset" || mode === "login" || mode === "signup" || mode === "forgot") {
+        if (emailParam) pendingEmail = emailParam;
+        setAuthMode(mode === "login" ? "login" : mode);
+        if (typeof window.switchTab === "function") {
+          try {
+            window.switchTab("konto");
+          } catch (_) {}
+        }
+        const url = new URL(window.location.href);
+        url.searchParams.delete("auth");
+        url.searchParams.delete("email");
+        window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+      }
+    } catch (_) {}
+  }
+
+  // Public API (index.html onclick + other scripts)
+  window.setAuthMode = setAuthMode;
+  window.submitAuth = submitAuth;
+  window.resendAuthCode = resendAuthCode;
+  window.socialLogin = socialLogin;
+  window.logoutUser = logoutUser;
+  window.saveProfileAddress = saveProfileAddress;
+  window.renderAccountView = renderAccountView;
+  window.sparlioHydrateAuth = hydrateSession;
+
+  clearLegacyUsersDb();
+  applyDeepLink();
+  consumeOAuthReturn();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      setAuthMode(authMode);
+      hydrateSession();
+    });
+  } else {
+    setAuthMode(authMode);
+    hydrateSession();
+  }
+})();

@@ -5,3 +5,5 @@ pydantic==2.13.3
 httpx==0.28.1
 psycopg2-binary==2.9.10
 stripe==17.1.0
+PyJWT==2.10.1
+cryptography==44.0.2

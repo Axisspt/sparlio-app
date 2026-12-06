@@ -61,7 +61,15 @@ class SmokeHttpTests(unittest.TestCase):
     def test_public_feedback(self):
         res = self.client.post(
             "/api/feedback",
-            json={"message": "smoke test feedback", "rating": 5, "page": "test", "kind": "idea"},
+            json={
+                "message": "smoke test feedback",
+                "rating": 5,
+                "page": "test",
+                "page_url": "http://test.local/?tab=test",
+                "kind": "idea",
+                "user_email": "tester@example.com",
+                "screenshot": "",
+            },
         )
         self.assertEqual(res.status_code, 200)
         self.assertTrue(res.json().get("ok"))

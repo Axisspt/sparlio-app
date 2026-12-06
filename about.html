@@ -13,9 +13,9 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr4" />
+  <link rel="stylesheet" href="/static/sparlio-header.css?v=hdr5" />
   <link rel="stylesheet" href="/static/sparlio-i18n.css" />
-  <link rel="stylesheet" href="/static/sparlio-tester-polish.css?v=tp2" />
+  <link rel="stylesheet" href="/static/sparlio-tester-polish.css?v=tp4" />
   <style>
     :root {
       --bg: #f6f5f0;
@@ -29,6 +29,10 @@
       --banner-bg: #fff6d6;
       --banner-border: #e6c35c;
       --font-scale: 1;
+      --read-bg: #eef3ea;
+      --read-card: #fbfcf9;
+      --read-ink: #1a2e20;
+      --read-muted: #4f6356;
     }
     html.large-text { --font-scale: 1.14; }
     * { box-sizing: border-box; }
@@ -36,10 +40,10 @@
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      font-size: calc(16px * var(--font-scale));
+      font-size: calc(1rem * var(--font-scale));
       background: var(--bg);
       color: var(--text);
-      line-height: 1.55;
+      line-height: 1.6;
       padding-bottom: 96px;
       -webkit-font-smoothing: antialiased;
     }
@@ -84,7 +88,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 22px;
-      padding: 22px 20px;
+      padding: 26px 24px;
       margin-bottom: 16px;
       box-shadow: 0 3px 12px rgba(22, 51, 28, 0.045);
     }
@@ -114,11 +118,11 @@
     .step-item {
       display: flex;
       align-items: flex-start;
-      gap: 12px;
+      gap: 14px;
       background: rgba(255, 255, 255, 0.07);
       border: 1px solid rgba(255, 255, 255, 0.11);
       border-radius: 14px;
-      padding: 12px 14px;
+      padding: 16px 18px;
     }
     .step-num {
       width: 28px;
@@ -134,7 +138,12 @@
       flex-shrink: 0;
       margin-top: 2px;
     }
-    .step-text { font-size: 0.93rem; color: rgba(255, 255, 255, 0.94); }
+    .step-text {
+      font-size: 0.93rem;
+      color: rgba(255, 255, 255, 0.94);
+      line-height: 1.55;
+      padding-right: 4px;
+    }
     .step-text strong { color: #ffffff; }
     .cta-btn {
       display: inline-flex;
@@ -161,8 +170,44 @@
       flex-wrap: wrap;
       margin-bottom: 6px;
     }
-    h2 { margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--forest); }
-    .subtitle { margin: 4px 0 14px; color: var(--muted); font-weight: 500; font-size: 0.92rem; }
+    h2 { margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--forest); letter-spacing: -0.01em; }
+    .subtitle { margin: 6px 0 16px; color: var(--read-muted); font-weight: 500; font-size: 0.95rem; line-height: 1.5; }
+    .features-card {
+      background: linear-gradient(180deg, #fbfcf9 0%, #f3f6f0 100%);
+      border-color: #d5ddd0;
+    }
+    .features-card h2 { color: var(--forest); }
+    .features-card .acc-list { gap: 12px; }
+    .features-card details.acc-item {
+      background: var(--read-card);
+      border-color: #d7e0d3;
+    }
+    .features-card details.acc-item[open] {
+      background: #ffffff;
+      border-color: #b7c8b4;
+      box-shadow: 0 3px 12px rgba(22, 51, 28, 0.06);
+    }
+    .features-card details.acc-item summary {
+      color: var(--forest);
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+    }
+    .features-card .acc-body {
+      color: var(--read-ink);
+      font-size: 0.98rem;
+      line-height: 1.7;
+      background: #f7faf5;
+      border-top-color: #e1e9dc;
+      padding: 18px 20px 20px;
+    }
+    .iso-card details.acc-item summary { font-size: 0.98rem; }
+    .iso-card .acc-body {
+      color: var(--read-ink);
+      line-height: 1.7;
+      font-size: 0.96rem;
+      background: #fafaf6;
+      padding: 18px 20px 20px;
+    }
     .toggle-all-btn {
       min-height: 48px;
       padding: 6px 14px;
@@ -176,10 +221,10 @@
       white-space: nowrap;
     }
     .toggle-all-btn:hover { background: #eae8df; }
-    .acc-list { display: flex; flex-direction: column; gap: 10px; }
+    .acc-list { display: flex; flex-direction: column; gap: 12px; }
     details.acc-item {
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       background: var(--bg);
       overflow: hidden;
     }
@@ -190,17 +235,18 @@
     }
     details.acc-item summary {
       list-style: none;
-      min-height: 48px;
-      padding: 12px 16px;
+      min-height: 52px;
+      padding: 14px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 14px;
       cursor: pointer;
       font-weight: 700;
       font-size: 0.95rem;
       color: var(--forest);
       user-select: none;
+      line-height: 1.35;
     }
     details.acc-item summary::-webkit-details-marker { display: none; }
     details.acc-item summary::after {
@@ -219,7 +265,13 @@
       flex-shrink: 0;
     }
     details.acc-item[open] summary::after { content: "−"; background: var(--lime); border-color: var(--lime); }
-    .acc-body { padding: 12px 16px 14px; color: var(--text); font-size: 0.93rem; border-top: 1px solid var(--border); }
+    .acc-body {
+      padding: 16px 20px 18px;
+      color: var(--text);
+      font-size: 0.93rem;
+      line-height: 1.65;
+      border-top: 1px solid var(--border);
+    }
     .legal-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
     .legal-links a {
       display: inline-flex;
@@ -284,7 +336,7 @@
         <div class="sp-hdr-slot-inline">
           <div class="sp-header-nav">
             <nav class="sp-nav-center" aria-label="Hauptnavigation">
-              <a class="sp-nav-link" href="/?tab=liste" id="sp-nav-home" data-spa-nav="liste" data-i18n="nav.home">Home</a>
+              <a class="sp-nav-link" href="/" id="sp-nav-home" data-spa-nav="start" data-i18n="nav.home">Home</a>
               <a class="sp-nav-link is-active" href="/?tab=about" id="sp-nav-about" data-spa-nav="about" aria-current="page" data-i18n="nav.about">About</a>
               <a class="sp-nav-link" href="/?tab=help" id="sp-nav-help" data-spa-nav="help" data-i18n="nav.help">Hilfe</a>
             </nav>
@@ -294,6 +346,12 @@
           </div>
         </div>
         <div class="sp-header-right">
+          <div class="sp-text-size" role="group" aria-label="Schriftgröße">
+            <span class="sp-text-size-label" aria-hidden="true">Aa</span>
+            <button type="button" class="sp-text-size-btn" data-text-size-btn="s" aria-pressed="false" title="Klein">S</button>
+            <button type="button" class="sp-text-size-btn" data-text-size-btn="m" aria-pressed="true" title="Mittel">M</button>
+            <button type="button" class="sp-text-size-btn" data-text-size-btn="l" aria-pressed="false" title="Groß">L</button>
+          </div>
           <a class="sp-ctrl-login sp-hdr-pill" href="/#view-konto">👤 Login</a>
         </div>
       </div>
@@ -325,10 +383,10 @@
           <div class="step-text"><strong>Abholen, bestellen & speichern:</strong> Prüfe Alternativmärkte, plane Abholung oder Lieferung und speichere deine Listen optional im Konto.</div>
         </li>
       </ol>
-      <a class="cta-btn" href="/?tab=liste">Zur Liste →</a>
+      <a class="cta-btn" href="/" data-spa-nav="start">Jetzt probieren →</a>
     </section>
 
-    <section class="card">
+    <section class="card features-card">
       <h2>Was sparlio. kann</h2>
       <p class="subtitle">Alles für den Alltags-Einkauf — von der Liste bis zum Checkout.</p>
       <div class="acc-list">
@@ -351,7 +409,7 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card iso-card">
       <div class="section-head">
         <h2>Sieben Prinzipien (DIN EN ISO 9241-110)</h2>
         <button type="button" class="toggle-all-btn" data-target="iso-list" aria-expanded="false">Alle öffnen</button>
@@ -384,12 +442,12 @@
         </details>
         <details class="acc-item">
           <summary>7. Individualisierbarkeit</summary>
-          <div class="acc-body">Bevorzugte Märkte, größere Schrift (oben über „Aa+“ direkt testbar), Angebotseinbezug und Standardvariante sind einstellbar und werden lokal gespeichert.</div>
+          <div class="acc-body">Bevorzugte Märkte, Schriftgröße oben über „Aa“ (S / M / L), Angebotseinbezug und Standardvariante sind einstellbar und werden lokal gespeichert.</div>
         </details>
       </div>
     </section>
 
-    <section class="card">
+    <section class="card iso-card">
       <div class="section-head">
         <h2>Hinweise, Regeln & Rechtliches</h2>
         <button type="button" class="toggle-all-btn" data-target="rules-list" aria-expanded="false">Alle öffnen</button>
@@ -398,7 +456,7 @@
       <div class="acc-list" id="rules-list">
         <details class="acc-item">
           <summary>Für unterschiedliche Hände (Ergonomie & Anthropometrie)</summary>
-          <div class="acc-body">Mindestens 48 Pixel große Touch-Flächen, Navigation unten, flexible Breite und vergrößerbare Schrift („Aa+“) unterstützen die Bedienung. Reichweite hängt von Handgröße, Gerät und Haltung ab; eine anthropometrische Validierung mit Testpersonen steht noch aus.</div>
+          <div class="acc-body">Mindestens 48 Pixel große Touch-Flächen, Navigation unten, flexible Breite und die Schriftgröße „Aa“ (S / M / L) oben unterstützen die Bedienung. Reichweite hängt von Handgröße, Gerät und Haltung ab; eine anthropometrische Validierung mit Testpersonen steht noch aus.</div>
         </details>
         <details class="acc-item">
           <summary>Was dieser Prototyp annimmt</summary>
@@ -454,8 +512,10 @@
   <script src="/location_picker.js" defer></script>
   <script src="/static/sparlio-nav-history.js" defer></script>
   <script src="/static/sparlio-i18n.js" defer></script>
+  <script src="/static/sparlio-header.js?v=hdrls1" defer></script>
+  <script src="/static/sparlio-text-size.js?v=ts1" defer></script>
   <script src="/static/sparlio-header.js?v=hdrfix1" defer></script>
-  <script src="/static/sparlio-tester-polish.js?v=tp2" defer></script>
+  <script src="/static/sparlio-tester-polish.js?v=tp4" defer></script>
   <script src="/static/sparlio-client-errors.js?v=ce1" defer></script>
   <script src="/static/sparlio-degrade.js?v=dg1" defer></script>
 </body>

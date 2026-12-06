@@ -22,6 +22,7 @@ from middleware.security_headers import SecurityHeadersMiddleware
 from recipes_api import router as recipes_router
 from scan_api import router as scan_router
 from auth_api import get_conn, optional_user, router as auth_router
+from auth_oauth import router as auth_oauth_router
 from transit_api import router as transit_router
 from user_lists_api import router as user_lists_router
 from payments_api import router as payments_router
@@ -128,6 +129,7 @@ app.include_router(health_router)
 app.include_router(recipes_router)
 app.include_router(scan_router)
 app.include_router(auth_router)
+app.include_router(auth_oauth_router)
 app.include_router(transit_router)
 app.include_router(user_lists_router)
 app.include_router(payments_router)
