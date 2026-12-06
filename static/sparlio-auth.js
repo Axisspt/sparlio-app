@@ -99,22 +99,19 @@
     const passWrap = document.getElementById("auth-pass-wrap");
     const codeWrap = document.getElementById("auth-code-wrap");
     const newPassWrap = document.getElementById("auth-newpass-wrap");
-    const social = document.getElementById("auth-social");
     const resend = document.getElementById("auth-resend-wrap");
     const hint = document.getElementById("auth-hint");
     const submit = document.getElementById("auth-submit-btn");
     const emailInput = document.getElementById("auth-email");
+    // Email-only auth: permanently hide any leftover social OAuth UI.
+    const social = document.getElementById("auth-social");
+    if (social) social.classList.add("hidden");
 
     if (nameWrap) nameWrap.classList.toggle("hidden", mode !== "signup");
     if (passWrap) passWrap.classList.toggle("hidden", !(mode === "login" || mode === "signup"));
     if (codeWrap) codeWrap.classList.toggle("hidden", !(mode === "verify" || mode === "reset"));
     if (newPassWrap) newPassWrap.classList.toggle("hidden", mode !== "reset");
     if (resend) resend.classList.toggle("hidden", !(mode === "verify" || mode === "reset"));
-    const socialLabel = document.querySelector("#auth-social .relative");
-    if (socialLabel) {
-      socialLabel.textContent = t("oder direkt anmelden mit", "or sign in directly with");
-    }
-    applyOAuthVisibility(mode === "login" || mode === "signup");
 
     if (emailInput && pendingEmail && (mode === "verify" || mode === "reset" || mode === "login")) {
       emailInput.value = pendingEmail;
@@ -332,68 +329,15 @@
     }
   }
 
-  let oauthStatus = { google: false, apple: false, loaded: false };
-
-  function applyOAuthVisibility(allowSocialModes) {
-    const social = document.getElementById("auth-social");
-    const googleBtn = document.getElementById("auth-btn-google");
-    const appleBtn = document.getElementById("auth-btn-apple");
-    const btnRow = document.getElementById("auth-social-btns");
-    const showMode = allowSocialModes !== false;
-    // Google: only when keys are live. Apple: always shown (real OAuth or prototype note).
-    const googleOn = !!oauthStatus.google;
-    const appleOn = true;
-    const anyOn = googleOn || appleOn;
-
-    if (googleBtn) googleBtn.classList.toggle("hidden", !googleOn);
-    if (appleBtn) appleBtn.classList.toggle("hidden", !appleOn);
-    if (btnRow) {
-      btnRow.classList.toggle("grid-cols-2", googleOn && appleOn);
-      btnRow.classList.toggle("grid-cols-1", !(googleOn && appleOn));
-    }
-    if (social) social.classList.toggle("hidden", !(showMode && anyOn));
-  }
-
-  async function refreshOAuthStatus() {
-    try {
-      const r = await fetch("/api/auth/oauth/status", { credentials: "same-origin" });
-      const d = await r.json().catch(() => ({}));
-      oauthStatus = {
-        google: !!(r.ok && d && d.google),
-        apple: !!(r.ok && d && d.apple),
-        loaded: true,
-      };
-    } catch (_) {
-      oauthStatus = { google: false, apple: false, loaded: true };
-    }
-    applyOAuthVisibility(authMode === "login" || authMode === "signup");
-  }
-
-  function socialLogin(provider) {
-    const p = String(provider || "").toLowerCase();
-    if (p !== "google" && p !== "apple") {
-      showAuthMsg(t("Unbekannter Login.", "Unknown login."), true);
-      return;
-    }
-    // Apple without Developer keys: prototype note only (no OAuth redirect).
-    if (p === "apple" && oauthStatus.loaded && !oauthStatus.apple) {
-      showAuthMsg(
-        t(
-          "Prototype: Apple-Login ist noch nicht verbunden (Apple Developer-Konto kostet jährlich). Bitte melde dich per E-Mail-Code an.",
-          "Prototype: Apple Sign-In isn’t connected yet (Apple Developer account has a yearly fee). Please log in with email verification."
-        ),
-        true
-      );
-      return;
-    }
-    if (p === "google" && oauthStatus.loaded && !oauthStatus.google) {
-      showAuthMsg(
-        t("Google Login ist noch nicht eingerichtet.", "Google login is not set up yet."),
-        true
-      );
-      return;
-    }
-    window.location.href = "/api/auth/oauth/" + p + "/start";
+  function socialLogin() {
+    // Google/Apple UI removed — email OTP / password only.
+    showAuthMsg(
+      t(
+        "Bitte melde dich per E-Mail und Bestätigungscode an.",
+        "Please sign in with email and verification code."
+      ),
+      true
+    );
   }
 
   function consumeOAuthReturn() {
@@ -602,12 +546,10 @@
   clearLegacyUsersDb();
   applyDeepLink();
   consumeOAuthReturn();
-  refreshOAuthStatus();
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
       setAuthMode(authMode);
       hydrateSession();
-      refreshOAuthStatus();
     });
   } else {
     setAuthMode(authMode);
