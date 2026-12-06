@@ -105,6 +105,13 @@ body {
   border: 1px solid var(--line);
   color: var(--forest);
 }
+.co-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
 .co-ai-log {
   background: var(--panel);
   color: #e2e8f0;
@@ -124,8 +131,70 @@ body {
   text-transform: uppercase;
   color: #86efac;
   margin-bottom: 0.15rem;
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
 }
 .co-bubble.user .role { color: #93c5fd; }
+.co-engine {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.co-bubble.typing .co-body { color: #a7f3d0; font-style: italic; }
+.co-decisions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.65rem 0 0.2rem;
+}
+.co-decisions button {
+  border: 1px solid #bbf7d0;
+  background: #ecfccb;
+  color: var(--forest);
+  border-radius: 999px;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.co-train {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.45rem;
+  align-items: center;
+  margin-top: 0.65rem;
+}
+.co-train input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  font-size: 0.8rem;
+}
+.co-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin: 0.35rem 0 0.55rem;
+  cursor: pointer;
+}
+.co-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+.co-btn.tiny {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.68rem;
+}
+.co-pill.status { background: #e2e8f0; color: #334155; }
 .co-ai-quick { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.75rem 0; }
 .co-ai-quick button {
   border: 1px solid var(--line);
