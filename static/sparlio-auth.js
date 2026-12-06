@@ -339,18 +339,15 @@
     const appleBtn = document.getElementById("auth-btn-apple");
     const btnRow = document.getElementById("auth-social-btns");
     const showMode = allowSocialModes !== false;
-    // Google: real OAuth when keys exist. Apple: always shown (prototype note if not keyed).
-    const googleOn = !!oauthStatus.google;
-    const appleOn = true;
-    const anyOn = googleOn || appleOn;
-
-    if (googleBtn) googleBtn.classList.toggle("hidden", !googleOn);
-    if (appleBtn) appleBtn.classList.toggle("hidden", !appleOn);
+    // Always show Google + Apple on login/signup. Real OAuth only when keys exist;
+    // otherwise click shows a short “use email” / prototype note.
+    if (googleBtn) googleBtn.classList.remove("hidden");
+    if (appleBtn) appleBtn.classList.remove("hidden");
     if (btnRow) {
-      btnRow.classList.toggle("grid-cols-2", googleOn && appleOn);
-      btnRow.classList.toggle("grid-cols-1", !(googleOn && appleOn));
+      btnRow.classList.add("grid-cols-2");
+      btnRow.classList.remove("grid-cols-1");
     }
-    if (social) social.classList.toggle("hidden", !(showMode && anyOn));
+    if (social) social.classList.toggle("hidden", !showMode);
   }
 
   async function refreshOAuthStatus() {
@@ -387,8 +384,8 @@
     if (p === "google" && oauthStatus.loaded && !oauthStatus.google) {
       showAuthMsg(
         t(
-          "Google Login braucht noch GOOGLE_CLIENT_ID und GOOGLE_CLIENT_SECRET in .env / Render.",
-          "Google login still needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env / Render."
+          "Google-Login ist noch nicht eingerichtet. Bitte melde dich per E-Mail an.",
+          "Google login is not set up yet. Please sign in with email."
         ),
         true
       );
