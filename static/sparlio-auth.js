@@ -340,8 +340,9 @@
     const appleBtn = document.getElementById("auth-btn-apple");
     const btnRow = document.getElementById("auth-social-btns");
     const showMode = allowSocialModes !== false;
+    // Google: only when keys are live. Apple: always shown (real OAuth or prototype note).
     const googleOn = !!oauthStatus.google;
-    const appleOn = !!oauthStatus.apple;
+    const appleOn = true;
     const anyOn = googleOn || appleOn;
 
     if (googleBtn) googleBtn.classList.toggle("hidden", !googleOn);
@@ -374,14 +375,24 @@
       showAuthMsg(t("Unbekannter Login.", "Unknown login."), true);
       return;
     }
-    if (oauthStatus.loaded && !oauthStatus[p]) {
+    // Apple without Developer keys: prototype note only (no OAuth redirect).
+    if (p === "apple" && oauthStatus.loaded && !oauthStatus.apple) {
       showAuthMsg(
-        t("Dieser Login ist gerade nicht verfügbar.", "This login method is not available right now."),
+        t(
+          "Prototype: Apple-Login ist noch nicht verbunden (Apple Developer-Konto kostet jährlich). Bitte melde dich per E-Mail-Code an.",
+          "Prototype: Apple Sign-In isn’t connected yet (Apple Developer account has a yearly fee). Please log in with email verification."
+        ),
         true
       );
       return;
     }
-    // Real OAuth redirect — Google/Apple account pages
+    if (p === "google" && oauthStatus.loaded && !oauthStatus.google) {
+      showAuthMsg(
+        t("Google Login ist noch nicht eingerichtet.", "Google login is not set up yet."),
+        true
+      );
+      return;
+    }
     window.location.href = "/api/auth/oauth/" + p + "/start";
   }
 
