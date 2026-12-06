@@ -7,7 +7,7 @@
   const USERS_KEY = "sparlio_users_db_v1";
   const MIN_PASS = 8;
 
-  let authMode = "login"; // login | signup | verify | forgot | reset
+  let authMode = "login"; // login | signup | verify | forgot | reset | changepass
   let pendingEmail = "";
 
   function t(de, en) {
@@ -78,7 +78,13 @@
       forgot: document.getElementById("auth-tab-forgot"),
     };
     const activeTab =
-      mode === "verify" ? "signup" : mode === "reset" ? "forgot" : mode;
+      mode === "verify"
+        ? "signup"
+        : mode === "reset"
+          ? "forgot"
+          : mode === "changepass"
+            ? "login"
+            : mode;
     Object.keys(tabs).forEach((k) => {
       if (!tabs[k]) return;
       const base =
@@ -97,25 +103,39 @@
 
     const nameWrap = document.getElementById("auth-name-wrap");
     const passWrap = document.getElementById("auth-pass-wrap");
+    const oldPassWrap = document.getElementById("auth-oldpass-wrap");
     const codeWrap = document.getElementById("auth-code-wrap");
     const newPassWrap = document.getElementById("auth-newpass-wrap");
     const resend = document.getElementById("auth-resend-wrap");
+    const changeLinkWrap = document.getElementById("auth-change-link-wrap");
+    const changeLink = document.getElementById("auth-change-link");
     const hint = document.getElementById("auth-hint");
     const submit = document.getElementById("auth-submit-btn");
     const emailInput = document.getElementById("auth-email");
 
     if (nameWrap) nameWrap.classList.toggle("hidden", mode !== "signup");
     if (passWrap) passWrap.classList.toggle("hidden", !(mode === "login" || mode === "signup"));
+    if (oldPassWrap) oldPassWrap.classList.toggle("hidden", mode !== "changepass");
     if (codeWrap) codeWrap.classList.toggle("hidden", !(mode === "verify" || mode === "reset"));
-    if (newPassWrap) newPassWrap.classList.toggle("hidden", mode !== "reset");
+    if (newPassWrap) newPassWrap.classList.toggle("hidden", !(mode === "reset" || mode === "changepass"));
     if (resend) resend.classList.toggle("hidden", !(mode === "verify" || mode === "reset"));
+    if (changeLinkWrap) changeLinkWrap.classList.toggle("hidden", !(mode === "login" || mode === "changepass"));
+    if (changeLink) {
+      changeLink.textContent =
+        mode === "changepass"
+          ? t("← Zurück zur Anmeldung", "← Back to log in")
+          : t("Passwort ändern", "Change password");
+      changeLink.onclick = function () {
+        setAuthMode(mode === "changepass" ? "login" : "changepass");
+      };
+    }
     const socialLabel = document.querySelector("#auth-social .relative");
     if (socialLabel) {
       socialLabel.textContent = t("oder direkt anmelden mit", "or sign in directly with");
     }
     applyOAuthVisibility(mode === "login" || mode === "signup");
 
-    if (emailInput && pendingEmail && (mode === "verify" || mode === "reset" || mode === "login")) {
+    if (emailInput && pendingEmail && (mode === "verify" || mode === "reset" || mode === "login" || mode === "changepass")) {
       emailInput.value = pendingEmail;
     }
 
@@ -129,7 +149,9 @@
               ? t("E-Mail bestätigen", "Confirm email")
               : mode === "forgot"
                 ? t("Code senden", "Send code")
-                : t("Neues Passwort speichern", "Save new password");
+                : mode === "changepass"
+                  ? t("Passwort speichern", "Save password")
+                  : t("Neues Passwort speichern", "Save new password");
     }
 
     if (hint) {
@@ -150,6 +172,10 @@
         reset: t(
           "Code + neues Passwort (min. 8 Zeichen).",
           "Code + new password (min. 8 characters)."
+        ),
+        changepass: t(
+          "Aktuelles Passwort + neues Passwort (min. 8 Zeichen).",
+          "Current password + new password (min. 8 characters)."
         ),
       };
       hint.textContent = map[mode] || "";
@@ -297,6 +323,50 @@
         }
         setAuthMode("login");
         showAuthMsg(t("Passwort geändert. Bitte anmelden.", "Password updated. Please log in."), false);
+        return;
+      }
+
+      if (authMode === "changepass") {
+        const oldPass = (document.getElementById("auth-oldpass")?.value || "").trim();
+        if (!oldPass) {
+          showAuthMsg(t("Bitte aktuelles Passwort eingeben.", "Please enter your current password."), true);
+          return;
+        }
+        if (newPass.length < MIN_PASS) {
+          showAuthMsg(
+            t(`Neues Passwort min. ${MIN_PASS} Zeichen.`, `New password min. ${MIN_PASS} characters.`),
+            true
+          );
+          return;
+        }
+        if (oldPass === newPass) {
+          showAuthMsg(
+            t("Neues Passwort muss anders sein.", "New password must be different."),
+            true
+          );
+          return;
+        }
+        const { r, d } = await api("/api/auth/change-password", {
+          email,
+          old_password: oldPass,
+          new_password: newPass,
+        });
+        if (!r.ok) {
+          showAuthMsg(apiDetail(d, t("Passwort ändern fehlgeschlagen.", "Could not change password.")), true);
+          return;
+        }
+        if (d.user && d.user.token) {
+          await afterLogin(d.user);
+        }
+        const op = document.getElementById("auth-oldpass");
+        const np = document.getElementById("auth-newpass");
+        if (op) op.value = "";
+        if (np) np.value = "";
+        showAuthMsg(
+          t("Passwort geändert — du kannst dich damit anmelden.", "Password changed — you can sign in with it."),
+          false
+        );
+        setAuthMode("login");
       }
     } catch (_) {
       showAuthMsg(t("Server nicht erreichbar.", "Server unreachable."), true);

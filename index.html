@@ -530,11 +530,18 @@
         <div id="auth-pass-wrap">
           <input id="auth-pass" type="password" autocomplete="current-password" placeholder="Passwort (min. 8 Zeichen)" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
         </div>
+        <div id="auth-oldpass-wrap" class="hidden">
+          <input id="auth-oldpass" type="password" autocomplete="current-password" placeholder="Aktuelles Passwort" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+        </div>
         <div id="auth-code-wrap" class="hidden">
           <input id="auth-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="6-stelliger Code" class="w-full border border-emerald-300 bg-emerald-50/40 rounded-xl px-3.5 py-2.5 text-sm font-mono tracking-[0.35em]">
         </div>
         <div id="auth-newpass-wrap" class="hidden">
           <input id="auth-newpass" type="password" autocomplete="new-password" placeholder="Neues Passwort (min. 8 Zeichen)" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+        </div>
+
+        <div id="auth-change-link-wrap" class="text-center -mt-1">
+          <button type="button" id="auth-change-link" class="text-xs font-semibold text-blue-600 hover:text-blue-800 underline underline-offset-2">Passwort ändern</button>
         </div>
 
         <button type="button" onclick="submitAuth()" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-[#163020] text-white font-extrabold text-sm">Anmelden</button>
@@ -3395,7 +3402,7 @@ setPayment(paymentMethod || "card");
 <script src="/transit_helper.js"></script>
 <script src="/location_picker.js"></script>
 <script src="/cloud_lists_sync.js"></script>
-<script src="/static/sparlio-auth.js?v=auth10"></script>
+<script src="/static/sparlio-auth.js?v=auth11"></script>
 <script src="/static/paymentHandler.js" defer></script>
 <script src="/static/orderHistory.js" defer></script>
   <script src="/static/sparlio-nav-history.js" defer></script>

@@ -505,6 +505,12 @@ class ResetReq(BaseModel):
     new_password: str
 
 
+class ChangePasswordReq(BaseModel):
+    email: str
+    old_password: str
+    new_password: str
+
+
 class AddressReq(BaseModel):
     email: str = ""
     address: str
@@ -802,6 +808,57 @@ async def reset_password(req: ResetReq, request: Request, response: Response):
         ),
         f"Hallo {user['name']}, dein sparlio.-Passwort für {email} wurde gerade geändert. Anmelden: {base}/?auth=login",
     )
+    return {"ok": True, "user": user_public(user, token)}
+
+
+@router.post("/change-password")
+async def change_password(req: ChangePasswordReq, request: Request, response: Response):
+    """Change password when the user still knows the old one (Postgres/SQLite users table)."""
+    from services.audit_log import audit_log
+    from services.auth_guard import enforce_login
+
+    email = req.email.strip().lower()
+    enforce_login(request, email)
+    bad = _password_ok(req.new_password)
+    if bad:
+        raise HTTPException(400, bad)
+    if (req.old_password or "") == (req.new_password or ""):
+        raise HTTPException(400, "Neues Passwort muss sich vom alten unterscheiden.")
+
+    user = db_exec("SELECT * FROM users WHERE email = ?", (email,), fetch="one")
+    if not user or not verify_password(req.old_password, user.get("pass_hash") or ""):
+        audit_log.record("change_password", actor=email, outcome="fail")
+        raise HTTPException(401, "E-Mail oder aktuelles Passwort falsch.")
+
+    p_hash = hash_password(req.new_password)
+    uid = (user.get("user_id") or "").strip() or (
+        "usr_" + uuid.uuid5(uuid.NAMESPACE_URL, f"sparlio:{email}").hex[:16]
+    )
+    db_exec(
+        "UPDATE users SET pass_hash=?, verified=1, user_id=? WHERE email=?",
+        (p_hash, uid, email),
+    )
+    user["user_id"] = uid
+    token = issue_session_token(user_id=uid, email=email)
+    _set_session_cookie(response, token)
+    audit_log.record("change_password", actor=email, outcome="ok")
+
+    try:
+        base = public_base_url(request)
+        await send_email(
+            email,
+            "Sicherheitshinweis: Dein sparlio.-Passwort wurde geändert",
+            (
+                f"<h2>Passwort geändert</h2>"
+                f"<p>Hallo {user.get('name') or email},</p>"
+                f"<p>dein Passwort für <strong>{email}</strong> wurde erfolgreich geändert.</p>"
+                f"<p><a href='{base}/?auth=login'>Bei sparlio. anmelden</a></p>"
+            ),
+            f"Hallo, dein sparlio.-Passwort für {email} wurde geändert.",
+        )
+    except Exception:
+        pass
+
     return {"ok": True, "user": user_public(user, token)}
 
 
