@@ -632,7 +632,7 @@ async def signup(req: SignupReq, request: Request):
         "ok": True,
         "delivery": channel,
         "next": "verify",
-        "dev_hint": code if ALLOW_DEV_HINT else None,
+        "dev_hint": None,
     }
 
 
@@ -749,7 +749,7 @@ async def forgot_password(req: ForgotReq, request: Request):
         "ok": True,
         "delivery": channel,
         "next": "reset",
-        "dev_hint": code if channel == "console" else None,
+        "dev_hint": None,
     }
 
 
@@ -789,7 +789,7 @@ async def resend_code(req: ResendReq, request: Request):
         "ok": True,
         "delivery": channel,
         "next": purpose,
-        "dev_hint": code if channel == "console" else None,
+        "dev_hint": None,
     }
 
 
