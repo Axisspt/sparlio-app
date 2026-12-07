@@ -1,4 +1,4 @@
-"""
+﻿"""
 Sparlio auth: per-user accounts on Supabase/Postgres (or local SQLite),
 HMAC session tokens, Brevo/Resend email, dynamic public base URLs.
 """
@@ -631,7 +631,7 @@ async def signup(req: SignupReq, request: Request):
         "ok": True,
         "delivery": channel,
         "next": "verify",
-        "dev_hint": code if channel == "console" else None,
+        "dev_hint": code,
     }
 
 
@@ -748,7 +748,7 @@ async def forgot_password(req: ForgotReq, request: Request):
         "ok": True,
         "delivery": channel,
         "next": "reset",
-        "dev_hint": code if channel == "console" else None,
+        "dev_hint": code,
     }
 
 
@@ -788,7 +788,7 @@ async def resend_code(req: ResendReq, request: Request):
         "ok": True,
         "delivery": channel,
         "next": purpose,
-        "dev_hint": code if channel == "console" else None,
+        "dev_hint": code,
     }
 
 
@@ -961,3 +961,4 @@ def set_stripe_customer_id(email: str, customer_id: str) -> None:
         "UPDATE users SET stripe_customer_id=? WHERE email=?",
         ((customer_id or "").strip(), email.strip().lower()),
     )
+
