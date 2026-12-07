@@ -1,4 +1,4 @@
-﻿"""
+"""
 Sparlio auth: per-user accounts on Supabase/Postgres (or local SQLite),
 HMAC session tokens, Brevo/Resend email, dynamic public base URLs.
 """
@@ -23,6 +23,7 @@ from pydantic import BaseModel
 import env_bootstrap  # noqa: F401 — load .env before DATABASE_URL read
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+ALLOW_DEV_HINT = os.getenv("ALLOW_DEV_HINT", "").lower() in ("1", "true")
 
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 SQLITE_PATH = "sparlio_auth.db"
@@ -631,7 +632,7 @@ async def signup(req: SignupReq, request: Request):
         "ok": True,
         "delivery": channel,
         "next": "verify",
-        "dev_hint": code,
+        "dev_hint": code if (channel == "console" and ALLOW_DEV_HINT) else None,
     }
 
 
@@ -748,7 +749,7 @@ async def forgot_password(req: ForgotReq, request: Request):
         "ok": True,
         "delivery": channel,
         "next": "reset",
-        "dev_hint": code,
+        "dev_hint": code if channel == "console" else None,
     }
 
 
@@ -788,7 +789,7 @@ async def resend_code(req: ResendReq, request: Request):
         "ok": True,
         "delivery": channel,
         "next": purpose,
-        "dev_hint": code,
+        "dev_hint": code if channel == "console" else None,
     }
 
 
