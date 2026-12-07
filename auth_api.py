@@ -632,7 +632,7 @@ async def signup(req: SignupReq, request: Request):
         "ok": True,
         "delivery": channel,
         "next": "verify",
-        "dev_hint": code if (channel == "console" and ALLOW_DEV_HINT) else None,
+        "dev_hint": code if ALLOW_DEV_HINT else None,
     }
 
 
