@@ -672,6 +672,38 @@ async def creator_ai(body: AiIn, user: Dict[str, Any] = Depends(require_creator)
         f"LIVE OPS CONTEXT:\n{ctx_block}\n\nBOSS:\n{msg}"
     )
 
+    analysis_files: List[Dict[str, Any]] = []
+    file_note = ""
+    survey_two = bool(_SURVEY_TWO.search(msg))
+    survey_ask = bool(_SURVEY_ASK.search(msg))
+    if survey_two or survey_ask:
+        try:
+            analysis_files = build_survey_report_files(user, include_pack=survey_two)
+            if survey_two:
+                file_note = (
+                    "Two reports are ready: every submitted usability test, and an analysis of those answers only. "
+                    "People who did not submit are left out.\n"
+                )
+            else:
+                file_note = (
+                    "Analysis of the submitted usability tests is ready. "
+                    "Only real answers are included.\n"
+                )
+        except Exception as exc:
+            logger.warning("survey report failed: %s", exc)
+            analysis_files = []
+    elif _ANALYSIS_ASK.search(msg):
+        try:
+            analysis_files = build_user_analysis_files(user)
+            file_note = (
+                "Agent half is ready. Part A is real inbox and chat evidence. "
+                "Part B is blank for Gemini (FTA, FMEA, ISO 9241). "
+                "No survey scores were invented.\n"
+            )
+        except Exception as exc:
+            logger.warning("user analysis export failed: %s", exc)
+            analysis_files = []
+
     reply = ""
     engine = "fallback"
     try:
@@ -695,6 +727,10 @@ async def creator_ai(body: AiIn, user: Dict[str, Any] = Depends(require_creator)
     if (engine or "").lower() == "error" or not (reply or "").strip() or unreachable:
         reply = local_staff_reply(staff["id"], msg, ctx_block)
         engine = "local_agent"
+
+    if analysis_files:
+        names = ", ".join(str(f.get("filename") or "") for f in analysis_files)
+        reply = (file_note or "") + f"Files: {names}\n\n" + (reply or "")
 
     decisions: List[Dict[str, str]] = []
     if re.search(r"\*\*Ask:\*\*|Ask:", reply or "", re.I):
@@ -727,6 +763,7 @@ async def creator_ai(body: AiIn, user: Dict[str, Any] = Depends(require_creator)
         "decisions": decisions,
         "handoffs": handoffs,
         "workboard": _staff_workboard(),
+        "files": [{"filename": f.get("filename"), "format": f.get("format")} for f in analysis_files],
     }
 
 
@@ -1393,7 +1430,7 @@ class StaffEmailIn(BaseModel):
 class DocsExportIn(BaseModel):
     kind: str = Field(
         default="ops_report",
-        description="ops_report|inbox_crm|users_crm|moderation|full_pack",
+        description="ops_report|inbox_crm|users_crm|moderation|full_pack|user_analysis|survey_pack|survey_analysis",
     )
     formats: List[str] = Field(default_factory=lambda: ["pdf", "xlsx"])
     title: str = ""
@@ -1450,6 +1487,301 @@ async def desk_send_email(body: StaffEmailIn, user: Dict[str, Any] = Depends(req
     return {"ok": True, "to": to_email, "subject": subject, "emailed": True, "agent": agent}
 
 
+_ANALYSIS_ASK = re.compile(
+    r"(user\s*analy[sz]|nutzeranalyse|analysis report|analysebericht|"
+    r"mach(?:e)?\s+(?:einen\s+)?(?:report|bericht)|report for gemini|für gemini|for gemini)",
+    re.I,
+)
+
+
+def build_user_analysis_files(user: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """What Ops can prove from live messages. Expert scores stay blank for Gemini."""
+    from creator_docs import write_excel, write_pdf
+
+    stamp = int(time.time())
+    board = _staff_workboard()
+    items = _inbox_items(200)
+    inbound = [i for i in items if i.get("direction") == "in"]
+    by_kind: Dict[str, int] = {}
+    for item in inbound:
+        key = str(item.get("kind") or "feedback")
+        by_kind[key] = by_kind.get(key, 0) + 1
+    jobs = board.get("jobs") or []
+
+    lines = [
+        f"Built: {time.strftime('%Y-%m-%d %H:%M')}",
+        f"By: {user.get('email') or 'creator'}",
+        "",
+        "HOW TO USE THIS FILE",
+        "Part A is filled by Creator Ops from real inbox and chat messages.",
+        "Part B is empty on purpose. Paste this file into Gemini and ask it to draft",
+        "the Bedien-FTA, Bedien-Prozess-FMEA, and DIN EN ISO 9241-110 text.",
+        "Gemini must not invent survey scores. If a count is 0, say so.",
+        "",
+        "PART A — AGENT FILLED",
+        f"Open chats: {board.get('open_chats', 0)}",
+        f"Open bugs: {board.get('open_bugs', 0)}",
+        f"Open ideas: {board.get('open_ideas', 0)}",
+        f"Other open notes: {board.get('open_other', 0)}",
+        f"Inbound messages in this export: {len(inbound)}",
+        "Counts by kind: " + (", ".join(f"{k}={n}" for k, n in sorted(by_kind.items())) or "none"),
+        "",
+        "Open chats",
+    ]
+    if not jobs:
+        lines.append("- none")
+    for job in jobs[:24]:
+        lines.append(
+            f"- #{job.get('id')} P{job.get('priority')} pin={job.get('pinned')} "
+            f"{job.get('email') or 'anon'}: {(job.get('preview') or '')[:180]}"
+        )
+    lines.append("")
+    lines.append("Inbound messages")
+    if not inbound:
+        lines.append("- none yet. Gemini has no user evidence to score.")
+    for item in inbound[:60]:
+        when = item.get("created_at") or ""
+        lines.append(
+            f"- #{item.get('id')} [{item.get('kind')}|{item.get('status')}] "
+            f"{item.get('user_email') or 'anon'} {when}: {(item.get('message') or '')[:240]}"
+        )
+    lines.extend(
+        [
+            "",
+            "PART B — FOR GEMINI (leave blank until you paste this file)",
+            "1. Bedien-FTA: top event, OR/AND gates, basic events. No probabilities.",
+            "2. Bedien-Prozess-FMEA: only failures supported by Part A. Columns S O D and RPZ.",
+            "3. DIN EN ISO 9241-110: seven principles. Say when evidence is missing.",
+            "4. User-test scores: do not fill. The January field log is separate.",
+            "5. Safety notices and a six-step manual may be drafted from Part A only.",
+        ]
+    )
+    files = [
+        write_pdf(
+            "Sparlio user analysis — agent half",
+            lines,
+            filename=f"user_analysis_{stamp}.pdf",
+        )
+    ]
+    headers = ["id", "created_at", "kind", "status", "email", "page", "message"]
+    rows = [
+        [
+            i.get("id"),
+            i.get("created_at"),
+            i.get("kind"),
+            i.get("status"),
+            i.get("user_email") or "",
+            i.get("page") or "",
+            (i.get("message") or "")[:500],
+        ]
+        for i in inbound
+    ]
+    files.append(
+        write_excel(
+            headers,
+            rows,
+            filename=f"user_analysis_{stamp}.xlsx",
+            sheet_name="Agent facts",
+        )
+    )
+    return files
+
+
+_SURVEY_TWO = re.compile(
+    r"(2\s*reports?|zwei\s+berichte|combine\s+all|alle[n]?\s+pdf|zusammen.{0,24}pdf)",
+    re.I,
+)
+_SURVEY_ASK = re.compile(
+    r"(usability|umfrage|nutzertest|user\s*survey|"
+    r"(analys\w*|report|bericht|pdf).{0,48}(these|theses|diesen|dieser)|"
+    r"(these|theses|diesen).{0,48}(analys\w*|report|bericht|pdf))",
+    re.I,
+)
+
+_Q_NAMES = (
+    "Q1 task suitability",
+    "Q2 self-descriptiveness",
+    "Q3 expectations",
+    "Q4 learnability",
+    "Q5 controllability",
+    "Q6 error tolerance",
+    "Q7 individualization",
+)
+
+
+def _pdf_safe(text: Any) -> str:
+    return str(text if text is not None else "").encode("latin-1", "replace").decode("latin-1")
+
+
+def _survey_submissions(limit: int = 500) -> List[Dict[str, Any]]:
+    rows: List[Dict[str, Any]] = []
+    for item in _inbox_items(limit):
+        if item.get("direction") != "in" or item.get("kind") != "usability":
+            continue
+        meta = item.get("meta") or {}
+        survey = dict(meta.get("survey") or {})
+        survey["id"] = item.get("id")
+        survey["created_at"] = survey.get("created_at") or item.get("created_at")
+        survey["user_email"] = meta.get("user_email") or item.get("user_email") or ""
+        rows.append(survey)
+    rows.sort(key=lambda row: float(row.get("created_at") or 0))
+    return rows
+
+
+def _mean(values: List[float]) -> Optional[float]:
+    if not values:
+        return None
+    return round(sum(values) / len(values), 2)
+
+
+def build_survey_report_files(user: Dict[str, Any], include_pack: bool = True) -> List[Dict[str, Any]]:
+    """Two creator files from real usability submissions. Missing people stay blank."""
+    from creator_docs import write_excel, write_pdf
+
+    stamp = int(time.time())
+    surveys = _survey_submissions()
+    files: List[Dict[str, Any]] = []
+
+    if include_pack:
+        pack = [
+            _pdf_safe(f"Built: {time.strftime('%Y-%m-%d %H:%M')}"),
+            _pdf_safe(f"By: {user.get('email') or 'creator'}"),
+            _pdf_safe(f"Submitted surveys: {len(surveys)}"),
+            "Each section is one person who pressed Submit.",
+            "People who never submitted are not listed.",
+            "",
+        ]
+        if not surveys:
+            pack.append("No usability tests have been submitted.")
+        for survey in surveys:
+            when = survey.get("created_at")
+            try:
+                stamp_txt = time.strftime("%Y-%m-%d %H:%M", time.localtime(float(when)))
+            except Exception:
+                stamp_txt = str(when or "")
+            pack.extend(
+                [
+                    "-----",
+                    _pdf_safe(
+                        f"#{survey.get('id')} {survey.get('participant_id') or '(no id)'} "
+                        f"{stamp_txt} lang={survey.get('language') or '-'}"
+                    ),
+                    _pdf_safe(
+                        f"completed={survey.get('completed') or '-'} "
+                        f"minutes={survey.get('minutes') if survey.get('minutes') is not None else '-'}"
+                    ),
+                ]
+            )
+            for idx, name in enumerate(_Q_NAMES, start=1):
+                pack.append(_pdf_safe(f"{name}: {survey.get('q' + str(idx)) if survey.get('q' + str(idx)) is not None else '-'}"))
+            pack.extend(
+                [
+                    _pdf_safe(f"D1: {survey.get('d1') or '-'}"),
+                    _pdf_safe(f"D2: {survey.get('d2') or '-'} {survey.get('d2_note') or ''}"),
+                    _pdf_safe(f"D3: {survey.get('d3') or '-'}"),
+                    _pdf_safe(f"D4: {survey.get('d4') or '-'} {survey.get('d4_why') or ''}"),
+                    "",
+                ]
+            )
+        files.append(
+            write_pdf(
+                "Sparlio usability surveys",
+                pack,
+                filename=f"usability_surveys_{stamp}.pdf",
+            )
+        )
+
+    analysis = [
+        _pdf_safe(f"Built: {time.strftime('%Y-%m-%d %H:%M')}"),
+        _pdf_safe(f"By: {user.get('email') or 'creator'}"),
+        f"Real submissions: {len(surveys)}",
+        "Means use only people who submitted that question.",
+        "P1-P8 slots with no submission stay empty. Do not invent scores.",
+        "",
+    ]
+    for idx, name in enumerate(_Q_NAMES, start=1):
+        vals = [float(s.get("q" + str(idx))) for s in surveys if isinstance(s.get("q" + str(idx)), (int, float))]
+        avg = _mean(vals)
+        analysis.append(f"{name}: n={len(vals)} mean={avg if avg is not None else '-'}")
+    analysis.append("")
+    analysis.append("Excel sheet columns use a different order. Means for that sheet:")
+    excel_order = (
+        (1, "Excel Q1 Aufgabenangemessenheit", "q1"),
+        (2, "Excel Q2 Steuerbarkeit", "q5"),
+        (3, "Excel Q3 Fehlertoleranz", "q6"),
+        (4, "Excel Q4 Selbstbeschreibungsfaehigkeit", "q2"),
+        (5, "Excel Q5 Erwartungskonformitaet", "q3"),
+        (6, "Excel Q6 Individualisierbarkeit", "q7"),
+        (7, "Excel Q7 Lernfoerderlichkeit", "q4"),
+    )
+    for _n, label, key in excel_order:
+        vals = [float(s.get(key)) for s in surveys if isinstance(s.get(key), (int, float))]
+        avg = _mean(vals)
+        analysis.append(f"{label}: n={len(vals)} mean={avg if avg is not None else '-'}")
+    analysis.append("")
+    analysis.append("Debrief, one line per submission")
+    if not surveys:
+        analysis.append("No debrief yet.")
+    for survey in surveys:
+        analysis.append(
+            _pdf_safe(
+                f"{survey.get('participant_id') or survey.get('id')}: "
+                f"hesitated={survey.get('d1') or '-'} | "
+                f"trusted stock={survey.get('d2') or '-'} | "
+                f"address replaced route={survey.get('d3') or '-'} | "
+                f"would pay={survey.get('d4') or '-'}"
+            )
+        )
+    files.append(
+        write_pdf(
+            "Sparlio usability analysis",
+            analysis,
+            filename=f"usability_analysis_{stamp}.pdf",
+        )
+    )
+    headers = [
+        "id",
+        "created_at",
+        "language",
+        "participant_id",
+        "completed",
+        "minutes",
+        "q1",
+        "q2",
+        "q3",
+        "q4",
+        "q5",
+        "q6",
+        "q7",
+        "d1",
+        "d2",
+        "d2_note",
+        "d3",
+        "d4",
+        "d4_why",
+        "email",
+    ]
+    rows = []
+    for survey in surveys:
+        row = []
+        for key in headers:
+            if key == "email":
+                value = survey.get("user_email")
+            else:
+                value = survey.get(key)
+            row.append("" if value is None else value)
+        rows.append(row)
+    files.append(
+        write_excel(
+            headers,
+            rows,
+            filename=f"usability_analysis_{stamp}.xlsx",
+            sheet_name="User Survey",
+        )
+    )
+    return files
+
+
 @router.post("/desk/export")
 async def desk_export(body: DocsExportIn, user: Dict[str, Any] = Depends(require_creator)):
     """Accountant pack: PDF report and/or Excel CRM sheets."""
@@ -1460,6 +1792,13 @@ async def desk_export(body: DocsExportIn, user: Dict[str, Any] = Depends(require
     formats = [str(f).lower() for f in (body.formats or ["pdf", "xlsx"])]
     title = (body.title or "").strip() or f"Sparlio {kind} {_stamp_title()}"
     files: List[Dict[str, Any]] = []
+
+    if kind == "user_analysis":
+        files.extend(build_user_analysis_files(user))
+    elif kind == "survey_pack":
+        files.extend(build_survey_report_files(user, include_pack=True))
+    elif kind == "survey_analysis":
+        files.extend(build_survey_report_files(user, include_pack=False))
 
     ctx = _briefing_context()
     inbox = _inbox_items(200)

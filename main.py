@@ -36,6 +36,7 @@ from routes.health import router as health_router
 from routes.realtime import router as realtime_router
 from routes.admin import router as admin_router
 from routes.public_feedback import router as public_feedback_router
+from routes.usability_test import router as usability_test_router
 from routes.ops import router as ops_router
 from routes.legacy_bridge import mount_legacy_if_enabled
 
@@ -142,6 +143,7 @@ app.include_router(edge_router)
 app.include_router(realtime_router)  # additive live public data fabric
 app.include_router(admin_router)  # Admin & Feedback Portal API
 app.include_router(public_feedback_router)  # public tester feedback → admin_store
+app.include_router(usability_test_router)  # usability survey → creator inbox
 app.include_router(ops_router)  # cron/admin ops (backup)
 
 # Creator Ops — local-only private suite (folder creator-ops/). Absent on Render clones.

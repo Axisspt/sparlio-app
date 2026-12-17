@@ -330,8 +330,12 @@
         .join(", ");
       if (st) st.textContent = "Fertig: " + names;
       if ($("panel-desk") && !$("panel-desk").classList.contains("hidden")) loadDeskFiles();
-      var first = (data.files || [])[0];
-      if (first && first.filename) downloadDeskFile(first.filename);
+      (data.files || []).forEach(function (f, i) {
+        if (!f || !f.filename) return;
+        setTimeout(function () {
+          downloadDeskFile(f.filename);
+        }, i * 450);
+      });
       return data;
     } catch (e) {
       if (st) st.textContent = e.message || String(e);
@@ -1169,6 +1173,9 @@
       var who = (data.staff && data.staff.name) || staffName();
       appendAi("assistant", reply, { engine: data.engine, staff: who });
       history().push({ role: "assistant", content: reply });
+      (data.files || []).forEach(function (f) {
+        if (f && f.filename) downloadDeskFile(f.filename);
+      });
       setDecisions(data.decisions || []);
       renderStaff();
     } catch (e) {
@@ -1836,6 +1843,16 @@
         activeAgent = "nova";
         renderStaff();
         loadBriefing();
+      });
+    }
+    if ($("co-user-analysis")) {
+      $("co-user-analysis").addEventListener("click", function () {
+        exportDocs("user_analysis", "pdf,xlsx");
+      });
+    }
+    if ($("co-survey-pack")) {
+      $("co-survey-pack").addEventListener("click", function () {
+        exportDocs("survey_pack", "pdf,xlsx");
       });
     }
     if ($("co-auto-run")) {

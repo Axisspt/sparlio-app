@@ -30,6 +30,7 @@
       bug: en ? "Bug" : "Bug",
       idea: en ? "Idea" : "Idee",
       other: en ? "Other" : "Sonstiges",
+      usability: en ? "Usability test" : "Usability-Test",
       placeholder: en
         ? "What broke or what would help?"
         : "Was kaputt ging oder was helfen würde?",
@@ -267,7 +268,7 @@
 
     function buildControlsOnce() {
       typesEl.innerHTML = "";
-      ["bug", "idea", "other"].forEach(function (key) {
+      ["bug", "idea", "other", "usability"].forEach(function (key) {
         var b = document.createElement("button");
         b.type = "button";
         b.className = "sp-fb-type";
@@ -276,6 +277,11 @@
         b.addEventListener("click", function (ev) {
           ev.preventDefault();
           ev.stopPropagation();
+          if (key === "usability") {
+            setOpen(false);
+            if (global.SparlioUsability && global.SparlioUsability.open) global.SparlioUsability.open();
+            return;
+          }
           selectedType = key;
           syncTypeButtons();
         });
@@ -313,7 +319,11 @@
       var typeBtns = typesEl.querySelectorAll(".sp-fb-type");
       for (var i = 0; i < typeBtns.length; i++) {
         var key = typeBtns[i].getAttribute("data-type");
-        typeBtns[i].textContent = t(key);
+        if (key === "usability" && global.SparlioUsability && global.SparlioUsability.label) {
+          typeBtns[i].textContent = global.SparlioUsability.label();
+        } else {
+          typeBtns[i].textContent = t(key);
+        }
       }
     }
 

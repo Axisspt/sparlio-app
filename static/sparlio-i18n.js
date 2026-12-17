@@ -366,6 +366,9 @@
           fn(current);
         } catch (_) {}
       });
+      try {
+        window.dispatchEvent(new CustomEvent("sparlio:lang", { detail: current }));
+      } catch (_) {}
     }
     // Bridge legacy index setLang (binary de/en chrome) without loop
     if (!(opts && opts.skipBridge) && typeof window.__sparlioOnAppLang === "function") {
