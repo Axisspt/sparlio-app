@@ -242,8 +242,12 @@
         homeBadge.className = "flex items-center justify-between text-[11px] text-lime-200/95 bg-white/10 rounded-xl px-3 py-1.5";
         homeLabel.parentElement.insertAdjacentElement("afterend", homeBadge);
       }
-      if (homeBadge.dataset.lastStore !== storeTitle) {
-        homeBadge.dataset.lastStore = storeTitle;
+      const originStamp = (origin.lat != null && origin.lon != null)
+        ? origin.lat.toFixed(3) + "," + origin.lon.toFixed(3)
+        : (origin.text || "");
+      const homeStamp = storeTitle + "|" + originStamp;
+      if (homeBadge.dataset.lastStore !== homeStamp) {
+        homeBadge.dataset.lastStore = homeStamp;
         homeBadge.innerHTML = `
           <span class="sp-home-txt">${initial.badge}</span>
           <a href="${initial.routeUrl}" target="_blank" rel="noopener" class="underline font-bold text-lime-300 ml-2">Route ↗</a>

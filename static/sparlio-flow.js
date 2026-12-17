@@ -215,6 +215,11 @@
     });
   }
 
+  function clearSelectedMarket() {
+    flowState.selectedMarket = null;
+    persist();
+  }
+
   function selectMarket(m, opts) {
     const options = opts || {};
     flowState.selectedMarket = normalizeMarket(m);
@@ -471,7 +476,9 @@
     if (typeof origSetLive === "function") {
       window.setLiveMarkets = function (shops) {
         origSetLive(shops);
-        if (flowState.selectedMarket) {
+        if (window.__sparlioAwaitNewMarkets) {
+          flowState.selectedMarket = null;
+        } else if (flowState.selectedMarket) {
           const keep = (window.__sparlioLiveMarkets || []).find(function (m) {
             return (
               m.id === flowState.selectedMarket.id ||
@@ -480,7 +487,8 @@
             );
           });
           if (keep) flowState.selectedMarket = normalizeMarket(keep);
-        } else if (window.selectedStore && window.selectedStore.name !== "Markt wählen") {
+        }
+        if (!window.__sparlioAwaitNewMarkets && !flowState.selectedMarket && window.selectedStore && window.selectedStore.name !== "Markt wählen") {
           flowState.selectedMarket = normalizeMarket(window.selectedStore);
         }
         recalculate();
@@ -539,6 +547,7 @@
     persist: persist,
     recalculate: recalculate,
     selectMarket: selectMarket,
+    clearSelectedMarket: clearSelectedMarket,
     openMarketSelection: openMarketSelection,
     startCheckout: startCheckout,
     buildCheckoutPayload: buildCheckoutPayload,

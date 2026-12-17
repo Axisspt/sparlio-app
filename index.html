@@ -815,7 +815,22 @@ function syncSelectedStoreToLocation(loc) {
   const flowM = (window.SparlioFlow && typeof window.SparlioFlow.getState === "function")
     ? (window.SparlioFlow.getState().selectedMarket || null)
     : null;
-  const preferred = flowM || selectedStore;
+  const preferred = window.__sparlioAwaitNewMarkets ? null : (flowM || selectedStore);
+  if (window.__sparlioAwaitNewMarkets) {
+    if (!markets.length) {
+      selectedStore = {
+        name: "Markt wählen",
+        factor: 1.00,
+        score: "–",
+        _locKey: window.__sparlioBoundLocKey || ""
+      };
+      return;
+    }
+    selectedStore = markets[0];
+    selectedStore._locKey = window.__sparlioBoundLocKey || "";
+    window.__sparlioAwaitNewMarkets = false;
+    return;
+  }
   if (!markets.length) {
     // Keep an explicitly chosen specialty/market lens even if the live card list is empty mid-refresh.
     if (preferred && preferred.name && preferred.name !== "Markt wählen") {
@@ -1227,8 +1242,29 @@ function applyLocationFromApp(loc) {
   saveState();
 }
 
+function sparlioLocKey(loc) {
+  if (!loc || typeof loc.lat !== "number" || typeof loc.lon !== "number") return "";
+  return loc.lat.toFixed(3) + "," + loc.lon.toFixed(3);
+}
+
 window.sparlioOnLocationSaved = function (loc) {
-  // Reset first so old Berlin/other results never linger, then refetch for this place.
+  const nextKey = sparlioLocKey(loc);
+  const prevKey = window.__sparlioBoundLocKey || "";
+  if (nextKey && prevKey && nextKey !== prevKey) {
+    window.__sparlioLocEpoch = (window.__sparlioLocEpoch || 0) + 1;
+    window.__sparlioAwaitNewMarkets = true;
+    if (window.SparlioFlow && typeof window.SparlioFlow.clearSelectedMarket === "function") {
+      window.SparlioFlow.clearSelectedMarket();
+    }
+    selectedStore = {
+      name: "Markt wählen",
+      factor: 1.00,
+      score: "–",
+      _locKey: nextKey
+    };
+  }
+  if (nextKey) window.__sparlioBoundLocKey = nextKey;
+  // Reset first so the previous address never lingers, then refetch for this place.
   clearMarketResultUi();
   applyLocationFromApp(loc);
   syncSelectedStoreToLocation(loc);
@@ -3534,7 +3570,7 @@ setPayment(paymentMethod || "card");
 </script>
 <script src="/camera_scanner.js"></script>
 <script src="/delivery_address.js"></script>
-<script src="/transit_helper.js"></script>
+<script src="/transit_helper.js?v=loc1"></script>
 <script src="/location_picker.js"></script>
 <script src="/cloud_lists_sync.js"></script>
 <script src="/static/sparlio-auth.js?v=auth11"></script>
@@ -3548,7 +3584,7 @@ setPayment(paymentMethod || "card");
 <script src="/static/pricing-provider.js?v=pp1" defer></script>
 <script src="/static/sparlio-pricing.js?v=price2" defer></script>
 <script src="/static/list-availability.js?v=listavail3" defer></script>
-<script src="/static/sparlio-flow.js?v=flow8" defer></script>
+<script src="/static/sparlio-flow.js?v=flow9" defer></script>
 <script src="/static/markets-flow.js?v=mf2" defer></script>
 <script src="/static/liste-iso.js?v=listiso14" defer></script>
 <script src="/static/cheaper-elsewhere.js?v=ce1" defer></script>
@@ -5103,11 +5139,15 @@ setPayment(paymentMethod || "card");
   window.prefetchMaerkteResults = function () {
     const loc = getActiveCoords();
     if (!loc) return Promise.resolve(null);
+    const epoch = window.__sparlioLocEpoch || 0;
+    const locKey = locCacheKey(loc);
     const checkedItems = getCheckedItemsForPrefetch();
     const gen = ++prefetchGen;
     const radiusKm = selectedRadiusKm;
     return buildMaerkteBundle(loc, radiusKm, checkedItems).then(bundle => {
       if (gen !== prefetchGen) return bundle;
+      if ((window.__sparlioLocEpoch || 0) !== epoch) return bundle;
+      if (locCacheKey(getActiveCoords()) !== locKey) return bundle;
       const delivFee = (typeof deliveryEnabled !== "undefined" && deliveryEnabled) ? 3.90 : 0;
       const rawSum = checkedItems.reduce((s, i) => s + Number(i.price || 0), 0);
       // Soft-apply full major+specialty pool so Start + Alternative Märkte stay in sync after Search.
@@ -5293,8 +5333,10 @@ setPayment(paymentMethod || "card");
 
   async function renderSmartSurroundingAndSuggestions() {
     if (typeof state === "undefined" || !state.lists || !state.lists[state.activeId]) return;
+    const epoch = window.__sparlioLocEpoch || 0;
     const en = getLang() === "en";
     const loc = getActiveCoords();
+    const locKey = locCacheKey(loc);
     const cur = state.lists[state.activeId];
     const checkedItems = cur.items.filter(i => i.checked);
     const delivFee = deliveryEnabled ? 3.90 : 0;
@@ -5321,6 +5363,8 @@ setPayment(paymentMethod || "card");
       specialty = maerkteResultCache[cacheKeyNow].specialty || [];
     } else {
       const fetched = await fetchShopsWithinRadius();
+      if ((window.__sparlioLocEpoch || 0) !== epoch) return;
+      if (locCacheKey(getActiveCoords()) !== locKey) return;
       majors = fetched.majors || [];
       specialty = fetched.specialty || [];
     }
