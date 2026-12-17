@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sparlio. Creator Ops</title>
+  <link rel="stylesheet" href="/creator-ops/static/creator-ops.css?v=co12" />
+</head>
+<body>
+  <header class="co-top">
+    <div class="co-brand">
+      <a href="/?tab=konto" class="co-back">← Konto</a>
+      <h1>sparlio. <span>Creator Ops</span></h1>
+    </div>
+    <nav class="co-rooms" role="tablist" aria-label="Creator rooms">
+      <button type="button" class="co-room is-on" data-room="cabin" id="room-cabin">Cabin</button>
+      <button type="button" class="co-room" data-room="access" id="room-access">Access</button>
+      <button type="button" class="co-room" data-room="work" id="room-work">Work</button>
+    </nav>
+    <div class="co-top-right">
+      <span id="co-who" class="co-who">…</span>
+      <a href="/?tab=konto" class="co-link" id="co-user-view">User-Ansicht</a>
+    </div>
+  </header>
+
+  <main class="co-shell co-shell-wide">
+    <section class="co-main">
+      <div id="co-gate" class="co-gate hidden">
+        <h2>Creator login required</h2>
+        <p>Melde dich unter Konto mit deiner Creator-E-Mail an. Kein Admin-Token nötig.</p>
+        <a class="co-btn" href="/?tab=konto&auth=login">Zur Konto-Anmeldung</a>
+      </div>
+
+      <!-- ROOM: CABIN — boss decisions → work list -->
+      <div id="panel-cabin" class="co-panel">
+        <div class="co-panel-head">
+          <div>
+            <h2>Cabin · Decision HQ</h2>
+            <p>Dein Kommando-Chat. Schreib Tasks für Nova/Sam/Mira auf einmal — sie arbeiten im Raum Work.</p>
+          </div>
+          <button type="button" class="co-btn" id="co-goto-work">→ Work</button>
+        </div>
+        <div class="co-cabin-grid">
+          <div class="co-cabin-chat">
+            <div id="co-cabin-log" class="co-ai-log" aria-live="polite"></div>
+            <form id="co-cabin-form" class="co-ai-form">
+              <textarea id="co-cabin-input" rows="3" placeholder="Beispiel:&#10;Sam: Temp-Passwort für user@mail.com&#10;Mira: Antworte auf Chat #12 freundlich&#10;Nova: Priorisiere offene Bugs"></textarea>
+              <button type="submit" class="co-btn" id="co-cabin-send">Tasks anlegen</button>
+            </form>
+            <p class="co-muted">Tipp: Eine Zeile pro Staff mit Name: Auftrag — alles landet auf der Work-Liste.</p>
+          </div>
+          <div class="co-cabin-list-wrap">
+            <div class="co-row co-cabin-list-head">
+              <h3 class="co-h3">Work-Liste</h3>
+              <button type="button" class="co-btn ghost tiny" id="co-cabin-refresh">Refresh</button>
+            </div>
+            <div id="co-cabin-tasks" class="co-cabin-tasks"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROOM: ACCESS — creator-only user/customer data -->
+      <div id="panel-access" class="co-panel hidden">
+        <div class="co-panel-head">
+          <div>
+            <h2>Access · Dein Schreibtisch</h2>
+            <p>Nur für dich: Nutzer-/Kundendaten, Historie, Temp-Passwort. Staff hilft nur wenn du tickst.</p>
+          </div>
+        </div>
+        <div class="co-auto-bar">
+          <label class="co-check"><input type="checkbox" id="co-access-assist" /> Staff darf Access-Jobs mithelfen</label>
+          <span id="co-access-status" class="co-muted">Alte Passwörter sind nie lesbar — nur Temp-Passwort / Reset-Code.</span>
+        </div>
+        <div id="co-users-panel" class="co-users-panel">
+          <div class="co-row">
+            <input id="co-user-q" type="search" placeholder="E-Mail oder Name suchen…" />
+            <button type="button" class="co-btn ghost" id="co-user-search">Suchen</button>
+          </div>
+          <div id="co-users-list" class="co-users-list"></div>
+          <div id="co-user-detail" class="co-user-detail hidden"></div>
+        </div>
+      </div>
+
+      <!-- ROOM: WORK — chats + staff floor + control gates -->
+      <div id="panel-work" class="co-panel hidden">
+        <div class="co-panel-head">
+          <div>
+            <h2>Work · Ops Floor</h2>
+            <p>Staff-Raum + Kunden-Chats + Gates. Zurück zur Cabin für Entscheidungen.</p>
+          </div>
+          <button type="button" class="co-btn ghost" id="co-back-cabin">← Cabin</button>
+        </div>
+        <aside class="co-nav co-nav-inline" role="tablist">
+          <button type="button" class="co-tab is-on" data-tab="chats" id="tab-chats">Chats <span id="co-chat-badge" class="co-badge hidden">0</span></button>
+          <button type="button" class="co-tab" data-tab="ai" id="tab-ai">Staff</button>
+          <button type="button" class="co-tab" data-tab="control" id="tab-control">Control</button>
+        </aside>
+
+        <div id="panel-chats" class="co-panel co-subpanel">
+          <div class="co-panel-head">
+            <div>
+              <h2>Chats</h2>
+              <p>Kunden-Queue · Pin · Priority · AI draft/send.</p>
+              <p id="co-chat-stats" class="co-muted co-chat-stats"></p>
+            </div>
+            <div class="co-row">
+              <button type="button" class="co-btn ghost" id="co-chats-refresh">Refresh</button>
+            </div>
+          </div>
+          <div class="wa-shell">
+            <aside class="wa-list" id="wa-list"></aside>
+            <section class="wa-main">
+              <div id="wa-empty" class="wa-empty">Wähle einen Chat links.</div>
+              <div id="wa-room" class="wa-room hidden">
+                <header class="wa-head">
+                  <div>
+                    <strong id="wa-name">…</strong>
+                    <span id="wa-sub" class="co-muted"></span>
+                  </div>
+                  <div class="wa-head-actions">
+                    <button type="button" class="co-btn ghost tiny" id="wa-pin">Pin</button>
+                    <select id="wa-priority" aria-label="Priority">
+                      <option value="1">P1 high</option>
+                      <option value="2">P2</option>
+                      <option value="3" selected>P3</option>
+                      <option value="4">P4</option>
+                      <option value="5">P5 low</option>
+                    </select>
+                    <select id="wa-agent" aria-label="AI agent">
+                      <option value="mira" selected>Mira</option>
+                      <option value="sam">Sam</option>
+                      <option value="nova">Nova</option>
+                    </select>
+                    <button type="button" class="co-btn tiny" id="wa-ai-draft">AI draft</button>
+                    <button type="button" class="co-btn tiny" id="wa-ai-send">AI send</button>
+                    <button type="button" class="co-btn ghost tiny" id="wa-close">Close</button>
+                  </div>
+                </header>
+                <div id="wa-thread" class="wa-thread"></div>
+                <form id="wa-form" class="wa-form">
+                  <textarea id="wa-input" rows="2" placeholder="Nachricht…"></textarea>
+                  <button type="submit" class="co-btn" id="wa-send">Senden</button>
+                </form>
+                <p id="wa-status" class="co-muted"></p>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div id="panel-ai" class="co-panel co-subpanel hidden">
+          <div class="co-panel-head">
+            <div>
+              <h2>Staff Floor</h2>
+              <p>Nova · Sam · Mira — Cabin-Tasks + Chats, Auto-Run 1×1, Handoffs.</p>
+            </div>
+            <div class="co-row">
+              <button type="button" class="co-btn ghost" id="co-load-briefing">Nova Report</button>
+              <button type="button" class="co-btn" id="co-auto-run" aria-pressed="false">Auto-Run Aus</button>
+            </div>
+          </div>
+          <div id="co-auto-bar" class="co-auto-bar">
+            <label class="co-check"><input type="checkbox" id="co-auto-loop" /> Selbst regulieren</label>
+            <span id="co-floor-chip" class="co-floor-chip">Workboard …</span>
+            <span id="co-auto-status" class="co-muted">Aus — Cabin-Tasks + Chats nach Alter/Prio.</span>
+          </div>
+          <div id="co-staff" class="co-staff" role="tablist" aria-label="Staff agents"></div>
+          <p id="co-staff-blurb" class="co-muted"></p>
+          <div id="co-ai-log" class="co-ai-log" aria-live="polite"></div>
+          <div id="co-decisions" class="co-decisions hidden"></div>
+          <div class="co-ai-quick" id="co-ai-quick"></div>
+          <form id="co-ai-form" class="co-ai-form">
+            <textarea id="co-ai-input" rows="2" placeholder="Befehl an Staff im Work-Raum…"></textarea>
+            <button type="submit" class="co-btn" id="co-ai-send">Senden</button>
+          </form>
+        </div>
+
+        <div id="panel-control" class="co-panel co-subpanel hidden">
+          <div class="co-panel-head">
+            <div>
+              <h2>Control · Gates</h2>
+              <p>Seiten an/aus + Nutzer warnen/sperren. Kundendaten-Suche → Access.</p>
+            </div>
+            <div class="co-row">
+              <button type="button" class="co-btn ghost" id="co-goto-access">→ Access</button>
+              <button type="button" class="co-btn ghost" id="co-control-refresh">Refresh</button>
+            </div>
+          </div>
+          <div class="co-subtabs" id="co-page-tabs">
+            <button type="button" class="is-on" data-page="location">Standort</button>
+            <button type="button" data-page="payment">Zahlung</button>
+            <button type="button" data-page="markets">Märkte</button>
+            <button type="button" data-page="liste">Liste</button>
+            <button type="button" data-page="users">Nutzer-Aktion</button>
+          </div>
+          <div id="co-page-editor" class="co-page-editor"></div>
+          <div id="co-users-panel-work" class="co-users-panel hidden">
+            <p class="co-muted">Für Daten-Lookup &amp; Temp-Passwort nutze <strong>Access</strong>. Hier: schnelle Moderation.</p>
+            <div class="co-row">
+              <input id="co-user-q-work" type="search" placeholder="E-Mail für Warn/Ban…" />
+              <button type="button" class="co-btn ghost" id="co-user-search-work">Suchen</button>
+            </div>
+            <div id="co-users-list-work" class="co-users-list"></div>
+            <div id="co-user-detail-work" class="co-user-detail hidden"></div>
+          </div>
+          <p id="co-control-status" class="co-muted"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/creator-ops/static/creator-ops.js?v=co12"></script>
+</body>
+</html>

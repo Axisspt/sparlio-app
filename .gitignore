@@ -13,8 +13,7 @@ data/backups/*.sqlite3
 data/creator_docs/
 data/creator_moderation.sqlite3
 data/creator_cabin.sqlite3
-# Private Creator Ops suite — keep on local machine only (do not push to Render)
-creator-ops/
+# Creator Ops ships with the app. Local databases stay off git.
 !data/.gitkeep
 !data/backups/.gitkeep
 node_modules/
