@@ -1599,13 +1599,43 @@ _SURVEY_ASK = re.compile(
 )
 
 _Q_NAMES = (
-    "Q1 task suitability",
-    "Q2 self-descriptiveness",
-    "Q3 expectations",
-    "Q4 learnability",
-    "Q5 controllability",
-    "Q6 error tolerance",
-    "Q7 individualization",
+    "1 Aufgabenangemessenheit: shopping planning",
+    "2 Aufgabenangemessenheit: no unnecessary steps",
+    "3 Selbstbeschreibungsfaehigkeit: buttons and icons",
+    "4 Selbstbeschreibungsfaehigkeit: next action",
+    "5 Erwartungskonformitaet: reacts as expected",
+    "6 Erwartungskonformitaet: consistent views",
+    "7 Erlernbarkeit: learned quickly",
+    "8 Erlernbarkeit: discovered functions",
+    "9 Steuerbarkeit: own the flow",
+    "10 Steuerbarkeit: change or interrupt",
+    "11 Robustheit: mistakes easy to correct",
+    "12 Robustheit: helps avoid mistakes",
+    "13 Benutzerbindung: pleasant to use",
+    "14 Benutzerbindung: would use daily",
+    "15 Individualisierbarkeit: adapt the display",
+    "16 Individualisierbarkeit: options are enough",
+)
+_PRINCIPLES = (
+    ("Aufgabenangemessenheit", 1, 2),
+    ("Selbstbeschreibungsfaehigkeit", 3, 4),
+    ("Erwartungskonformitaet", 5, 6),
+    ("Erlernbarkeit", 7, 8),
+    ("Steuerbarkeit", 9, 10),
+    ("Robustheit gegen Benutzungsfehler", 11, 12),
+    ("Benutzerbindung", 13, 14),
+    ("Individualisierbarkeit Zusatz", 15, 16),
+)
+_TASKS = (
+    "T1 list with 5 items",
+    "T2 compare two markets",
+    "T3 find an offer",
+    "T4 delete and restore",
+    "T5 change text size",
+    "T6 recipe for 2 people",
+    "T7 alternative ingredient",
+    "T8 pickup and payment, no pay",
+    "T9 change address (extra)",
 )
 
 
@@ -1672,14 +1702,27 @@ def build_survey_report_files(user: Dict[str, Any], include_pack: bool = True) -
                     ),
                 ]
             )
+            tasks = survey.get("tasks") or []
+            pack.append(
+                "tasks="
+                + "".join(
+                    ("Y" if idx < len(tasks) and tasks[idx] else "N")
+                    for idx in range(9)
+                )
+            )
+            notes = survey.get("task_notes") or []
+            for idx in range(9):
+                note = notes[idx] if idx < len(notes) else ""
+                if note:
+                    pack.append(_pdf_safe(f"T{idx + 1} help/mistake: {note}"))
             for idx, name in enumerate(_Q_NAMES, start=1):
                 pack.append(_pdf_safe(f"{name}: {survey.get('q' + str(idx)) if survey.get('q' + str(idx)) is not None else '-'}"))
             pack.extend(
                 [
-                    _pdf_safe(f"D1: {survey.get('d1') or '-'}"),
-                    _pdf_safe(f"D2: {survey.get('d2') or '-'} {survey.get('d2_note') or ''}"),
-                    _pdf_safe(f"D3: {survey.get('d3') or '-'}"),
-                    _pdf_safe(f"D4: {survey.get('d4') or '-'} {survey.get('d4_why') or ''}"),
+                    _pdf_safe(f"Useful: {survey.get('d1') or '-'}"),
+                    _pdf_safe(f"Hesitated: {survey.get('d2') or '-'}"),
+                    _pdf_safe(f"Improve: {survey.get('d3') or '-'}"),
+                    _pdf_safe(f"Trust prices and stock: {survey.get('d4') or '-'}"),
                     "",
                 ]
             )
@@ -1696,7 +1739,8 @@ def build_survey_report_files(user: Dict[str, Any], include_pack: bool = True) -
         _pdf_safe(f"By: {user.get('email') or 'creator'}"),
         f"Real submissions: {len(surveys)}",
         "Means use only people who submitted that question.",
-        "P1-P8 slots with no submission stay empty. Do not invent scores.",
+        "Only real submissions are counted. Do not invent scores.",
+        "T9 is extra and is counted separately from T1-T8.",
         "",
     ]
     for idx, name in enumerate(_Q_NAMES, start=1):
@@ -1704,20 +1748,28 @@ def build_survey_report_files(user: Dict[str, Any], include_pack: bool = True) -
         avg = _mean(vals)
         analysis.append(f"{name}: n={len(vals)} mean={avg if avg is not None else '-'}")
     analysis.append("")
-    analysis.append("Excel sheet columns use a different order. Means for that sheet:")
-    excel_order = (
-        (1, "Excel Q1 Aufgabenangemessenheit", "q1"),
-        (2, "Excel Q2 Steuerbarkeit", "q5"),
-        (3, "Excel Q3 Fehlertoleranz", "q6"),
-        (4, "Excel Q4 Selbstbeschreibungsfaehigkeit", "q2"),
-        (5, "Excel Q5 Erwartungskonformitaet", "q3"),
-        (6, "Excel Q6 Individualisierbarkeit", "q7"),
-        (7, "Excel Q7 Lernfoerderlichkeit", "q4"),
-    )
-    for _n, label, key in excel_order:
-        vals = [float(s.get(key)) for s in surveys if isinstance(s.get(key), (int, float))]
+    analysis.append("Principle means use both items of that principle.")
+    for label, first, second in _PRINCIPLES:
+        vals = []
+        for survey in surveys:
+            for idx in (first, second):
+                value = survey.get("q" + str(idx))
+                if isinstance(value, (int, float)):
+                    vals.append(float(value))
         avg = _mean(vals)
         analysis.append(f"{label}: n={len(vals)} mean={avg if avg is not None else '-'}")
+    analysis.append("")
+    analysis.append("Tasks marked done")
+    for idx, label in enumerate(_TASKS):
+        done = 0
+        seen = 0
+        for survey in surveys:
+            tasks = survey.get("tasks") or []
+            if idx < len(tasks):
+                seen += 1
+                if tasks[idx]:
+                    done += 1
+        analysis.append(f"{label}: {done}/{seen}")
     analysis.append("")
     analysis.append("Debrief, one line per submission")
     if not surveys:
@@ -1726,10 +1778,10 @@ def build_survey_report_files(user: Dict[str, Any], include_pack: bool = True) -
         analysis.append(
             _pdf_safe(
                 f"{survey.get('participant_id') or survey.get('id')}: "
-                f"hesitated={survey.get('d1') or '-'} | "
-                f"trusted stock={survey.get('d2') or '-'} | "
-                f"address replaced route={survey.get('d3') or '-'} | "
-                f"would pay={survey.get('d4') or '-'}"
+                f"useful={survey.get('d1') or '-'} | "
+                f"hesitated={survey.get('d2') or '-'} | "
+                f"improve={survey.get('d3') or '-'} | "
+                f"trust={survey.get('d4') or '-'}"
             )
         )
     files.append(
@@ -1753,12 +1805,19 @@ def build_survey_report_files(user: Dict[str, Any], include_pack: bool = True) -
         "q5",
         "q6",
         "q7",
+        "q8",
+        "q9",
+        "q10",
+        "q11",
+        "q12",
+        "q13",
+        "q14",
+        "q15",
+        "q16",
         "d1",
         "d2",
-        "d2_note",
         "d3",
         "d4",
-        "d4_why",
         "email",
     ]
     rows = []

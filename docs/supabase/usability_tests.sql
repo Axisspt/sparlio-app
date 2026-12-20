@@ -16,6 +16,15 @@ create table if not exists public.usability_tests (
   q5 smallint,
   q6 smallint,
   q7 smallint,
+  q8 smallint,
+  q9 smallint,
+  q10 smallint,
+  q11 smallint,
+  q12 smallint,
+  q13 smallint,
+  q14 smallint,
+  q15 smallint,
+  q16 smallint,
   d1 text,
   d2 text,
   d2_note text,
@@ -35,8 +44,28 @@ create table if not exists public.usability_tests (
   constraint usability_tests_q4_chk check (q4 is null or q4 between 1 and 5),
   constraint usability_tests_q5_chk check (q5 is null or q5 between 1 and 5),
   constraint usability_tests_q6_chk check (q6 is null or q6 between 1 and 5),
-  constraint usability_tests_q7_chk check (q7 is null or q7 between 1 and 5)
+  constraint usability_tests_q7_chk check (q7 is null or q7 between 1 and 5),
+  constraint usability_tests_q8_chk check (q8 is null or q8 between 1 and 5),
+  constraint usability_tests_q9_chk check (q9 is null or q9 between 1 and 5),
+  constraint usability_tests_q10_chk check (q10 is null or q10 between 1 and 5),
+  constraint usability_tests_q11_chk check (q11 is null or q11 between 1 and 5),
+  constraint usability_tests_q12_chk check (q12 is null or q12 between 1 and 5),
+  constraint usability_tests_q13_chk check (q13 is null or q13 between 1 and 5),
+  constraint usability_tests_q14_chk check (q14 is null or q14 between 1 and 5),
+  constraint usability_tests_q15_chk check (q15 is null or q15 between 1 and 5),
+  constraint usability_tests_q16_chk check (q16 is null or q16 between 1 and 5)
 );
+
+-- Existing tables created before q8-q16:
+alter table public.usability_tests add column if not exists q8 smallint;
+alter table public.usability_tests add column if not exists q9 smallint;
+alter table public.usability_tests add column if not exists q10 smallint;
+alter table public.usability_tests add column if not exists q11 smallint;
+alter table public.usability_tests add column if not exists q12 smallint;
+alter table public.usability_tests add column if not exists q13 smallint;
+alter table public.usability_tests add column if not exists q14 smallint;
+alter table public.usability_tests add column if not exists q15 smallint;
+alter table public.usability_tests add column if not exists q16 smallint;
 
 alter table public.usability_tests enable row level security;
 

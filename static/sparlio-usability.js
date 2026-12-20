@@ -5,7 +5,9 @@
 (function (global) {
   "use strict";
 
-  var DRAFT_KEY = "sparlio_usability_draft_v1";
+  var DRAFT_KEY = "sparlio_usability_draft_v2";
+  var TASK_COUNT = 9;
+  var Q_COUNT = 16;
   var COPY = {
     de: {
       button: "Usability-Test",
@@ -441,76 +443,102 @@
   var SHEET = {
     en: {
       title: "sparlio. — Usability user test & survey",
-      proto: "Prototype: sparlio · about 12 minutes",
-      instr: "Please test the app as you would during a normal grocery trip. Stock lights and euro totals are simulated estimates. Do not make any real payment.",
+      proto: "Prototype: sparlio · about 25 minutes · test data only",
+      instr: "Use test data only. Do not enter real payment or account details. Stock and euro totals are estimates. Do not make a real payment.",
       part1: "Part 1 · Test tasks",
       part2: "Part 2 · Questionnaire",
-      part3: "Part 3 · Short debrief",
+      part3: "Part 3 · Debrief",
       colTask: "Task",
-      colDo: "What to do",
+      colDo: "Success when",
       colDone: "Done?",
       date: "Date",
       time: "Total time (min)",
-      doneAll: "Completed all tasks?",
-      scale: "Circle one number. 1 = strongly disagree · 3 = neutral · 5 = strongly agree. Tap again to clear.",
-      why: "Why?",
-      d1: "Where did you hesitate or get stuck?",
-      d2: "Did you trust the stock lights (Da / Angebot / Fehlt) as real live shelf data?",
-      d3: "After changing the address (task 4), did the shops and route visibly update?",
-      d4: "Would you rely on the estimated euro total to pay directly?",
+      taskNote: "T9 is extra. You can skip it.",
+      helpNote: "Help / mistake (optional)",
+      scale: "Choose one number. 1 = strongly disagree · 3 = neutral · 5 = strongly agree. Tap again to clear.",
+      note: "Own questionnaire based on DIN EN ISO 9241-110:2020. It is not a validated measuring instrument.",
+      d1: "What was useful for you?",
+      d2: "Where did you hesitate or have problems?",
+      d3: "What would you improve?",
+      d4: "Do you trust the displayed prices and stock? Why or why not?",
       tasks: [
-        ["Set your address", "Open Standort wählen, enter a street or city (or use GPS), and tap Wählen."],
-        ["Create a list", "On Start, type Milch, Brot, Eier, tap Suchen, check Artikel prüfen, and confirm."],
-        ["Check market stock", "Read Da / Angebot / Fehlt and the route. Widen the radius (1–10 km) if needed."],
-        ["Change address", "Switch to a different city or address and check if shops and the route update."],
-        ["Order summary", "Tap Direkt bestellen, read the item list and estimated total. Stop before paying."],
-        ["Account (optional)", "Open Konto and note how login or new-account confirmation works."]
+        ["Create a list with 5 items", "5 items are on the list."],
+        ["Compare two markets", "You found a price comparison."],
+        ["Find an offer for one item", "The offer is identified correctly."],
+        ["Delete an item and restore it", "The item is back on the list."],
+        ["Change the text size", "A different size is set."],
+        ["Find a recipe for 2 people", "A matching recipe is shown."],
+        ["Find an alternative ingredient", "An alternative is shown."],
+        ["Choose pickup and a payment method", "The choice is visible. Do not pay."],
+        ["Change the address (optional)", "Shops and the route match the new address."]
       ],
       qs: [
-        ["Q1", "Task suitability", "Aufgabenangemessenheit", "I could finish my shopping plan without unnecessary steps."],
-        ["Q2", "Self-descriptiveness", "Selbstbeschreibungsfähigkeit", "The labels (Da / Angebot / Fehlt) and prices were clear."],
-        ["Q3", "Conformity with expectations", "Erwartungskonformität", "The app behaved the way I expected a shopping app to behave."],
-        ["Q4", "Learnability", "Lernförderlichkeit", "I understood how to use the app quickly without a manual."],
-        ["Q5", "Controllability", "Steuerbarkeit", "I could easily control the radius, address, and my list."],
-        ["Q6", "Error tolerance", "Fehlertoleranz", "If I made a mistake, the app helped me recover easily."],
-        ["Q7", "Individualization", "Individualisierbarkeit", "The app adapted well to my personal shopping needs."]
+        ["1", "Task suitability", "Aufgabenangemessenheit", "The app supports me in planning my shopping."],
+        ["2", "Task suitability", "Aufgabenangemessenheit", "I reach my goal without unnecessary steps."],
+        ["3", "Self-descriptiveness", "Selbstbeschreibungsfähigkeit", "Buttons and icons are understandable."],
+        ["4", "Self-descriptiveness", "Selbstbeschreibungsfähigkeit", "I know which action is possible next."],
+        ["5", "Conformity with expectations", "Erwartungskonformität", "The app reacts as expected."],
+        ["6", "Conformity with expectations", "Erwartungskonformität", "Operation is consistent across the views."],
+        ["7", "Learnability", "Erlernbarkeit", "I was able to learn how to use the app quickly."],
+        ["8", "Learnability", "Erlernbarkeit", "I could discover new functions myself."],
+        ["9", "Controllability", "Steuerbarkeit", "I can decide the course of the interaction myself."],
+        ["10", "Controllability", "Steuerbarkeit", "I can change or interrupt what I am doing."],
+        ["11", "Robustness against user errors", "Robustheit gegen Benutzungsfehler", "Mistakes are easy to correct."],
+        ["12", "Robustness against user errors", "Robustheit gegen Benutzungsfehler", "The app helps me avoid mistakes."],
+        ["13", "User engagement", "Benutzerbindung", "I find using the app pleasant."],
+        ["14", "User engagement", "Benutzerbindung", "I would use the app in everyday life."],
+        ["15", "Individualization (extra)", "Individualisierbarkeit (Zusatz)", "I can adapt the display to my needs."],
+        ["16", "Individualization (extra)", "Individualisierbarkeit (Zusatz)", "The adaptation options are sufficient."]
       ]
     },
     de: {
       title: "sparlio. — Usability-Test und Fragebogen",
-      proto: "Prototyp: sparlio · etwa 12 Minuten",
-      instr: "Teste die App wie bei einem normalen Einkauf. Bestand und Euro-Summen sind Schätzungen. Keine echte Zahlung.",
+      proto: "Prototyp: sparlio · etwa 25 Minuten · nur Testdaten",
+      instr: "Nur Testdaten verwenden. Keine echten Zahlungs- oder Kontodaten eingeben. Bestand und Euro-Summen sind Schätzungen. Keine echte Zahlung.",
       part1: "Teil 1 · Testaufgaben",
       part2: "Teil 2 · Fragebogen",
-      part3: "Teil 3 · Kurze Nachbesprechung",
+      part3: "Teil 3 · Nachbesprechung",
       colTask: "Aufgabe",
-      colDo: "Was tun",
+      colDo: "Erfolgskriterium",
       colDone: "Erledigt?",
       date: "Datum",
       time: "Gesamtzeit (Min.)",
-      doneAll: "Alle Aufgaben abgeschlossen?",
-      scale: "Eine Zahl wählen. 1 = stimme überhaupt nicht zu · 3 = neutral · 5 = stimme voll zu. Nochmal tippen löscht.",
-      why: "Warum?",
-      d1: "Wo hast du gezögert oder bist du hängen geblieben?",
-      d2: "Hast du die Bestandsanzeigen (Da / Angebot / Fehlt) für einen echten Live-Regalbestand gehalten?",
-      d3: "Nach dem Adresswechsel (Aufgabe 4): haben sich Läden und Route sichtbar aktualisiert?",
-      d4: "Würdest du dich auf die geschätzte Euro-Summe verlassen und direkt zahlen?",
+      taskNote: "T9 ist ein Zusatz. Du kannst ihn auslassen.",
+      helpNote: "Hilfe / Fehler (optional)",
+      scale: "Eine Zahl wählen. 1 = stimme gar nicht zu · 3 = neutral · 5 = stimme vollständig zu. Nochmal tippen löscht.",
+      note: "Eigener normorientierter Fragebogen (DIN EN ISO 9241-110:2020), kein validiertes Messinstrument.",
+      d1: "Was war für dich nützlich?",
+      d2: "Wo hast du gezögert oder Probleme gehabt?",
+      d3: "Was würdest du verbessern?",
+      d4: "Vertraust du den angezeigten Preisen und Beständen? Warum oder warum nicht?",
       tasks: [
-        ["Adresse setzen", "Standort wählen öffnen, Straße oder Stadt eingeben (oder GPS) und auf Wählen tippen."],
-        ["Liste anlegen", "Auf Start Milch, Brot, Eier eingeben, Suchen tippen, Artikel prüfen und bestätigen."],
-        ["Bestand lesen", "Da / Angebot / Fehlt und die Route lesen. Umkreis bei Bedarf auf 1–10 km stellen."],
-        ["Adresse wechseln", "Andere Stadt oder Adresse wählen und prüfen, ob Läden und Route sich ändern."],
-        ["Bestellübersicht", "Direkt bestellen öffnen, Liste und geschätzte Summe lesen. Vor dem Bezahlen stoppen."],
-        ["Konto (optional)", "Konto öffnen und notieren, wie Anmeldung oder Bestätigung funktioniert."]
+        ["Liste mit 5 Artikeln erstellen", "5 Artikel sind vorhanden."],
+        ["Zwei Märkte vergleichen", "Preisvergleich gefunden."],
+        ["Angebot für einen Artikel finden", "Angebot richtig identifiziert."],
+        ["Artikel löschen und wiederherstellen", "Artikel ist wieder in der Liste."],
+        ["Schriftgröße ändern", "Andere Größe ist eingestellt."],
+        ["Rezept für 2 Personen finden", "Passendes Rezept wird angezeigt."],
+        ["Alternative Zutat finden", "Alternative wird angezeigt."],
+        ["Abholung und Zahlungsart auswählen", "Auswahl ist sichtbar. Keine Zahlung."],
+        ["Adresse ändern (optional)", "Märkte und Route passen zur neuen Adresse."]
       ],
       qs: [
-        ["Q1", "Aufgabenangemessenheit", "Task suitability", "Ich konnte meinen Einkaufsplan ohne überflüssige Schritte abschließen."],
-        ["Q2", "Selbstbeschreibungsfähigkeit", "Self-descriptiveness", "Die Anzeigen Da / Angebot / Fehlt und die Preise waren klar."],
-        ["Q3", "Erwartungskonformität", "Conformity with expectations", "Die App hat sich so verhalten, wie ich es von einer Einkaufs-App erwartet habe."],
-        ["Q4", "Lernförderlichkeit", "Learnability", "Ich habe die App schnell ohne Anleitung verstanden."],
-        ["Q5", "Steuerbarkeit", "Controllability", "Ich konnte Umkreis, Adresse und Liste leicht steuern."],
-        ["Q6", "Fehlertoleranz", "Error tolerance", "Wenn ich einen Fehler gemacht habe, hat mir die App geholfen, leicht weiterzumachen."],
-        ["Q7", "Individualisierbarkeit", "Individualization", "Die App hat sich gut an meine Einkaufsbedürfnisse angepasst."]
+        ["1", "Aufgabenangemessenheit", "Task suitability", "Die App unterstützt mich bei der Einkaufsplanung."],
+        ["2", "Aufgabenangemessenheit", "Task suitability", "Ich erreiche mein Ziel ohne unnötige Schritte."],
+        ["3", "Selbstbeschreibungsfähigkeit", "Self-descriptiveness", "Schaltflächen und Symbole sind verständlich."],
+        ["4", "Selbstbeschreibungsfähigkeit", "Self-descriptiveness", "Ich weiß, welche Aktion als Nächstes möglich ist."],
+        ["5", "Erwartungskonformität", "Conformity with expectations", "Die App reagiert wie erwartet."],
+        ["6", "Erwartungskonformität", "Conformity with expectations", "Die Bedienung ist über die Ansichten hinweg einheitlich."],
+        ["7", "Erlernbarkeit", "Learnability", "Ich konnte die Bedienung schnell erlernen."],
+        ["8", "Erlernbarkeit", "Learnability", "Neue Funktionen konnte ich selbst entdecken."],
+        ["9", "Steuerbarkeit", "Controllability", "Ich kann den Bedienablauf selbst bestimmen."],
+        ["10", "Steuerbarkeit", "Controllability", "Ich kann Vorgänge ändern oder unterbrechen."],
+        ["11", "Robustheit gegen Benutzungsfehler", "Robustness against user errors", "Fehler lassen sich einfach korrigieren."],
+        ["12", "Robustheit gegen Benutzungsfehler", "Robustness against user errors", "Die App hilft mir, Fehler zu vermeiden."],
+        ["13", "Benutzerbindung", "User engagement", "Die Nutzung empfinde ich als angenehm."],
+        ["14", "Benutzerbindung", "User engagement", "Ich würde die App im Alltag verwenden."],
+        ["15", "Individualisierbarkeit (Zusatz)", "Individualization (extra)", "Ich kann die Darstellung an meine Bedürfnisse anpassen."],
+        ["16", "Individualisierbarkeit (Zusatz)", "Individualization (extra)", "Die Anpassungsmöglichkeiten sind ausreichend."]
       ]
     }
   };
@@ -525,14 +553,13 @@
       participantFree: "",
       completed: "",
       minutes: "",
-      tasks: [false, false, false, false, false, false],
-      q: [0, 0, 0, 0, 0, 0, 0],
+      tasks: [false, false, false, false, false, false, false, false, false],
+      taskNotes: ["", "", "", "", "", "", "", "", ""],
+      q: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       d1: "",
       d2: "",
-      d2note: "",
       d3: "",
       d4: "",
-      d4why: "",
       opened_at: Date.now() / 1000
     };
   }
@@ -550,16 +577,17 @@
       base.minutes = data.minutes === 0 || data.minutes ? String(data.minutes) : "";
       base.d1 = String(data.d1 || "");
       base.d2 = String(data.d2 || "");
-      base.d2note = String(data.d2note || "");
       base.d3 = String(data.d3 || "");
       base.d4 = String(data.d4 || "");
-      base.d4why = String(data.d4why || "");
       base.opened_at = Number(data.opened_at) || base.opened_at;
       if (Array.isArray(data.tasks)) {
-        for (var t = 0; t < 6; t++) base.tasks[t] = !!data.tasks[t];
+        for (var t = 0; t < TASK_COUNT; t++) base.tasks[t] = !!data.tasks[t];
+      }
+      if (Array.isArray(data.taskNotes)) {
+        for (var nte = 0; nte < TASK_COUNT; nte++) base.taskNotes[nte] = String(data.taskNotes[nte] || "");
       }
       if (Array.isArray(data.q)) {
-        for (var i = 0; i < 7; i++) {
+        for (var i = 0; i < Q_COUNT; i++) {
           var n = Number(data.q[i] || 0);
           base.q[i] = n >= 1 && n <= 5 ? n : 0;
         }
@@ -586,7 +614,8 @@
     if (!draft) return false;
     if (draft.participant || draft.participantFree || draft.completed) return true;
     if ((draft.tasks || []).some(Boolean)) return true;
-    if (draft.d1 || draft.d2 || draft.d2note || draft.d3 || draft.d4 || draft.d4why) return true;
+    if ((draft.taskNotes || []).some(function (text) { return String(text || "").trim(); })) return true;
+    if (draft.d1 || draft.d2 || draft.d3 || draft.d4) return true;
     return (draft.q || []).some(function (n) {
       return n >= 1;
     });
@@ -600,20 +629,21 @@
       participant_id: pid,
       completed: draft.completed || "",
       minutes: minutes,
-      tasks: (draft.tasks || []).slice(0, 6),
+      tasks: (draft.tasks || []).slice(0, TASK_COUNT),
+      task_notes: (draft.taskNotes || []).slice(0, TASK_COUNT).map(function (text) {
+        return String(text || "").trim();
+      }),
       d1: draft.d1 || "",
       d2: draft.d2 || "",
-      d2_note: draft.d2note || "",
       d3: draft.d3 || "",
       d4: draft.d4 || "",
-      d4_why: draft.d4why || "",
       language: langCode(),
       opened_at: draft.opened_at || Date.now() / 1000,
       page: (global.location && location.pathname) || "/",
       user_email: "",
       honeypot: ""
     };
-    for (var i = 1; i <= 7; i++) {
+    for (var i = 1; i <= Q_COUNT; i++) {
       var score = draft.q[i - 1];
       body["q" + i] = score >= 1 && score <= 5 ? score : null;
     }
@@ -645,20 +675,12 @@
       body.language,
       body.completed,
       body.minutes,
-      body.q1,
-      body.q2,
-      body.q3,
-      body.q4,
-      body.q5,
-      body.q6,
-      body.q7,
       body.d1,
       body.d2,
-      body.d2_note,
       body.d3,
-      body.d4,
-      body.d4_why
+      body.d4
     ];
+    for (var qi = 1; qi <= Q_COUNT; qi++) cells.splice(3 + qi, 0, body["q" + qi]);
     return cells.map(csvEscape).join(",");
   }
 
@@ -765,15 +787,12 @@
     el("sp-ut-date").textContent = livedDate();
     el("sp-ut-time-label").textContent = doc.time;
     el("sp-ut-time").textContent = String(livedMinutes());
-    el("sp-ut-done-label").textContent = doc.doneAll;
+    el("sp-ut-task-note").textContent = doc.taskNote;
     el("sp-ut-scale").textContent = doc.scale;
+    el("sp-ut-note").textContent = doc.note;
     el("sp-ut-close").setAttribute("aria-label", tr("close"));
     el("sp-ut-submit").textContent = tr("submit");
     el("sp-ut-clear").textContent = tr("clear");
-    el("sp-ut-done").innerHTML = choiceButtons("completed", [
-      { value: "yes", label: tr("yes") },
-      { value: "no", label: tr("no") }
-    ], draft.completed);
     var tasks = el("sp-ut-tasks");
     tasks.innerHTML =
       "<tr><th>#</th><th>" +
@@ -786,7 +805,7 @@
     doc.tasks.forEach(function (row, index) {
       var trRow = document.createElement("tr");
       trRow.innerHTML =
-        "<td>" +
+        "<td>T" +
         (index + 1) +
         "</td><td>" +
         esc(row[0]) +
@@ -800,6 +819,17 @@
         (draft.tasks[index] ? "✓" : "") +
         "</button></td>";
       tasks.appendChild(trRow);
+      var noteRow = document.createElement("tr");
+      noteRow.className = "sp-ut-help";
+      noteRow.innerHTML =
+        '<td colspan="4"><input type="text" maxlength="240" data-note="' +
+        index +
+        '" placeholder="' +
+        esc(doc.helpNote) +
+        '" value="' +
+        esc((draft.taskNotes || [])[index] || "") +
+        '" /></td>';
+      tasks.appendChild(noteRow);
     });
     var qs = el("sp-ut-qs");
     qs.innerHTML = "";
@@ -820,27 +850,14 @@
         "</div>";
       qs.appendChild(block);
     });
-    el("sp-ut-d1-label").textContent = "D1. " + doc.d1;
+    el("sp-ut-d1-label").textContent = doc.d1;
     el("sp-ut-d1").value = draft.d1;
-    el("sp-ut-d2-label").textContent = "D2. " + doc.d2;
-    el("sp-ut-d2").innerHTML = choiceButtons("d2", [
-      { value: "yes", label: tr("yes") },
-      { value: "no", label: tr("no") },
-      { value: "unsure", label: tr("unsure") }
-    ], draft.d2);
-    el("sp-ut-d3-label").textContent = "D3. " + doc.d3;
-    el("sp-ut-d3").innerHTML = choiceButtons("d3", [
-      { value: "yes", label: tr("yes") },
-      { value: "no", label: tr("no") },
-      { value: "unsure", label: tr("unsure") }
-    ], draft.d3);
-    el("sp-ut-d4-label").textContent = "D4. " + doc.d4;
-    el("sp-ut-d4").innerHTML = choiceButtons("d4", [
-      { value: "yes", label: tr("yes") },
-      { value: "no", label: tr("no") }
-    ], draft.d4);
-    el("sp-ut-d4why-label").textContent = doc.why;
-    el("sp-ut-d4why").value = draft.d4why;
+    el("sp-ut-d2-label").textContent = doc.d2;
+    el("sp-ut-d2").value = draft.d2;
+    el("sp-ut-d3-label").textContent = doc.d3;
+    el("sp-ut-d3").value = draft.d3;
+    el("sp-ut-d4-label").textContent = doc.d4;
+    el("sp-ut-d4").value = draft.d4;
     var chip = document.querySelector('#sp-fb-types [data-type="usability"]');
     if (chip) chip.textContent = tr("button");
   }
@@ -849,7 +866,14 @@
     if (!el("sp-ut-d1")) return;
     draft.participant = el("sp-ut-name").value || "";
     draft.d1 = el("sp-ut-d1").value || "";
-    draft.d4why = el("sp-ut-d4why").value || "";
+    draft.d2 = el("sp-ut-d2").value || "";
+    draft.d3 = el("sp-ut-d3").value || "";
+    draft.d4 = el("sp-ut-d4").value || "";
+    if (!draft.taskNotes) draft.taskNotes = ["", "", "", "", "", "", "", "", ""];
+    root.querySelectorAll("[data-note]").forEach(function (input) {
+      var noteIndex = Number(input.getAttribute("data-note"));
+      if (noteIndex >= 0 && noteIndex < TASK_COUNT) draft.taskNotes[noteIndex] = input.value || "";
+    });
     saveDraft(draft);
   }
 
@@ -871,17 +895,19 @@
       '<span id="sp-ut-time-label"></span><strong id="sp-ut-time"></strong>' +
       "</div>" +
       '<p id="sp-ut-instr"></p>' +
-      '<p class="sp-ut-label" id="sp-ut-done-label"></p><div id="sp-ut-done" class="sp-ut-choices"></div>' +
       '<h3 id="sp-ut-part1"></h3><table class="sp-ut-table" id="sp-ut-tasks"></table>' +
+      '<p id="sp-ut-task-note" class="sp-ut-scale"></p>' +
       '<h3 id="sp-ut-part2"></h3><p id="sp-ut-scale" class="sp-ut-scale"></p><div id="sp-ut-qs"></div>' +
+      '<p id="sp-ut-note" class="sp-ut-scale"></p>' +
       '<h3 id="sp-ut-part3"></h3>' +
       '<label class="sp-ut-label" id="sp-ut-d1-label" for="sp-ut-d1"></label>' +
       '<textarea id="sp-ut-d1" maxlength="800" rows="2"></textarea>' +
-      '<p class="sp-ut-label" id="sp-ut-d2-label"></p><div id="sp-ut-d2" class="sp-ut-choices"></div>' +
-      '<p class="sp-ut-label" id="sp-ut-d3-label"></p><div id="sp-ut-d3" class="sp-ut-choices"></div>' +
-      '<p class="sp-ut-label" id="sp-ut-d4-label"></p><div id="sp-ut-d4" class="sp-ut-choices"></div>' +
-      '<label class="sp-ut-label" id="sp-ut-d4why-label" for="sp-ut-d4why"></label>' +
-      '<input id="sp-ut-d4why" type="text" maxlength="400" />' +
+      '<label class="sp-ut-label" id="sp-ut-d2-label" for="sp-ut-d2"></label>' +
+      '<textarea id="sp-ut-d2" maxlength="800" rows="2"></textarea>' +
+      '<label class="sp-ut-label" id="sp-ut-d3-label" for="sp-ut-d3"></label>' +
+      '<textarea id="sp-ut-d3" maxlength="800" rows="2"></textarea>' +
+      '<label class="sp-ut-label" id="sp-ut-d4-label" for="sp-ut-d4"></label>' +
+      '<textarea id="sp-ut-d4" maxlength="800" rows="2"></textarea>' +
       '<p id="sp-ut-status" class="sp-ut-status"></p>' +
       '<div id="sp-ut-fallback" class="sp-ut-fallback" hidden>' +
       '<button type="button" id="sp-ut-json"></button><button type="button" id="sp-ut-csv"></button></div>' +
@@ -903,6 +929,7 @@
       }
       var score = ev.target.closest(".sp-ut-score");
       if (score) {
+        readInputs();
         var idx = Number(score.getAttribute("data-q")) - 1;
         var n = Number(score.getAttribute("data-n"));
         draft.q[idx] = draft.q[idx] === n ? 0 : n;
@@ -912,15 +939,19 @@
       }
       var tick = ev.target.closest("[data-task]");
       if (tick) {
+        readInputs();
         var taskIndex = Number(tick.getAttribute("data-task"));
         draft.tasks[taskIndex] = !draft.tasks[taskIndex];
         saveDraft(draft);
         paint();
       }
     });
-    ["sp-ut-name", "sp-ut-d1", "sp-ut-d4why"].forEach(function (id) {
+    ["sp-ut-name", "sp-ut-d1", "sp-ut-d2", "sp-ut-d3", "sp-ut-d4"].forEach(function (id) {
       el(id).addEventListener("input", readInputs);
       el(id).addEventListener("change", readInputs);
+    });
+    root.addEventListener("input", function (ev) {
+      if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-note") != null) readInputs();
     });
     el("sp-ut-close").addEventListener("click", close);
     el("sp-ut-backdrop").addEventListener("click", close);
@@ -944,7 +975,10 @@
     el("sp-ut-submit").addEventListener("click", submit);
     try {
       global.addEventListener("sparlio:lang", function () {
-        if (!root.hidden) paint();
+        if (!root.hidden) {
+          readInputs();
+          paint();
+        }
         else {
           var chip = document.querySelector('#sp-fb-types [data-type="usability"]');
           if (chip) chip.textContent = tr("button");
@@ -995,12 +1029,11 @@
       tr("pid") + ": " + (body.participant_id || "—"),
       doc.date + ": " + livedDate(),
       doc.time + ": " + (body.minutes == null ? "—" : body.minutes),
-      doc.doneAll + ": " + (body.completed || "—"),
       "",
       doc.part1
     ];
     doc.tasks.forEach(function (row, index) {
-      lines.push((index + 1) + ". " + row[0] + " — " + ((body.tasks || [])[index] ? tr("yes") : tr("no")));
+      lines.push("T" + (index + 1) + ". " + row[0] + " — " + ((body.tasks || [])[index] ? tr("yes") : tr("no")));
     });
     lines.push("", doc.part2);
     doc.qs.forEach(function (row, index) {
@@ -1008,7 +1041,7 @@
       lines.push(row[0] + " " + row[1] + " — " + row[3]);
       lines.push(String(score == null ? "—" : score));
     });
-    lines.push("", doc.part3, "D1. " + doc.d1, body.d1 || "—", "D2. " + doc.d2, body.d2 || "—", "D3. " + doc.d3, body.d3 || "—", "D4. " + doc.d4, body.d4 || "—", body.d4_why || "");
+    lines.push("", doc.part3, doc.d1, body.d1 || "—", doc.d2, body.d2 || "—", doc.d3, body.d3 || "—", doc.d4, body.d4 || "—");
     return lines;
   }
 
@@ -1058,12 +1091,14 @@
       body.participant_id ||
       body.completed ||
       (body.tasks || []).some(Boolean) ||
+      (body.task_notes || []).some(Boolean) ||
       body.d1 ||
       body.d2 ||
       body.d3 ||
       body.d4 ||
-      body.d4_why ||
-      [body.q1, body.q2, body.q3, body.q4, body.q5, body.q6, body.q7].some(Boolean);
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].some(function (n) {
+        return body["q" + n];
+      });
     if (!any) {
       setStatus(tr("need"), "err");
       return;

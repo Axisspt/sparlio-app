@@ -260,7 +260,8 @@
 .sp-ut-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
 .sp-ut-table th { background: #234832; color: #f4f8ef; text-align: start; padding: 0.4rem; }
 .sp-ut-table td { border-bottom: 1px solid #e1e8e2; padding: 0.45rem 0.4rem; vertical-align: top; }
-.sp-ut-table tr:nth-child(even) td { background: #f3f7f0; }
+.sp-ut-table tr:nth-child(4n+3) td, .sp-ut-table tr.sp-ut-help td { background: #f3f7f0; }
+.sp-ut-help input { width: 100%; margin: 0; }
 .sp-ut-tick {
   width: 1.6rem;
   height: 1.6rem;
