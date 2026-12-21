@@ -6,8 +6,8 @@ from typing import Optional
 # Load .env before auth/lists/payments read DATABASE_URL
 import env_bootstrap  # noqa: F401
 
-from fastapi import FastAPI, Header
-from fastapi.responses import FileResponse, Response
+from fastapi import FastAPI, Header, Request
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -206,6 +206,47 @@ except Exception:
 @app.get("/")
 async def home():
     return FileResponse(str(Path(__file__).resolve().parent / "index.html"), media_type="text/html")
+
+
+def _usability_target(request: Request) -> str:
+    from auth_api import public_base_url
+
+    return public_base_url(request).rstrip("/") + "/usability"
+
+
+@app.get("/usability")
+@app.get("/usability/")
+async def serve_usability_link():
+    """Same app page as /. The usability sheet opens from the link script."""
+    return FileResponse(str(Path(__file__).resolve().parent / "index.html"), media_type="text/html")
+
+
+@app.get("/usability-qr.svg")
+async def serve_usability_qr_svg(request: Request):
+    import io
+
+    import segno
+
+    buf = io.BytesIO()
+    segno.make(_usability_target(request), error="m").save(
+        buf,
+        kind="svg",
+        scale=8,
+        border=2,
+        xmldecl=False,
+        dark="#163020",
+    )
+    return Response(content=buf.getvalue(), media_type="image/svg+xml")
+
+
+@app.get("/usability-qr")
+@app.get("/usability-qr/")
+async def serve_usability_qr(request: Request):
+    from html import escape
+
+    page = (Path(__file__).resolve().parent / "templates" / "usability-qr.html").read_text(encoding="utf-8")
+    target = escape(_usability_target(request), quote=True)
+    return HTMLResponse(page.replace("{{USABILITY_LINK}}", target))
 
 @app.get("/help.html")
 async def serve_help():

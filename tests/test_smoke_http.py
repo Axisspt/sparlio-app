@@ -99,6 +99,30 @@ class SmokeHttpTests(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertIn("stripe_configured", res.json())
 
+    def test_home_still_serves_app(self):
+        res = self.client.get("/")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("sparlio-usability.js", res.text)
+        self.assertIn("sparlio-usability-link.js", res.text)
+
+    def test_usability_link_serves_same_app(self):
+        home = self.client.get("/")
+        linked = self.client.get("/usability")
+        self.assertEqual(linked.status_code, 200)
+        self.assertEqual(linked.text, home.text)
+        self.assertIn("text/html", linked.headers.get("content-type", ""))
+
+    def test_usability_qr_page_and_svg(self):
+        page = self.client.get("/usability-qr")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("/usability", page.text)
+        self.assertIn("/usability-qr.svg", page.text)
+        self.assertNotIn("{{USABILITY_LINK}}", page.text)
+        svg = self.client.get("/usability-qr.svg")
+        self.assertEqual(svg.status_code, 200)
+        self.assertIn("image/svg+xml", svg.headers.get("content-type", ""))
+        self.assertIn("<svg", svg.text)
+
 
 if __name__ == "__main__":
     unittest.main()

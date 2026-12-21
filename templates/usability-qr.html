@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>sparlio. — Usability-Test QR</title>
+  <style>
+    :root { color-scheme: light; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", sans-serif;
+      background: #f7f7f2;
+      color: #163020;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    main {
+      width: min(420px, 100%);
+      background: #fff;
+      border: 1px solid #d7e0d4;
+      border-radius: 24px;
+      padding: 28px 22px 24px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(22, 48, 32, 0.08);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.45rem; }
+    p { margin: 0 0 16px; line-height: 1.45; color: #345544; }
+    img {
+      width: min(280px, 78vw);
+      height: auto;
+      background: #fff;
+    }
+    a.link {
+      display: inline-block;
+      margin-top: 14px;
+      color: #163020;
+      font-weight: 700;
+      word-break: break-all;
+    }
+    .actions { margin-top: 18px; }
+    .actions a {
+      display: inline-block;
+      background: #163020;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 10px 16px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Usability-Test</h1>
+    <p>Code scannen oder Link öffnen. Dieselbe sparlio.-App und der Usability-Test gehen auf.</p>
+    <img src="/usability-qr.svg" width="280" height="280" alt="QR code for the sparlio. usability test" />
+    <div>
+      <a class="link" href="{{USABILITY_LINK}}">{{USABILITY_LINK}}</a>
+    </div>
+    <div class="actions">
+      <a href="{{USABILITY_LINK}}">Usability-Test öffnen</a>
+    </div>
+  </main>
+</body>
+</html>
