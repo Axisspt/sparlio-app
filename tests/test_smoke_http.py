@@ -123,6 +123,42 @@ class SmokeHttpTests(unittest.TestCase):
         self.assertIn("image/svg+xml", svg.headers.get("content-type", ""))
         self.assertIn("<svg", svg.text)
 
+    def test_usability_report_updates_without_personal_fields(self):
+        before = self.client.get("/api/usability-report")
+        self.assertEqual(before.status_code, 200)
+        start = before.json()["participants"]
+        posted = self.client.post(
+            "/api/usability-test",
+            json={
+                "participant_id": "Secret Name",
+                "completed": "yes",
+                "tasks": [True, True, False, True, True, True, True, False, True],
+                "q1": 5,
+                "q2": 4,
+                "q14": 5,
+                "user_email": "hidden@example.com",
+                "d1": "private note",
+            },
+        )
+        self.assertEqual(posted.status_code, 200)
+        page = self.client.get("/usability-report")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("Live Usability-Auswertung", page.text)
+        after = self.client.get("/api/usability-report")
+        self.assertEqual(after.status_code, 200)
+        data = after.json()
+        self.assertEqual(data["participants"], start + 1)
+        self.assertGreaterEqual(data["tasks"][0]["successes"], 1)
+        blob = after.text
+        self.assertNotIn("Secret Name", blob)
+        self.assertNotIn("hidden@example.com", blob)
+        self.assertNotIn("private note", blob)
+        book = self.client.get("/api/usability-report.xlsx")
+        self.assertEqual(book.status_code, 200)
+        self.assertIn("spreadsheetml", book.headers.get("content-type", ""))
+        self.assertNotIn(b"Secret Name", book.content)
+        self.assertNotIn(b"hidden@example.com", book.content)
+
 
 if __name__ == "__main__":
     unittest.main()

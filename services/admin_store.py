@@ -166,6 +166,34 @@ class AdminStore:
         with self._lock:
             return list(self._mem_feedback)[:limit]
 
+    def list_usability_feedback(self, limit: int = 2000) -> List[Dict[str, Any]]:
+        """Return stored usability surveys, newest first. Used by the live report."""
+        limit = max(1, min(5000, int(limit)))
+        if self._db_ok:
+            try:
+                with self._connect() as conn:
+                    rows = conn.execute(
+                        "SELECT id, created_at, meta_json FROM feedback ORDER BY id DESC LIMIT ?",
+                        (limit,),
+                    ).fetchall()
+                out = []
+                for row in rows:
+                    meta = json.loads(row["meta_json"] or "{}")
+                    if meta.get("kind") == "usability" and isinstance(meta.get("survey"), dict):
+                        out.append({"created_at": row["created_at"], "survey": meta["survey"]})
+                return out
+            except Exception as exc:
+                logger.warning("usability feedback list failed: %s", exc)
+        with self._lock:
+            out = []
+            for row in self._mem_feedback:
+                meta = row.get("meta") or {}
+                if meta.get("kind") == "usability" and isinstance(meta.get("survey"), dict):
+                    out.append({"created_at": row.get("created_at"), "survey": meta["survey"]})
+                if len(out) >= limit:
+                    break
+            return out
+
     def list_logs(self, limit: int = 100, kind: str = "") -> List[Dict[str, Any]]:
         limit = max(1, min(500, int(limit)))
         if self._db_ok:

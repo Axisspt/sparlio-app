@@ -37,6 +37,7 @@ from routes.realtime import router as realtime_router
 from routes.admin import router as admin_router
 from routes.public_feedback import router as public_feedback_router
 from routes.usability_test import router as usability_test_router
+from routes.usability_report import router as usability_report_router
 from routes.ops import router as ops_router
 from routes.legacy_bridge import mount_legacy_if_enabled
 
@@ -144,6 +145,7 @@ app.include_router(realtime_router)  # additive live public data fabric
 app.include_router(admin_router)  # Admin & Feedback Portal API
 app.include_router(public_feedback_router)  # public tester feedback → admin_store
 app.include_router(usability_test_router)  # usability survey → creator inbox
+app.include_router(usability_report_router)  # live aggregate report from submitted surveys
 app.include_router(ops_router)  # cron/admin ops (backup)
 
 # Creator Ops — local-only private suite (folder creator-ops/). Absent on Render clones.
@@ -247,6 +249,13 @@ async def serve_usability_qr(request: Request):
     page = (Path(__file__).resolve().parent / "templates" / "usability-qr.html").read_text(encoding="utf-8")
     target = escape(_usability_target(request), quote=True)
     return HTMLResponse(page.replace("{{USABILITY_LINK}}", target))
+
+
+@app.get("/usability-report")
+@app.get("/usability-report/")
+async def serve_usability_report():
+    page = Path(__file__).resolve().parent / "templates" / "usability-report.html"
+    return FileResponse(str(page), media_type="text/html")
 
 @app.get("/help.html")
 async def serve_help():

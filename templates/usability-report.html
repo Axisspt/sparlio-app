@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>sparlio. — Live Usability-Auswertung</title>
+  <style>
+    :root { color-scheme: light; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: #f7f7f2;
+      color: #163020;
+    }
+    main { width: min(980px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 48px; }
+    h1 { margin: 0 0 6px; font-size: 1.7rem; }
+    .lead, .note, .status { color: #345544; line-height: 1.45; }
+    .status { font-size: 0.92rem; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 22px 0;
+    }
+    .kpi, .card {
+      background: #fff;
+      border: 1px solid #d7e0d4;
+      border-radius: 18px;
+      padding: 14px 16px;
+    }
+    .kpi span { display: block; color: #4d6758; font-size: 0.82rem; }
+    .kpi strong { display: block; margin-top: 6px; font-size: 1.45rem; }
+    h2 { margin: 26px 0 10px; font-size: 1.15rem; }
+    .bar-row { display: grid; grid-template-columns: 42px 1fr 72px; gap: 10px; align-items: center; margin: 8px 0; }
+    .principle { grid-template-columns: minmax(140px, 240px) 1fr 64px; }
+    .track { height: 12px; background: #e7eee4; border-radius: 999px; overflow: hidden; }
+    .fill { height: 100%; width: 0; background: #1f6b3a; border-radius: 999px; }
+    .fill.score { background: #163020; }
+    .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+    .empty { padding: 18px; }
+    a.button {
+      display: inline-block;
+      margin-top: 8px;
+      background: #163020;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 10px 16px;
+    }
+    @media (max-width: 720px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bar-row, .principle { grid-template-columns: 1fr; gap: 4px; }
+      .val { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Live Usability-Auswertung</h1>
+    <p class="lead">Die Werte und Balken kommen aus abgeschickten Usability-Tests. Die Seite aktualisiert sich automatisch.</p>
+    <p class="status" id="status">Lade Auswertung…</p>
+    <div class="kpis" id="kpis" hidden></div>
+    <section class="card empty" id="empty" hidden>Noch keine Usability-Tests eingegangen.</section>
+    <section id="charts" hidden>
+      <h2>Aufgabenerfolg T1–T8</h2>
+      <div class="card" id="task-chart"></div>
+      <h2>Interaktionsprinzipien</h2>
+      <div class="card" id="principle-chart"></div>
+    </section>
+    <p class="note" id="note"></p>
+    <a class="button" href="/api/usability-report.xlsx">Excel herunterladen</a>
+  </main>
+  <script>
+    function pct(value) {
+      if (value == null) return "—";
+      return (value * 100).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " %";
+    }
+    function num(value, digits) {
+      if (value == null) return "—";
+      return Number(value).toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+    function bar(label, ratio, text, score) {
+      var width = Math.max(0, Math.min(100, (ratio || 0) * 100));
+      return '<div class="bar-row' + (score ? " principle" : "") + '"><strong>' + label + '</strong>' +
+        '<div class="track"><div class="fill' + (score ? " score" : "") + '" style="width:' + width + '%"></div></div>' +
+        '<div class="val">' + text + "</div></div>";
+    }
+    function render(data) {
+      var status = document.getElementById("status");
+      var empty = document.getElementById("empty");
+      var charts = document.getElementById("charts");
+      var kpis = document.getElementById("kpis");
+      document.getElementById("note").textContent = data.note || "";
+      if (!data.participants) {
+        kpis.hidden = true;
+        charts.hidden = true;
+        empty.hidden = false;
+        status.textContent = "Noch keine abgeschickten Tests. Neue Antworten erscheinen hier automatisch.";
+        return;
+      }
+      empty.hidden = true;
+      charts.hidden = false;
+      kpis.hidden = false;
+      kpis.innerHTML =
+        '<div class="kpi"><span>Stichprobe</span><strong>' + data.participants + "</strong></div>" +
+        '<div class="kpi"><span>Erfolgsquote</span><strong>' + pct(data.success_rate) + "</strong></div>" +
+        '<div class="kpi"><span>Ø Gesamtzeit</span><strong>' + num(data.avg_minutes, 1) + " Min.</strong></div>" +
+        '<div class="kpi"><span>Nutzungsabsicht</span><strong>' + pct(data.intent_rate) + "</strong></div>";
+      document.getElementById("task-chart").innerHTML = (data.tasks || []).map(function (task) {
+        return bar(task.id, task.rate, task.successes + "/" + task.attempts, false);
+      }).join("");
+      document.getElementById("principle-chart").innerHTML = (data.principles || []).map(function (row) {
+        var ratio = row.mean == null ? 0 : row.mean / 5;
+        return bar(row.name, ratio, num(row.mean, 2), true);
+      }).join("");
+      var when = data.updated_at ? new Date(data.updated_at * 1000) : new Date();
+      status.textContent = "Stand " + when.toLocaleString("de-DE") + " · " + data.successes + " von " + data.attempts + " Aufgaben erledigt.";
+    }
+    async function refresh() {
+      try {
+        var res = await fetch("/api/usability-report", { cache: "no-store" });
+        var data = await res.json();
+        if (!res.ok || !data.ok) throw new Error("fail");
+        render(data);
+      } catch (_) {
+        document.getElementById("status").textContent = "Auswertung gerade nicht erreichbar. Nächster Versuch folgt automatisch.";
+      }
+    }
+    refresh();
+    setInterval(refresh, 4000);
+  </script>
+</body>
+</html>
