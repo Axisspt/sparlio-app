@@ -242,6 +242,15 @@ def build_report(surveys: Optional[List[Dict[str, Any]]] = None) -> Dict[str, An
         "questions": question_means,
         "extra_task_successes": extra_ok,
         "updated_at": updated,
+        "rows": [
+            {
+                "id": f"P{index + 1:02d}",
+                "tasks": [1 if flag else 0 for flag in row["tasks"]],
+                "scores": row["scores"],
+                "minutes": row.get("minutes"),
+            }
+            for index, row in enumerate(rows)
+        ],
         "note": (
             "Nur abgeschickte Usability-Tests. Die Beispielzeilen der Excel-Datei sind nicht enthalten. "
             "Die aktuelle Umfrage speichert die Gesamtzeit in Minuten, keine Sekunden je Aufgabe."

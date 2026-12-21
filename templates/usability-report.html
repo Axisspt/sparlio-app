@@ -3,119 +3,211 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>sparlio. — Live Usability-Auswertung</title>
+  <title>sparlio. — Live Excel Auswertung</title>
   <style>
     :root { color-scheme: light; }
     body {
       margin: 0;
       font-family: "Segoe UI", sans-serif;
-      background: #f7f7f2;
+      background: #e7efe4;
       color: #163020;
     }
-    main { width: min(980px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 48px; }
-    h1 { margin: 0 0 6px; font-size: 1.7rem; }
-    .lead, .note, .status { color: #345544; line-height: 1.45; }
-    .status { font-size: 0.92rem; }
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin: 22px 0;
-    }
-    .kpi, .card {
+    main { width: min(1280px, calc(100% - 24px)); margin: 0 auto; padding: 18px 0 36px; }
+    h1 { margin: 0 0 4px; font-size: 1.55rem; }
+    .lead, .note, .status { color: #345544; line-height: 1.4; }
+    .status { font-size: 0.92rem; margin: 8px 0 12px; }
+    .book {
       background: #fff;
-      border: 1px solid #d7e0d4;
-      border-radius: 18px;
-      padding: 14px 16px;
+      border: 1px solid #c5d4c0;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(22, 48, 32, 0.08);
     }
-    .kpi span { display: block; color: #4d6758; font-size: 0.82rem; }
-    .kpi strong { display: block; margin-top: 6px; font-size: 1.45rem; }
-    h2 { margin: 26px 0 10px; font-size: 1.15rem; }
-    .bar-row { display: grid; grid-template-columns: 42px 1fr 72px; gap: 10px; align-items: center; margin: 8px 0; }
-    .principle { grid-template-columns: minmax(140px, 240px) 1fr 64px; }
-    .track { height: 12px; background: #e7eee4; border-radius: 999px; overflow: hidden; }
-    .fill { height: 100%; width: 0; background: #1f6b3a; border-radius: 999px; }
-    .fill.score { background: #163020; }
-    .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
-    .empty { padding: 18px; }
-    a.button {
-      display: inline-block;
-      margin-top: 8px;
-      background: #163020;
-      color: #fff;
-      text-decoration: none;
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 8px 8px 0;
+      background: #f4f7f2;
+      overflow-x: auto;
+      flex-wrap: wrap;
+    }
+    .tabs button {
+      border: 1px solid #c5d4c0;
+      border-bottom: 0;
+      background: #e7efe4;
+      color: #163020;
+      border-radius: 8px 8px 0 0;
+      padding: 8px 12px;
       font-weight: 700;
-      border-radius: 999px;
-      padding: 10px 16px;
+      cursor: pointer;
+      white-space: nowrap;
     }
+    .tabs button.is-on { background: #fff; }
+    .sheet { display: none; padding: 14px; overflow: auto; }
+    .sheet.is-on { display: block; }
+    .sheet h2 { margin: 0 0 4px; font-size: 1.05rem; }
+    .sheet p { margin: 0 0 12px; color: #345544; }
+    table { border-collapse: collapse; width: max-content; min-width: 100%; background: #fff; }
+    th, td {
+      border: 1px solid #d5e0d1;
+      padding: 6px 8px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    th { background: #163020; color: #fff; font-weight: 700; }
+    td.label, th.label { text-align: left; }
+    tr:nth-child(even) td { background: #f7faf6; }
+    .empty { padding: 8px 0 4px; color: #345544; }
+    a.quiet { color: #163020; font-weight: 700; }
     @media (max-width: 720px) {
-      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .bar-row, .principle { grid-template-columns: 1fr; gap: 4px; }
-      .val { text-align: left; }
+      main { width: calc(100% - 16px); }
+      h1 { font-size: 1.3rem; }
     }
   </style>
 </head>
 <body>
   <main>
-    <h1>Live Usability-Auswertung</h1>
-    <p class="lead">Die Werte und Balken kommen aus abgeschickten Usability-Tests. Die Seite aktualisiert sich automatisch.</p>
-    <p class="status" id="status">Lade Auswertung…</p>
-    <div class="kpis" id="kpis" hidden></div>
-    <section class="card empty" id="empty" hidden>Noch keine Usability-Tests eingegangen.</section>
-    <section id="charts" hidden>
-      <h2>Aufgabenerfolg T1–T8</h2>
-      <div class="card" id="task-chart"></div>
-      <h2>Interaktionsprinzipien</h2>
-      <div class="card" id="principle-chart"></div>
-    </section>
+    <h1>Live Excel Auswertung</h1>
+    <p class="lead">Diese Seite ist die Excel-Auswertung. Sie bleibt offen und zeigt neue Usability-Tests automatisch.</p>
+    <p class="status" id="status">Lade Excel…</p>
+    <div class="book">
+      <div class="tabs" id="tabs"></div>
+      <section class="sheet is-on" id="sheet-overview"></section>
+      <section class="sheet" id="sheet-tasks"></section>
+      <section class="sheet" id="sheet-time"></section>
+      <section class="sheet" id="sheet-questions"></section>
+      <section class="sheet" id="sheet-principles"></section>
+    </div>
     <p class="note" id="note"></p>
-    <a class="button" href="/api/usability-report.xlsx">Excel herunterladen</a>
+    <p><a class="quiet" href="/api/usability-report.xlsx">Excel-Datei zusätzlich herunterladen</a></p>
   </main>
   <script>
+    var SHEETS = [
+      ["sheet-overview", "Übersicht"],
+      ["sheet-tasks", "Aufgabentest"],
+      ["sheet-time", "Bearbeitungszeit"],
+      ["sheet-questions", "Fragebogen"],
+      ["sheet-principles", "Kriterien"]
+    ];
+    var active = "sheet-overview";
+
     function pct(value) {
       if (value == null) return "—";
       return (value * 100).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " %";
     }
     function num(value, digits) {
-      if (value == null) return "—";
+      if (value == null || value === "") return "—";
       return Number(value).toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
     }
-    function bar(label, ratio, text, score) {
-      var width = Math.max(0, Math.min(100, (ratio || 0) * 100));
-      return '<div class="bar-row' + (score ? " principle" : "") + '"><strong>' + label + '</strong>' +
-        '<div class="track"><div class="fill' + (score ? " score" : "") + '" style="width:' + width + '%"></div></div>' +
-        '<div class="val">' + text + "</div></div>";
+    function esc(value) {
+      return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+    function table(headers, rows, labelCols) {
+      var head = "<tr>" + headers.map(function (h, i) {
+        return '<th class="' + ((labelCols || []).indexOf(i) >= 0 ? "label" : "") + '">' + esc(h) + "</th>";
+      }).join("") + "</tr>";
+      var body = rows.map(function (row) {
+        return "<tr>" + row.map(function (cell, i) {
+          return '<td class="' + ((labelCols || []).indexOf(i) >= 0 ? "label" : "") + '">' + esc(cell) + "</td>";
+        }).join("") + "</tr>";
+      }).join("");
+      return "<table>" + head + body + "</table>";
+    }
+    function show(id) {
+      active = id;
+      SHEETS.forEach(function (item) {
+        document.getElementById(item[0]).classList.toggle("is-on", item[0] === id);
+      });
+      Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function (btn) {
+        btn.classList.toggle("is-on", btn.getAttribute("data-sheet") === id);
+      });
+    }
+    function paintTabs() {
+      document.getElementById("tabs").innerHTML = SHEETS.map(function (item) {
+        return '<button type="button" data-sheet="' + item[0] + '">' + item[1] + "</button>";
+      }).join("");
+      document.getElementById("tabs").onclick = function (ev) {
+        var btn = ev.target.closest("button");
+        if (btn) show(btn.getAttribute("data-sheet"));
+      };
+      show(active);
     }
     function render(data) {
-      var status = document.getElementById("status");
-      var empty = document.getElementById("empty");
-      var charts = document.getElementById("charts");
-      var kpis = document.getElementById("kpis");
+      var rows = data.rows || [];
       document.getElementById("note").textContent = data.note || "";
-      if (!data.participants) {
-        kpis.hidden = true;
-        charts.hidden = true;
-        empty.hidden = false;
-        status.textContent = "Noch keine abgeschickten Tests. Neue Antworten erscheinen hier automatisch.";
-        return;
+      var overviewRows = [
+        ["Stichprobe", "Anzahl abgeschickter Tests", data.participants, "Personen"],
+        ["Versuche", "T1–T8 aller Tests", data.attempts, "Aufgaben"],
+        ["Erfolge", "Als erledigt markiert", data.successes, "Aufgaben"],
+        ["Quote", "Erfolge / Versuche", pct(data.success_rate), "Anteil"],
+        ["Misserfolge", "Nicht als erledigt markiert", data.failures, "Aufgaben"],
+        ["Ø Gesamtzeit", "Mittel der gespeicherten Gesamtzeit", num(data.avg_minutes, 1), "Minuten"],
+        ["Nutzungsabsicht", "F14: Zustimmung ≥ 4", data.intent_yes, "Personen"],
+        ["Anteil", "Zustimmung / gültige F14-Antworten", pct(data.intent_rate), "Anteil"]
+      ];
+      var taskSummary = (data.tasks || []).map(function (task) {
+        return [task.id, task.label, task.successes, task.attempts, pct(task.rate)];
+      });
+      document.getElementById("sheet-overview").innerHTML =
+        "<h2>sparlio. | Usability-Analyse · Live-Auswertung</h2>" +
+        "<p>Nur abgeschickte Usability-Tests. Die Beispielzeilen der Ausgangsdatei sind nicht enthalten.</p>" +
+        (rows.length ? "" : '<p class="empty">Noch keine Usability-Tests eingegangen. Neue Zeilen erscheinen hier automatisch.</p>') +
+        table(["Kennzahl", "Definition", "Ergebnis", "Einheit"], overviewRows, [0, 1]) +
+        "<p></p>" +
+        table(["ID", "Testaufgabe", "Erfolge", "Versuche", "Erfolgsquote"], taskSummary, [0, 1]);
+
+      var taskRows = rows.map(function (row) {
+        var flags = row.tasks || [];
+        var ok = flags.reduce(function (sum, n) { return sum + (n ? 1 : 0); }, 0);
+        return [row.id].concat(flags.map(function (n) { return n ? 1 : 0; })).concat([ok, pct(ok / 8)]);
+      });
+      var taskTotals = ["Erfolge"].concat((data.tasks || []).map(function (task) { return task.successes; }));
+      var taskAttempts = ["Versuche"].concat((data.tasks || []).map(function (task) { return task.attempts; }));
+      var taskRates = ["Erfolgsquote"].concat((data.tasks || []).map(function (task) { return pct(task.rate); }));
+      document.getElementById("sheet-tasks").innerHTML =
+        "<h2>sparlio. | Methode 1 · Aufgabenerfolg</h2>" +
+        "<p>1 = als erledigt markiert, 0 = nicht als erledigt markiert. IDs sind anonym.</p>" +
+        table(["Person", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "Erfolge", "Erfolgsquote"], taskRows.concat(rows.length ? [taskTotals, taskAttempts, taskRates] : []), [0]);
+
+      var timeRows = rows.map(function (row) {
+        return [row.id, row.minutes == null ? "—" : row.minutes];
+      });
+      if (rows.length) timeRows.push(["Ø Gesamtzeit (Min.)", num(data.avg_minutes, 1)]);
+      document.getElementById("sheet-time").innerHTML =
+        "<h2>sparlio. | Gesamtzeit der abgeschickten Tests</h2>" +
+        "<p>Die aktuelle Umfrage speichert Minuten insgesamt, keine Sekunden je Aufgabe.</p>" +
+        table(["Person", "Gesamtzeit (Min.)"], timeRows, [0]);
+
+      var qHeaders = ["Person"];
+      for (var q = 1; q <= 16; q++) qHeaders.push("F" + String(q).padStart(2, "0"));
+      var qRows = rows.map(function (row) {
+        return [row.id].concat((row.scores || []).map(function (score) { return score == null ? "—" : score; }));
+      });
+      if (rows.length) {
+        qRows.push(["Ø Bewertung"].concat((data.questions || []).map(function (item) { return num(item.mean, 2); })));
       }
-      empty.hidden = true;
-      charts.hidden = false;
-      kpis.hidden = false;
-      kpis.innerHTML =
-        '<div class="kpi"><span>Stichprobe</span><strong>' + data.participants + "</strong></div>" +
-        '<div class="kpi"><span>Erfolgsquote</span><strong>' + pct(data.success_rate) + "</strong></div>" +
-        '<div class="kpi"><span>Ø Gesamtzeit</span><strong>' + num(data.avg_minutes, 1) + " Min.</strong></div>" +
-        '<div class="kpi"><span>Nutzungsabsicht</span><strong>' + pct(data.intent_rate) + "</strong></div>";
-      document.getElementById("task-chart").innerHTML = (data.tasks || []).map(function (task) {
-        return bar(task.id, task.rate, task.successes + "/" + task.attempts, false);
-      }).join("");
-      document.getElementById("principle-chart").innerHTML = (data.principles || []).map(function (row) {
-        var ratio = row.mean == null ? 0 : row.mean / 5;
-        return bar(row.name, ratio, num(row.mean, 2), true);
-      }).join("");
+      document.getElementById("sheet-questions").innerHTML =
+        "<h2>sparlio. | Methode 1 · Fragebogen</h2>" +
+        "<p>16 Aussagen · Skala 1–5. Ein Strich bedeutet: keine Antwort.</p>" +
+        table(qHeaders, qRows, [0]);
+
+      var principleRows = (data.principles || []).map(function (row) {
+        return [row.name, row.questions, row.answers, num(row.mean, 2), pct(row.agree_rate)];
+      });
+      document.getElementById("sheet-principles").innerHTML =
+        "<h2>sparlio. | Methode 1 · Bewertung nach Interaktionsprinzipien</h2>" +
+        "<p>Je Kriterium zwei Aussagen; Mittelwert aus allen gültigen Einzelbewertungen.</p>" +
+        table(["Interaktionsprinzip", "Fragen", "Antworten", "Ø", "Zustimmung ≥ 4"], principleRows, [0, 1]);
+
       var when = data.updated_at ? new Date(data.updated_at * 1000) : new Date();
-      status.textContent = "Stand " + when.toLocaleString("de-DE") + " · " + data.successes + " von " + data.attempts + " Aufgaben erledigt.";
+      document.getElementById("status").textContent = rows.length
+        ? ("Live · " + rows.length + " Tests · Stand " + when.toLocaleString("de-DE"))
+        : "Live · noch keine abgeschickten Tests. Neue Antworten erscheinen hier automatisch.";
+      show(active);
     }
     async function refresh() {
       try {
@@ -124,9 +216,10 @@
         if (!res.ok || !data.ok) throw new Error("fail");
         render(data);
       } catch (_) {
-        document.getElementById("status").textContent = "Auswertung gerade nicht erreichbar. Nächster Versuch folgt automatisch.";
+        document.getElementById("status").textContent = "Excel gerade nicht erreichbar. Nächster Versuch folgt automatisch.";
       }
     }
+    paintTabs();
     refresh();
     setInterval(refresh, 4000);
   </script>
