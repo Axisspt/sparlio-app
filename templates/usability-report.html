@@ -46,6 +46,7 @@
     .sheet { display: none; padding: 14px; overflow: auto; }
     .sheet.is-on { display: block; }
     .sheet h2 { margin: 0 0 4px; font-size: 1.05rem; }
+    .sheet h3 { margin: 16px 0 8px; font-size: 0.98rem; }
     .sheet p { margin: 0 0 12px; color: #345544; }
     table { border-collapse: collapse; width: max-content; min-width: 100%; background: #fff; }
     th, td {
@@ -58,18 +59,31 @@
     th { background: #163020; color: #fff; font-weight: 700; }
     td.label, th.label { text-align: left; }
     tr:nth-child(even) td { background: #f7faf6; }
-    .empty { padding: 8px 0 4px; color: #345544; }
+    tr.beispiel td { background: #f4f8f1; }
+    .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 0 0 14px; }
+    .figure { border: 1px solid #d5e0d1; border-radius: 10px; padding: 10px 12px; background: #f7faf6; }
+    .figure b { display: block; font-size: 1.25rem; margin-top: 2px; }
+    .figure span { color: #345544; font-size: 0.88rem; }
+    .bars { display: grid; gap: 6px; margin: 8px 0 14px; }
+    .bar { display: grid; grid-template-columns: 42px 1fr 72px; gap: 8px; align-items: center; }
+    .bar.wide { grid-template-columns: minmax(120px, 220px) 1fr 52px; }
+    .bar span, .bar b { font-size: 0.88rem; }
+    .bar b { text-align: right; font-variant-numeric: tabular-nums; }
+    .track { height: 12px; background: #e7efe4; border-radius: 99px; overflow: hidden; }
+    .track i { display: block; height: 100%; background: #1f6b3a; }
     a.quiet { color: #163020; font-weight: 700; }
     @media (max-width: 720px) {
       main { width: calc(100% - 16px); }
       h1 { font-size: 1.3rem; }
+      .bar, .bar.wide { grid-template-columns: 1fr; }
+      .bar b { text-align: left; }
     }
   </style>
 </head>
 <body>
   <main>
     <h1>Live Excel Auswertung</h1>
-    <p class="lead">Diese Seite ist die Excel-Auswertung. Sie bleibt offen und zeigt neue Usability-Tests automatisch.</p>
+    <p class="lead">Diese Seite zeigt die Excel-Auswertung. Sie startet mit dem Beispieldatensatz der Präsentation und aktualisiert die Tabellen und Balken, sobald neue Usability-Tests abgeschickt werden.</p>
     <p class="status" id="status">Lade Excel…</p>
     <div class="book">
       <div class="tabs" id="tabs"></div>
@@ -78,6 +92,9 @@
       <section class="sheet" id="sheet-time"></section>
       <section class="sheet" id="sheet-questions"></section>
       <section class="sheet" id="sheet-principles"></section>
+      <section class="sheet" id="sheet-debrief"></section>
+      <section class="sheet" id="sheet-inspection"></section>
+      <section class="sheet" id="sheet-measures"></section>
     </div>
     <p class="note" id="note"></p>
     <p><a class="quiet" href="/api/usability-report.xlsx">Excel-Datei zusätzlich herunterladen</a></p>
@@ -88,7 +105,10 @@
       ["sheet-tasks", "Aufgabentest"],
       ["sheet-time", "Bearbeitungszeit"],
       ["sheet-questions", "Fragebogen"],
-      ["sheet-principles", "Kriterien"]
+      ["sheet-principles", "Kriterien"],
+      ["sheet-debrief", "Nachbesprechung"],
+      ["sheet-inspection", "Inspektion"],
+      ["sheet-measures", "Maßnahmen"]
     ];
     var active = "sheet-overview";
 
@@ -111,11 +131,25 @@
         return '<th class="' + ((labelCols || []).indexOf(i) >= 0 ? "label" : "") + '">' + esc(h) + "</th>";
       }).join("") + "</tr>";
       var body = rows.map(function (row) {
-        return "<tr>" + row.map(function (cell, i) {
+        var kind = row.kind ? ' class="' + row.kind + '"' : "";
+        var cells = row.cells || row;
+        return "<tr" + kind + ">" + cells.map(function (cell, i) {
           return '<td class="' + ((labelCols || []).indexOf(i) >= 0 ? "label" : "") + '">' + esc(cell) + "</td>";
         }).join("") + "</tr>";
       }).join("");
       return "<table>" + head + body + "</table>";
+    }
+    function figures(items) {
+      return '<div class="figures">' + items.map(function (item) {
+        return '<div class="figure"><span>' + esc(item[0]) + "</span><b>" + esc(item[1]) + "</b></div>";
+      }).join("") + "</div>";
+    }
+    function bars(items, max, wide) {
+      return '<div class="bars">' + items.map(function (item) {
+        var value = item[1];
+        var width = (value == null || !max) ? 0 : Math.max(0, Math.min(100, (value / max) * 100));
+        return '<div class="bar' + (wide ? " wide" : "") + '"><span>' + esc(item[0]) + '</span><div class="track"><i style="width:' + width + '%"></i></div><b>' + esc(item[2]) + "</b></div>";
+      }).join("") + "</div>";
     }
     function show(id) {
       active = id;
@@ -138,75 +172,125 @@
     }
     function render(data) {
       var rows = data.rows || [];
+      var liveRows = rows.filter(function (row) { return row.kind === "live"; });
       document.getElementById("note").textContent = data.note || "";
       var overviewRows = [
-        ["Stichprobe", "Anzahl abgeschickter Tests", data.participants, "Personen"],
-        ["Versuche", "T1–T8 aller Tests", data.attempts, "Aufgaben"],
-        ["Erfolge", "Als erledigt markiert", data.successes, "Aufgaben"],
+        ["Stichprobe", "Beispieldaten plus abgeschickte Tests", data.participants, "Personen"],
+        ["davon Beispiel", "Präsentationsdatensatz, simuliert", data.baseline_participants, "Personen"],
+        ["davon Live", "Abgeschickte Usability-Tests", data.live_participants, "Personen"],
+        ["Versuche", "T1–T8 aller Personen", data.attempts, "Aufgaben"],
+        ["Erfolge", "Als erledigt bzw. erfolgreich", data.successes, "Aufgaben"],
         ["Quote", "Erfolge / Versuche", pct(data.success_rate), "Anteil"],
-        ["Misserfolge", "Nicht als erledigt markiert", data.failures, "Aufgaben"],
-        ["Ø Gesamtzeit", "Mittel der gespeicherten Gesamtzeit", num(data.avg_minutes, 1), "Minuten"],
-        ["Nutzungsabsicht", "F14: Zustimmung ≥ 4", data.intent_yes, "Personen"],
+        ["Misserfolge", "Nicht erfolgreich", data.failures, "Aufgaben"],
+        ["Ø Zeit", "Mittel der Beispiel-Sekunden erfolgreicher Aufgaben", num(data.avg_seconds, 1), "Sekunden"],
+        ["Ø Gesamtzeit Live", "Mittel der gespeicherten Gesamtzeit neuer Tests", num(data.avg_minutes, 1), "Minuten"],
+        ["Nutzungsabsicht", "F14: Zustimmung ≥ 4", data.intent_yes + " / " + data.intent_answers, "Personen"],
         ["Anteil", "Zustimmung / gültige F14-Antworten", pct(data.intent_rate), "Anteil"]
       ];
       var taskSummary = (data.tasks || []).map(function (task) {
-        return [task.id, task.label, task.successes, task.attempts, pct(task.rate)];
+        return [task.id, task.label, task.successes, task.attempts, pct(task.rate), num(task.avg_seconds, 1)];
       });
       document.getElementById("sheet-overview").innerHTML =
         "<h2>sparlio. | Usability-Analyse · Live-Auswertung</h2>" +
-        "<p>Nur abgeschickte Usability-Tests. Die Beispielzeilen der Ausgangsdatei sind nicht enthalten.</p>" +
-        (rows.length ? "" : '<p class="empty">Noch keine Usability-Tests eingegangen. Neue Zeilen erscheinen hier automatisch.</p>') +
+        "<p>P01–P10 sind der simulierte Beispieldatensatz der Präsentation. Neue abgeschickte Tests kommen danach dazu und ändern die Zahlen und Balken.</p>" +
+        figures([
+          ["Aufgaben ohne Hilfe", (data.successes || 0) + "/" + (data.attempts || 0)],
+          ["Erfolgsquote", pct(data.success_rate)],
+          ["Ø Zeit Beispiel", num(data.avg_seconds, 1) + " s"],
+          ["Neue Tests", String(data.live_participants || 0)]
+        ]) +
+        "<h3>Erfolgsquote T1–T8</h3>" +
+        bars((data.tasks || []).map(function (task) { return [task.id, task.rate, pct(task.rate)]; }), 1, false) +
+        "<h3>Mittelwerte der Interaktionsprinzipien</h3>" +
+        bars((data.principles || []).map(function (item) { return [item.name, item.mean, num(item.mean, 2)]; }), 5, true) +
         table(["Kennzahl", "Definition", "Ergebnis", "Einheit"], overviewRows, [0, 1]) +
         "<p></p>" +
-        table(["ID", "Testaufgabe", "Erfolge", "Versuche", "Erfolgsquote"], taskSummary, [0, 1]);
+        table(["ID", "Testaufgabe", "Erfolge", "Versuche", "Erfolgsquote", "Ø Zeit Beispiel (s)"], taskSummary, [0, 1]);
 
       var taskRows = rows.map(function (row) {
         var flags = row.tasks || [];
         var ok = flags.reduce(function (sum, n) { return sum + (n ? 1 : 0); }, 0);
-        return [row.id].concat(flags.map(function (n) { return n ? 1 : 0; })).concat([ok, pct(ok / 8)]);
+        return { kind: row.kind, cells: [row.id, row.source].concat(flags.map(function (n) { return n ? 1 : 0; })).concat([ok, pct(ok / 8)]) };
       });
-      var taskTotals = ["Erfolge"].concat((data.tasks || []).map(function (task) { return task.successes; }));
-      var taskAttempts = ["Versuche"].concat((data.tasks || []).map(function (task) { return task.attempts; }));
-      var taskRates = ["Erfolgsquote"].concat((data.tasks || []).map(function (task) { return pct(task.rate); }));
+      var taskTotals = { cells: ["Erfolge", ""].concat((data.tasks || []).map(function (task) { return task.successes; })).concat(["", ""]) };
+      var taskAttempts = { cells: ["Versuche", ""].concat((data.tasks || []).map(function (task) { return task.attempts; })).concat(["", ""]) };
+      var taskRates = { cells: ["Erfolgsquote", ""].concat((data.tasks || []).map(function (task) { return pct(task.rate); })).concat(["", ""]) };
       document.getElementById("sheet-tasks").innerHTML =
         "<h2>sparlio. | Methode 1 · Aufgabenerfolg</h2>" +
-        "<p>1 = als erledigt markiert, 0 = nicht als erledigt markiert. IDs sind anonym.</p>" +
-        table(["Person", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "Erfolge", "Erfolgsquote"], taskRows.concat(rows.length ? [taskTotals, taskAttempts, taskRates] : []), [0]);
+        "<p>1 = erfolgreich, 0 = nicht erfolgreich. Quelle Beispiel = Präsentationsdatensatz, Quelle Live = abgeschickter Test.</p>" +
+        "<h3>Erfolgsquote T1–T8</h3>" +
+        bars((data.tasks || []).map(function (task) { return [task.id, task.rate, pct(task.rate)]; }), 1, false) +
+        table(["Person", "Quelle", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "Erfolge", "Erfolgsquote"], taskRows.concat([taskTotals, taskAttempts, taskRates]), [0, 1]);
 
-      var timeRows = rows.map(function (row) {
+      var timeRows = rows.filter(function (row) { return row.kind === "beispiel"; }).map(function (row) {
+        var seconds = row.seconds || [];
+        var present = seconds.filter(function (value) { return value != null; });
+        var avg = present.length ? present.reduce(function (sum, value) { return sum + value; }, 0) / present.length : null;
+        return { kind: "beispiel", cells: [row.id, "Beispiel"].concat(seconds.map(function (value) { return value == null ? "—" : value; })).concat([num(avg, 1)]) };
+      });
+      var liveTime = liveRows.map(function (row) {
         return [row.id, row.minutes == null ? "—" : row.minutes];
       });
-      if (rows.length) timeRows.push(["Ø Gesamtzeit (Min.)", num(data.avg_minutes, 1)]);
+      if (liveTime.length) liveTime.push(["Ø Gesamtzeit (Min.)", num(data.avg_minutes, 1)]);
       document.getElementById("sheet-time").innerHTML =
-        "<h2>sparlio. | Gesamtzeit der abgeschickten Tests</h2>" +
-        "<p>Die aktuelle Umfrage speichert Minuten insgesamt, keine Sekunden je Aufgabe.</p>" +
-        table(["Person", "Gesamtzeit (Min.)"], timeRows, [0]);
+        "<h2>sparlio. | Methode 1 · Bearbeitungszeit</h2>" +
+        "<p>Die Sekunden je Aufgabe gehören zum Beispieldatensatz. Neue Tests speichern nur die Gesamtzeit in Minuten und erscheinen in der zweiten Tabelle.</p>" +
+        "<h3>Ø Zeit je Aufgabe, Beispieldatensatz</h3>" +
+        bars((data.tasks || []).map(function (task) { return [task.id, task.avg_seconds, num(task.avg_seconds, 1) + " s"]; }), 80, false) +
+        table(["Person", "Quelle", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "Ø Zeit (s)"], timeRows, [0, 1]) +
+        "<h3>Neue Tests · Gesamtzeit</h3>" +
+        (liveTime.length ? table(["Person", "Gesamtzeit (Min.)"], liveTime, [0]) : "<p>Noch kein neuer Test mit Gesamtzeit.</p>");
 
-      var qHeaders = ["Person"];
+      var qHeaders = ["Person", "Quelle"];
       for (var q = 1; q <= 16; q++) qHeaders.push("F" + String(q).padStart(2, "0"));
       var qRows = rows.map(function (row) {
-        return [row.id].concat((row.scores || []).map(function (score) { return score == null ? "—" : score; }));
+        return { kind: row.kind, cells: [row.id, row.source].concat((row.scores || []).map(function (score) { return score == null ? "—" : score; })) };
       });
-      if (rows.length) {
-        qRows.push(["Ø Bewertung"].concat((data.questions || []).map(function (item) { return num(item.mean, 2); })));
-      }
+      qRows.push({ cells: ["Ø Bewertung", ""].concat((data.questions || []).map(function (item) { return num(item.mean, 2); })) });
       document.getElementById("sheet-questions").innerHTML =
         "<h2>sparlio. | Methode 1 · Fragebogen</h2>" +
         "<p>16 Aussagen · Skala 1–5. Ein Strich bedeutet: keine Antwort.</p>" +
-        table(qHeaders, qRows, [0]);
+        table(qHeaders, qRows, [0, 1]);
 
       var principleRows = (data.principles || []).map(function (row) {
         return [row.name, row.questions, row.answers, num(row.mean, 2), pct(row.agree_rate)];
       });
       document.getElementById("sheet-principles").innerHTML =
         "<h2>sparlio. | Methode 1 · Bewertung nach Interaktionsprinzipien</h2>" +
-        "<p>Je Kriterium zwei Aussagen; Mittelwert aus allen gültigen Einzelbewertungen.</p>" +
+        "<p>Je Kriterium zwei Aussagen; Mittelwert aus Beispieldaten und abgeschickten Tests.</p>" +
+        "<h3>Mittelwerte</h3>" +
+        bars((data.principles || []).map(function (item) { return [item.name, item.mean, num(item.mean, 2)]; }), 5, true) +
         table(["Interaktionsprinzip", "Fragen", "Antworten", "Ø", "Zustimmung ≥ 4"], principleRows, [0, 1]);
 
+      document.getElementById("sheet-debrief").innerHTML =
+        "<h2>sparlio. | Methode 1 · Nachbesprechung</h2>" +
+        "<p>Qualitative Beispielantworten der Präsentation. Freitexte aus neuen Tests werden hier nicht angezeigt.</p>" +
+        table(["Thema", "Beispielantwort", "Zuordnung", "Abgeleitete Maßnahme"], (data.debrief || []).map(function (item) {
+          return [item.topic, item.quote, item.principle, item.measure];
+        }), [0, 1, 2, 3]);
+
+      document.getElementById("sheet-inspection").innerHTML =
+        "<h2>sparlio. | Methode 2 · Normorientierte Inspektion</h2>" +
+        "<p>Beispielbefunde der Präsentation. Schweregrade 0–4.</p>" +
+        table(["Interaktionsprinzip", "Möglicher Befund", "Schweregrad", "Einstufung", "Prüfidee"], (data.inspection || []).map(function (item) {
+          return [item.principle, item.finding, item.severity, item.label, item.idea];
+        }), [0, 1, 3, 4]) +
+        "<p></p>" +
+        table(["Schweregrad", "Definition", "Anzahl", "Anteil"], (data.severity || []).map(function (item) {
+          return [item.level, item.label, item.count, pct(item.share)];
+        }), [1]);
+
+      document.getElementById("sheet-measures").innerHTML =
+        "<h2>sparlio. | Zusammenführung · Verbesserungsmaßnahmen</h2>" +
+        "<p>Prioritäten der Präsentation. Die Erfolgsquote folgt der aktuellen Auswertung und ändert sich mit neuen Tests.</p>" +
+        table(["Priorität", "Maßnahme", "Testbezug", "Erfolgsquote", "Schweregrad", "Begründung", "Status"], (data.measures || []).map(function (item) {
+          return [item.priority, item.measure, item.task, item.rate == null ? "—" : pct(item.rate), item.severity, item.reason, item.status];
+        }), [0, 1, 2, 5, 6]);
+
       var when = data.updated_at ? new Date(data.updated_at * 1000) : new Date();
-      document.getElementById("status").textContent = rows.length
-        ? ("Live · " + rows.length + " Tests · Stand " + when.toLocaleString("de-DE"))
-        : "Live · noch keine abgeschickten Tests. Neue Antworten erscheinen hier automatisch.";
+      document.getElementById("status").textContent =
+        "Live · " + (data.baseline_participants || 0) + " Beispieldaten + " + (data.live_participants || 0) +
+        " neue Tests · Stand " + when.toLocaleString("de-DE");
       show(active);
     }
     async function refresh() {
