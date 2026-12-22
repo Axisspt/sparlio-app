@@ -216,6 +216,29 @@ def _usability_target(request: Request) -> str:
     return public_base_url(request).rstrip("/") + "/usability"
 
 
+def _report_target(request: Request) -> str:
+    from auth_api import public_base_url
+
+    return public_base_url(request).rstrip("/") + "/usability-report"
+
+
+def _qr_svg(target: str) -> bytes:
+    import io
+
+    import segno
+
+    buf = io.BytesIO()
+    segno.make(target, error="m").save(
+        buf,
+        kind="svg",
+        scale=8,
+        border=2,
+        xmldecl=False,
+        dark="#163020",
+    )
+    return buf.getvalue()
+
+
 @app.get("/usability")
 @app.get("/usability/")
 async def serve_usability_link():
@@ -225,20 +248,12 @@ async def serve_usability_link():
 
 @app.get("/usability-qr.svg")
 async def serve_usability_qr_svg(request: Request):
-    import io
+    return Response(content=_qr_svg(_usability_target(request)), media_type="image/svg+xml")
 
-    import segno
 
-    buf = io.BytesIO()
-    segno.make(_usability_target(request), error="m").save(
-        buf,
-        kind="svg",
-        scale=8,
-        border=2,
-        xmldecl=False,
-        dark="#163020",
-    )
-    return Response(content=buf.getvalue(), media_type="image/svg+xml")
+@app.get("/usability-report-qr.svg")
+async def serve_usability_report_qr_svg(request: Request):
+    return Response(content=_qr_svg(_report_target(request)), media_type="image/svg+xml")
 
 
 @app.get("/usability-qr")
@@ -249,6 +264,27 @@ async def serve_usability_qr(request: Request):
     page = (Path(__file__).resolve().parent / "templates" / "usability-qr.html").read_text(encoding="utf-8")
     target = escape(_usability_target(request), quote=True)
     return HTMLResponse(page.replace("{{USABILITY_LINK}}", target))
+
+
+@app.get("/usability-report-qr")
+@app.get("/usability-report-qr/")
+async def serve_usability_report_qr(request: Request):
+    from html import escape
+
+    page = (Path(__file__).resolve().parent / "templates" / "usability-report-qr.html").read_text(encoding="utf-8")
+    target = escape(_report_target(request), quote=True)
+    return HTMLResponse(page.replace("{{REPORT_LINK}}", target))
+
+
+@app.get("/usability-links")
+@app.get("/usability-links/")
+async def serve_usability_links(request: Request):
+    from html import escape
+
+    page = (Path(__file__).resolve().parent / "templates" / "usability-links.html").read_text(encoding="utf-8")
+    page = page.replace("{{USABILITY_LINK}}", escape(_usability_target(request), quote=True))
+    page = page.replace("{{REPORT_LINK}}", escape(_report_target(request), quote=True))
+    return HTMLResponse(page)
 
 
 @app.get("/usability-report")

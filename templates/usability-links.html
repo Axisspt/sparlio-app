@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>sparlio. — Usability QR und Links</title>
+  <style>
+    :root { color-scheme: light; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", sans-serif;
+      background: #f7f7f2;
+      color: #163020;
+      padding: 24px 16px 36px;
+    }
+    main { width: min(920px, 100%); margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: 1.55rem; text-align: center; }
+    .lead { margin: 0 0 20px; text-align: center; color: #345544; line-height: 1.45; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    article {
+      background: #fff;
+      border: 1px solid #d7e0d4;
+      border-radius: 24px;
+      padding: 24px 18px 22px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(22, 48, 32, 0.08);
+    }
+    h2 { margin: 0 0 8px; font-size: 1.25rem; }
+    p { margin: 0 0 14px; line-height: 1.45; color: #345544; min-height: 2.9em; }
+    img { width: min(240px, 70vw); height: auto; background: #fff; }
+    a.link {
+      display: inline-block;
+      margin-top: 12px;
+      color: #163020;
+      font-weight: 700;
+      word-break: break-all;
+    }
+    .actions { margin-top: 16px; }
+    .actions a {
+      display: inline-block;
+      background: #163020;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 10px 16px;
+    }
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+      h1 { font-size: 1.35rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Usability QR und Links</h1>
+    <p class="lead">Jeder Code öffnet genau diesen Link. Der Usability-Test ist für die Teilnehmenden. Die Excel-Auswertung ist für die Präsentation.</p>
+    <div class="grid">
+      <article>
+        <h2>Usability-Test</h2>
+        <p>Code scannen. Die sparlio.-App und der Usability-Test gehen direkt auf.</p>
+        <img src="/usability-qr.svg" width="240" height="240" alt="QR code for the sparlio. usability test" />
+        <div>
+          <a class="link" href="{{USABILITY_LINK}}">{{USABILITY_LINK}}</a>
+        </div>
+        <div class="actions">
+          <a href="{{USABILITY_LINK}}">Usability-Test öffnen</a>
+        </div>
+      </article>
+      <article>
+        <h2>Live Excel Auswertung</h2>
+        <p>Code scannen. Die Live-Excel-Seite öffnet sich direkt.</p>
+        <img src="/usability-report-qr.svg" width="240" height="240" alt="QR code for the sparlio. live Excel report" />
+        <div>
+          <a class="link" href="{{REPORT_LINK}}">{{REPORT_LINK}}</a>
+        </div>
+        <div class="actions">
+          <a href="{{REPORT_LINK}}">Auswertung öffnen</a>
+        </div>
+      </article>
+    </div>
+  </main>
+</body>
+</html>

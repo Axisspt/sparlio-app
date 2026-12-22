@@ -123,6 +123,25 @@ class SmokeHttpTests(unittest.TestCase):
         self.assertIn("image/svg+xml", svg.headers.get("content-type", ""))
         self.assertIn("<svg", svg.text)
 
+    def test_report_qr_and_both_links(self):
+        page = self.client.get("/usability-report-qr")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("/usability-report", page.text)
+        self.assertIn("/usability-report-qr.svg", page.text)
+        self.assertNotIn("{{REPORT_LINK}}", page.text)
+        svg = self.client.get("/usability-report-qr.svg")
+        self.assertEqual(svg.status_code, 200)
+        self.assertIn("image/svg+xml", svg.headers.get("content-type", ""))
+        self.assertIn("<svg", svg.text)
+        both = self.client.get("/usability-links")
+        self.assertEqual(both.status_code, 200)
+        self.assertIn("/usability", both.text)
+        self.assertIn("/usability-report", both.text)
+        self.assertIn("/usability-qr.svg", both.text)
+        self.assertIn("/usability-report-qr.svg", both.text)
+        self.assertNotIn("{{USABILITY_LINK}}", both.text)
+        self.assertNotIn("{{REPORT_LINK}}", both.text)
+
     def test_usability_report_updates_without_personal_fields(self):
         before = self.client.get("/api/usability-report")
         self.assertEqual(before.status_code, 200)
